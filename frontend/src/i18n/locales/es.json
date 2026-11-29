@@ -1235,10 +1235,11 @@
     },
     "stadium": {
       "title": "Estadio",
-      "capacity": "Capacidad: {{capacity}} asientos",
+      "capacityLabel": "Aforo",
       "lastMatch": "Último partido aquí",
-      "lastMatchResult": "{{homeGoals}} - {{awayGoals}} vs.",
-      "attendance": "Asistencia: {{count}}",
+      "versus": "vs.",
+      "attendanceLabel": "Asistencia",
+      "occupancy": "{{percent}} % del aforo",
       "noMatches": "Aún no se ha jugado ningún partido en este estadio."
     },
     "matches": {
