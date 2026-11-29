@@ -876,9 +876,9 @@ function GroupSnapshotCard({ teamId }: { teamId: number }) {
 }
 
 // The manager's players currently out on loan: a header with the total and a "see all" link to his
-// squad tab, then the three returning soonest as compact rows (player, borrowing club with its
-// country's flag, and the return season - which counts in that country's seasons, spelled out in
-// the tooltip). Not rendered at all when nobody is out.
+// squad tab, then the three returning soonest as compact rows (player; borrowing club with its
+// country's flag and its division; and the return season - which counts in that country's seasons,
+// spelled out in the tooltip). Not rendered at all when nobody is out.
 function LoanedOutCard({ teamId, loanedOut }: { teamId: number; loanedOut: LoanedOutPlayer[] }) {
   const { t } = useTranslation()
   if (loanedOut.length === 0) return null
@@ -907,6 +907,10 @@ function LoanedOutCard({ teamId, loanedOut }: { teamId: number; loanedOut: Loane
               <Typography variant="caption" color="text.secondary" noWrap sx={{ display: 'block' }}>
                 <CountryFlag code={loan.borrowingCountry} height={12} marginRight={0.5} />
                 <TeamNameLink teamId={loan.borrowingTeamId}>{loan.borrowingTeamName}</TeamNameLink>
+                {' · '}
+                <Link component={RouterLink} to={`/division/${loan.borrowingDivisionId}`} underline="hover" color="inherit">
+                  {formatDivisionName(t, loan.borrowingDivisionName)}
+                </Link>
               </Typography>
             </Box>
             <Tooltip
