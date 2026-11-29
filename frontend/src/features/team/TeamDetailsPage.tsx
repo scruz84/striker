@@ -214,16 +214,21 @@ export function TeamDetailsPage() {
               {t('team.nationalTeam.subtitle')}
             </Typography>
           ) : (
-            <Stack direction="row" spacing={0.5} sx={{ alignItems: 'center' }}>
-              <Typography variant="body2" color="text.secondary">
-                {t('team.fanbase')}
-              </Typography>
-              <Typography variant="body2" sx={{ fontWeight: 700, color: ratingTierColor(teamDetails.fanbase, theme.palette) }}>
-                {teamDetails.fanbase}
-              </Typography>
-            </Stack>
+            // A club's fanbase sits in its stadium card; only a club without one shows it alone.
+            !teamDetails.stadium && (
+              <Stack direction="row" spacing={0.5} sx={{ alignItems: 'center' }}>
+                <Typography variant="body2" color="text.secondary">
+                  {t('team.fanbase')}
+                </Typography>
+                <Typography variant="body2" sx={{ fontWeight: 700, color: ratingTierColor(teamDetails.fanbase, theme.palette) }}>
+                  {teamDetails.fanbase}
+                </Typography>
+              </Stack>
+            )
           )}
-          {teamDetails.stadium && <StadiumCard stadium={teamDetails.stadium} />}
+          {teamDetails.stadium && (
+            <StadiumCard stadium={teamDetails.stadium} fanbase={isNationalTeam ? undefined : teamDetails.fanbase} />
+          )}
           <RecentMatchesCard teamId={teamDetails.team.id} />
           {!isNationalTeam && <RivalsSection teamId={teamDetails.team.id} teamName={teamDetails.team.name} />}
           {!isNationalTeam && <CoachCard trainer={teamDetails.trainer} isOwnTeam={isOwnTeam} />}
@@ -448,13 +453,14 @@ export function TrophyCabinet({ history }: { history: SeasonHistoryEntry[] }) {
   )
 }
 
-// StadiumCard shows this team's stadium name, capacity, and (when it's played one) the most
-// recent completed league match there with its attendance and how full that left the ground -
-// public information, shown on any team's page, unlike ticket price and pending-upgrade details,
-// which stay owner-only on FinancesPage. Laid out like the dashboard's cards: an icon header, then
-// rows with the label/figure pairs right-aligned.
-function StadiumCard({ stadium }: { stadium: StadiumSummary }) {
+// StadiumCard shows this team's stadium name and capacity, the club's fanbase beside them, and
+// (when it's played one) the most recent completed league match there with its attendance and how
+// full that left the ground - public information, shown on any team's page, unlike ticket price
+// and pending-upgrade details, which stay owner-only on FinancesPage. Laid out like the dashboard's
+// cards: an icon header, then rows with the label/figure pairs right-aligned.
+function StadiumCard({ stadium, fanbase }: { stadium: StadiumSummary; fanbase?: number }) {
   const { t } = useTranslation()
+  const theme = useTheme()
   const match = stadium.lastHomeMatch
   const divider = <Box sx={{ borderBottom: '1px solid', borderColor: 'divider' }} />
 
@@ -471,6 +477,9 @@ function StadiumCard({ stadium }: { stadium: StadiumSummary }) {
           <Typography variant="body1" sx={{ fontWeight: 700, flexGrow: 1, minWidth: 0, overflowWrap: 'anywhere' }}>
             {stadium.name}
           </Typography>
+          {fanbase !== undefined && (
+            <LabeledFigure label={t('team.stadium.fanbaseLabel')} value={fanbase} valueColor={ratingTierColor(fanbase, theme.palette)} />
+          )}
           <LabeledFigure label={t('team.stadium.capacityLabel')} value={formatNumber(stadium.capacity)} />
         </Stack>
         {match ? (
@@ -546,13 +555,13 @@ function StadiumLastMatchRow({ match, capacity }: { match: StadiumLastMatch; cap
   )
 }
 
-function LabeledFigure({ label, value }: { label: string; value: ReactNode }) {
+function LabeledFigure({ label, value, valueColor }: { label: string; value: ReactNode; valueColor?: string }) {
   return (
     <Box sx={{ textAlign: 'right', flexShrink: 0 }}>
       <Typography variant="caption" color="text.secondary" sx={{ display: 'block', lineHeight: 1.2 }}>
         {label}
       </Typography>
-      <Typography variant="body2" sx={{ fontWeight: 700 }}>
+      <Typography variant="body2" sx={{ fontWeight: 700, color: valueColor }}>
         {value}
       </Typography>
     </Box>

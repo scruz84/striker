@@ -1239,6 +1239,7 @@
     "stadium": {
       "title": "Stadium",
       "capacityLabel": "Capacity",
+      "fanbaseLabel": "Fanbase",
       "lastMatch": "Last match here",
       "versus": "vs.",
       "attendanceLabel": "Attendance",

@@ -1236,6 +1236,7 @@
     "stadium": {
       "title": "Estadio",
       "capacityLabel": "Aforo",
+      "fanbaseLabel": "Afición",
       "lastMatch": "Último partido aquí",
       "versus": "vs.",
       "attendanceLabel": "Asistencia",
