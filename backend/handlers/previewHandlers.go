@@ -69,7 +69,7 @@ func OpponentPreviewHandler(dbCtx *common.DatabaseContext) gin.HandlerFunc {
 		preview, err := common.GetOpponentPreview(dbCtx, fixture.opponentId)
 		if err != nil {
 			log.Errorf("error building the opponent preview for %s %d: %s", kind, id, err)
-			c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+			respondInternalError(c, err)
 			return
 		}
 		response := OpponentPreviewResponse{OpponentPreview: preview}
@@ -77,7 +77,7 @@ func OpponentPreviewHandler(dbCtx *common.DatabaseContext) gin.HandlerFunc {
 			response.Projection, err = projectOpponentDuel(dbCtx, team.Id, fixture, preview.Likely)
 			if err != nil {
 				log.Errorf("error projecting the zone duel for %s %d: %s", kind, id, err)
-				c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+				respondInternalError(c, err)
 				return
 			}
 		}
@@ -260,6 +260,6 @@ func writePreviewLookupError(c *gin.Context, kind string, id int64, err error) {
 		c.JSON(http.StatusForbidden, GetError(0, "your team is not part of this fixture"))
 	default:
 		log.Errorf("error loading %s fixture %d for the opponent preview: %s", kind, id, err)
-		c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+		respondInternalError(c, err)
 	}
 }

@@ -15,7 +15,7 @@ func BrowseFreeAgentsHandler(dbCtx *common.DatabaseContext) gin.HandlerFunc {
 		listings, err := common.GetFreeAgentListings(dbCtx)
 		if err != nil {
 			log.Errorf("error listing free agents: %s", err)
-			c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+			respondInternalError(c, err)
 			return
 		}
 		c.JSON(http.StatusOK, listings)
@@ -73,7 +73,7 @@ func SignFreeAgentHandler(dbCtx *common.DatabaseContext) gin.HandlerFunc {
 			c.JSON(http.StatusConflict, GetError(0, err.Error()))
 		default:
 			log.Errorf("error signing free agent %d for team %d: %s", playerId, team.Id, err)
-			c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+			respondInternalError(c, err)
 		}
 	}
 }
@@ -128,7 +128,7 @@ func RenewContractHandler(dbCtx *common.DatabaseContext) gin.HandlerFunc {
 			c.JSON(http.StatusConflict, GetError(0, err.Error()))
 		default:
 			log.Errorf("error making renewal offer for player %d, team %d: %s", playerId, team.Id, err)
-			c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+			respondInternalError(c, err)
 		}
 	}
 }
@@ -165,7 +165,7 @@ func ReleasePlayerHandler(dbCtx *common.DatabaseContext) gin.HandlerFunc {
 			c.JSON(http.StatusConflict, GetError(0, err.Error()))
 		default:
 			log.Errorf("error releasing player %d, team %d: %s", playerId, team.Id, err)
-			c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+			respondInternalError(c, err)
 		}
 	}
 }

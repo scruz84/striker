@@ -33,7 +33,10 @@ x-backend-env: &backend-env
   GOOGLE_OAUTH_CLIENT_ID: ${GOOGLE_OAUTH_CLIENT_ID:-}
   REALM: ${REALM:-Striker Manager}
   SESSION_TIMEOUT: ${SESSION_TIMEOUT:-24h}
-  CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-}
+  # Defaults to the bundled frontend (FRONTEND_PORT, 3000) so the quick start works with Google
+  # sign-in; a deployment replaces it with its public frontend origin(s). The localhost dev origins
+  # are otherwise only trusted when DEV_LOGIN_ENABLED=true (see common.CorsAllowedOrigins).
+  CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:${FRONTEND_PORT:-3000}}
   DEV_LOGIN_ENABLED: ${DEV_LOGIN_ENABLED:-false}
   ADMIN_EMAILS: ${ADMIN_EMAILS:-}
   SEEDED_COUNTRIES: ${SEEDED_COUNTRIES:-}
@@ -41,6 +44,9 @@ x-backend-env: &backend-env
   VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY:-}
   VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:-}
   VAPID_SUBJECT: ${VAPID_SUBJECT:-}
+  # Extra push-service hosts a browser may hand out endpoints for, beyond FCM, Mozilla, Windows and
+  # Apple (see common.ValidatePushEndpoint). Normally empty.
+  PUSH_ALLOWED_HOSTS: ${PUSH_ALLOWED_HOSTS:-}
   # OpenTelemetry metrics export - off by default, see backend/README.md's "OpenTelemetry
   # metrics" section.
   OTEL_METRICS_ENABLED: ${OTEL_METRICS_ENABLED:-false}

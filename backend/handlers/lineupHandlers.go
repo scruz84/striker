@@ -40,7 +40,7 @@ func GetLineupHandler(dbCtx *common.DatabaseContext) gin.HandlerFunc {
 		lineup, err := common.GetDefaultLineup(dbCtx, team.Id)
 		if err != nil {
 			log.Errorf("error getting default lineup for team %d: %s", team.Id, err)
-			c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+			respondInternalError(c, err)
 			return
 		}
 		if !withOwnerOrders(c, lineup, func() ([]common.LineupOrder, error) { return common.GetDefaultLineupOrders(dbCtx, team.Id) }) {
@@ -74,14 +74,14 @@ func SetLineupHandler(dbCtx *common.DatabaseContext) gin.HandlerFunc {
 		players, err := common.GetPlayersFromTeamId(dbCtx, team.Id)
 		if err != nil {
 			log.Errorf("error getting players for team %d: %s", team.Id, err)
-			c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+			respondInternalError(c, err)
 			return
 		}
 
 		unavailable, err := common.GetUnavailablePlayerIds(dbCtx, team.Id)
 		if err != nil {
 			log.Errorf("error getting unavailable players for team %d: %s", team.Id, err)
-			c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+			respondInternalError(c, err)
 			return
 		}
 
@@ -109,32 +109,32 @@ func SetLineupHandler(dbCtx *common.DatabaseContext) gin.HandlerFunc {
 
 		if err := common.SetTeamFormation(dbCtx, team.Id, req.Formation); err != nil {
 			log.Errorf("error setting formation for team %d: %s", team.Id, err)
-			c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+			respondInternalError(c, err)
 			return
 		}
 		if err := common.SetTeamMentality(dbCtx, team.Id, req.Mentality); err != nil {
 			log.Errorf("error setting mentality for team %d: %s", team.Id, err)
-			c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+			respondInternalError(c, err)
 			return
 		}
 		if err := common.SetDefaultLineupRoles(dbCtx, team.Id, false, req.LineupRoles); err != nil {
 			log.Errorf("error setting lineup roles for team %d: %s", team.Id, err)
-			c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+			respondInternalError(c, err)
 			return
 		}
 		if err := common.SetDefaultLineup(dbCtx, team.Id, req.Positions); err != nil {
 			log.Errorf("error setting lineup for team %d: %s", team.Id, err)
-			c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+			respondInternalError(c, err)
 			return
 		}
 		if err := common.SetDefaultLineupSubstitutions(dbCtx, team.Id, req.Substitutions); err != nil {
 			log.Errorf("error setting substitutions for team %d: %s", team.Id, err)
-			c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+			respondInternalError(c, err)
 			return
 		}
 		if err := common.SetDefaultLineupOrders(dbCtx, team.Id, req.Orders); err != nil {
 			log.Errorf("error setting conditional orders for team %d: %s", team.Id, err)
-			c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+			respondInternalError(c, err)
 			return
 		}
 
@@ -162,7 +162,7 @@ func GetFriendlyDefaultLineupHandler(dbCtx *common.DatabaseContext) gin.HandlerF
 		lineup, err := common.GetDefaultFriendlyLineup(dbCtx, team.Id)
 		if err != nil {
 			log.Errorf("error getting default friendly lineup for team %d: %s", team.Id, err)
-			c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+			respondInternalError(c, err)
 			return
 		}
 		c.JSON(http.StatusOK, withProjectedReplacements(dbCtx, team.Id, lineup, true))
@@ -198,14 +198,14 @@ func SetFriendlyDefaultLineupHandler(dbCtx *common.DatabaseContext) gin.HandlerF
 		players, err := common.GetPlayersFromTeamId(dbCtx, team.Id)
 		if err != nil {
 			log.Errorf("error getting players for team %d: %s", team.Id, err)
-			c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+			respondInternalError(c, err)
 			return
 		}
 
 		unavailable, err := common.GetUnavailablePlayerIds(dbCtx, team.Id)
 		if err != nil {
 			log.Errorf("error getting unavailable players for team %d: %s", team.Id, err)
-			c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+			respondInternalError(c, err)
 			return
 		}
 
@@ -217,7 +217,7 @@ func SetFriendlyDefaultLineupHandler(dbCtx *common.DatabaseContext) gin.HandlerF
 		unavailableForFriendly, err := common.GetUnavailablePlayerIdsForFriendly(dbCtx, team.Id)
 		if err != nil {
 			log.Errorf("error getting friendly-unavailable players for team %d: %s", team.Id, err)
-			c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+			respondInternalError(c, err)
 			return
 		}
 		if err := validateSubstitutions(req.Positions, req.Substitutions, players, unavailableForFriendly); err != nil {
@@ -235,27 +235,27 @@ func SetFriendlyDefaultLineupHandler(dbCtx *common.DatabaseContext) gin.HandlerF
 
 		if err := common.SetTeamFriendlyFormation(dbCtx, team.Id, req.Formation); err != nil {
 			log.Errorf("error setting friendly formation for team %d: %s", team.Id, err)
-			c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+			respondInternalError(c, err)
 			return
 		}
 		if err := common.SetTeamFriendlyMentality(dbCtx, team.Id, req.Mentality); err != nil {
 			log.Errorf("error setting friendly mentality for team %d: %s", team.Id, err)
-			c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+			respondInternalError(c, err)
 			return
 		}
 		if err := common.SetDefaultLineupRoles(dbCtx, team.Id, true, req.LineupRoles); err != nil {
 			log.Errorf("error setting lineup roles for team %d: %s", team.Id, err)
-			c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+			respondInternalError(c, err)
 			return
 		}
 		if err := common.SetDefaultFriendlyLineup(dbCtx, team.Id, req.Positions); err != nil {
 			log.Errorf("error setting friendly lineup for team %d: %s", team.Id, err)
-			c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+			respondInternalError(c, err)
 			return
 		}
 		if err := common.SetDefaultFriendlyLineupSubstitutions(dbCtx, team.Id, req.Substitutions); err != nil {
 			log.Errorf("error setting friendly substitutions for team %d: %s", team.Id, err)
-			c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+			respondInternalError(c, err)
 			return
 		}
 
@@ -313,7 +313,7 @@ func withOwnerOrders(c *gin.Context, lineup *common.Lineup, load func() ([]commo
 	orders, err := load()
 	if err != nil {
 		log.Errorf("error getting conditional orders for team %d: %s", lineup.TeamId, err)
-		c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+		respondInternalError(c, err)
 		return false
 	}
 	lineup.Orders = orders

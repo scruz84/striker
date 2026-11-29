@@ -23,7 +23,7 @@ func TeamRivalriesHandler(dbCtx *common.DatabaseContext) gin.HandlerFunc {
 		rivals, err := common.GetTopRivalries(dbCtx, teamId, TeamRivalriesShown)
 		if err != nil {
 			log.Errorf("error reading the rivalries of team %d: %s", teamId, err)
-			c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+			respondInternalError(c, err)
 			return
 		}
 		c.JSON(http.StatusOK, rivals)

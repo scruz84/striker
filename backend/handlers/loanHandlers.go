@@ -73,7 +73,7 @@ func ListPlayerForLoanHandler(dbCtx *common.DatabaseContext) gin.HandlerFunc {
 				return
 			}
 			log.Errorf("error listing player %d for loan: %s", playerId, err)
-			c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+			respondInternalError(c, err)
 			return
 		}
 
@@ -108,7 +108,7 @@ func UnlistPlayerForLoanHandler(dbCtx *common.DatabaseContext) gin.HandlerFunc {
 				return
 			}
 			log.Errorf("error unlisting player %d from loan: %s", playerId, err)
-			c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+			respondInternalError(c, err)
 			return
 		}
 
@@ -122,7 +122,7 @@ func BrowseLoansHandler(dbCtx *common.DatabaseContext) gin.HandlerFunc {
 		listings, err := common.GetActiveLoanListings(dbCtx)
 		if err != nil {
 			log.Errorf("error getting loan listings: %s", err)
-			c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+			respondInternalError(c, err)
 			return
 		}
 		c.JSON(http.StatusOK, listings)
@@ -162,7 +162,7 @@ func AcceptLoanHandler(dbCtx *common.DatabaseContext) gin.HandlerFunc {
 			c.JSON(http.StatusConflict, GetError(0, err.Error()))
 		default:
 			log.Errorf("error accepting loan listing %d for team %d: %s", listingId, team.Id, err)
-			c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+			respondInternalError(c, err)
 		}
 	}
 }
@@ -202,7 +202,7 @@ func ExerciseLoanBuyOptionHandler(dbCtx *common.DatabaseContext) gin.HandlerFunc
 			c.JSON(http.StatusConflict, GetError(0, err.Error()))
 		default:
 			log.Errorf("error exercising loan buy option for player %d, team %d: %s", playerId, team.Id, err)
-			c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+			respondInternalError(c, err)
 		}
 	}
 }

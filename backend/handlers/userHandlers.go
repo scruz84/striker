@@ -58,7 +58,7 @@ func RenameTeamHandler(dbCtx *common.DatabaseContext) gin.HandlerFunc {
 				return
 			}
 			log.Errorf("error renaming team %d: %s", team.Id, err)
-			c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+			respondInternalError(c, err)
 			return
 		}
 

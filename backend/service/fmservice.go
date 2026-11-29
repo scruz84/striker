@@ -93,10 +93,21 @@ func StartSvc() {
 	router := gin.Default()
 	router.Use(metricsMiddleware())
 	router.Use(gzipMiddleware())
+	router.Use(securityHeadersMiddleware())
+	router.Use(limitRequestBodyMiddleware())
 	initRouter(router, dbCtx)
 
-	errorListener := router.Run("0.0.0.0:1984")
-	//errorListener := router.Run("localhost:1984")
+	// Explicit timeouts (router.Run has none): a client that opens a connection and dribbles
+	// bytes can't hold it - and its goroutine - forever. No WriteTimeout, which would also cap
+	// the live-match streams; a hijacked WebSocket connection is exempt from these anyway.
+	server := &http.Server{
+		Addr:              "0.0.0.0:1984",
+		Handler:           router,
+		ReadHeaderTimeout: 10 * time.Second,
+		ReadTimeout:       30 * time.Second,
+		IdleTimeout:       120 * time.Second,
+	}
+	errorListener := server.ListenAndServe()
 	if errorListener != nil {
 		log.Panicf("ERROR starting listener: %s", errorListener)
 	}

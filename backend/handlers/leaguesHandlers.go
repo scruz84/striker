@@ -16,7 +16,7 @@ func LeagueDirectoryHandler(dbCtx *common.DatabaseContext) gin.HandlerFunc {
 		directory, err := common.GetLeagueDirectory(dbCtx)
 		if err != nil {
 			log.Errorf("error loading league directory: %s", err)
-			c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+			respondInternalError(c, err)
 			return
 		}
 		c.JSON(http.StatusOK, directory)

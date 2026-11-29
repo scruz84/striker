@@ -19,6 +19,10 @@ import (
 // encrypts the payload for them before posting), and a notifier with a freshly generated VAPID pair.
 func pushTestSubscription(t *testing.T, endpoint string) (PushSubscription, WebPushNotifier) {
 	t.Helper()
+	// The tests deliver to a local httptest server, which the real endpoint validation (rightly)
+	// refuses - see TestSendOne_RefusesDisallowedEndpoint for that side.
+	validatePushEndpoint = func(string) error { return nil }
+	t.Cleanup(func() { validatePushEndpoint = ValidatePushEndpoint })
 	_, browserPublic, err := webpush.GenerateVAPIDKeys()
 	if err != nil {
 		t.Fatalf("generating browser key: %s", err)
@@ -106,5 +110,51 @@ func TestSendOne_ExpiredSubscriptionIsCountedAndDeleted(t *testing.T) {
 	}
 	if remaining != 0 {
 		t.Errorf("the expired subscription was not deleted")
+	}
+}
+
+// TestSendOne_RefusesDisallowedEndpoint: an endpoint that is not a real browser push service (here
+// a local server, standing in for an internal host) never receives a request, and counts as failed.
+func TestSendOne_RefusesDisallowedEndpoint(t *testing.T) {
+	metrictest.Install()
+	var hits atomic.Int32
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		hits.Add(1)
+		w.WriteHeader(http.StatusCreated)
+	}))
+	defer server.Close()
+	sub, notifier := pushTestSubscription(t, server.URL)
+	validatePushEndpoint = ValidatePushEndpoint // undo the helper's bypass: use the real check
+
+	failed := pushOutcome(t, "failed")
+	notifier.sendOne(1, sub, []byte(`{}`))
+
+	if got := hits.Load(); got != 0 {
+		t.Errorf("the disallowed endpoint received %d requests, want 0", got)
+	}
+	if got := pushOutcome(t, "failed") - failed; got != 1 {
+		t.Errorf("failed grew by %v, want 1", got)
+	}
+}
+
+// TestSendOne_DoesNotFollowRedirects: a push service answering 3xx must not be able to bounce the
+// request to another (internal) address.
+func TestSendOne_DoesNotFollowRedirects(t *testing.T) {
+	metrictest.Install()
+	var internalHits atomic.Int32
+	internal := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		internalHits.Add(1)
+	}))
+	defer internal.Close()
+	redirector := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		http.Redirect(w, r, internal.URL, http.StatusTemporaryRedirect)
+	}))
+	defer redirector.Close()
+	sub, notifier := pushTestSubscription(t, redirector.URL)
+
+	notifier.sendOne(1, sub, []byte(`{}`))
+
+	if got := internalHits.Load(); got != 0 {
+		t.Errorf("the redirect target received %d requests, want 0", got)
 	}
 }

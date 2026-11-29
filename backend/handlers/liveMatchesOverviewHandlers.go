@@ -16,7 +16,7 @@ func LiveMatchesOverviewHandler(dbCtx *common.DatabaseContext) gin.HandlerFunc {
 		overview, err := common.GetLiveMatchesOverview(dbCtx)
 		if err != nil {
 			log.Errorf("error getting live matches overview: %s", err)
-			c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+			respondInternalError(c, err)
 			return
 		}
 

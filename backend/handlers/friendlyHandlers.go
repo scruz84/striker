@@ -56,7 +56,7 @@ func ChallengeToFriendlyHandler(dbCtx *common.DatabaseContext) gin.HandlerFunc {
 				return
 			}
 			log.Errorf("error challenging team %d to a friendly from team %d: %s", req.OpponentTeamId, team.Id, err)
-			c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+			respondInternalError(c, err)
 			return
 		}
 
@@ -80,7 +80,7 @@ func FriendlyChallengesReceivedHandler(dbCtx *common.DatabaseContext) gin.Handle
 		challenges, err := common.GetFriendlyChallengesReceived(dbCtx, team.Id)
 		if err != nil {
 			log.Errorf("error getting friendly challenges received for team %d: %s", team.Id, err)
-			c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+			respondInternalError(c, err)
 			return
 		}
 		c.JSON(http.StatusOK, challenges)
@@ -103,7 +103,7 @@ func FriendlyChallengesSentHandler(dbCtx *common.DatabaseContext) gin.HandlerFun
 		challenges, err := common.GetFriendlyChallengesSent(dbCtx, team.Id)
 		if err != nil {
 			log.Errorf("error getting friendly challenges sent for team %d: %s", team.Id, err)
-			c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+			respondInternalError(c, err)
 			return
 		}
 		c.JSON(http.StatusOK, challenges)
@@ -152,7 +152,7 @@ func AcceptFriendlyChallengeHandler(dbCtx *common.DatabaseContext) gin.HandlerFu
 			c.JSON(http.StatusConflict, GetError(0, err.Error()))
 		default:
 			log.Errorf("error accepting friendly challenge %d for team %d: %s", challengeId, team.Id, err)
-			c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+			respondInternalError(c, err)
 		}
 	}
 }
@@ -193,7 +193,7 @@ func RejectFriendlyChallengeHandler(dbCtx *common.DatabaseContext) gin.HandlerFu
 				c.JSON(http.StatusForbidden, GetError(0, err.Error()))
 			default:
 				log.Errorf("error rejecting friendly challenge %d: %s", challengeId, err)
-				c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+				respondInternalError(c, err)
 			}
 			return
 		}
@@ -229,7 +229,7 @@ func WithdrawFriendlyChallengeHandler(dbCtx *common.DatabaseContext) gin.Handler
 				c.JSON(http.StatusForbidden, GetError(0, err.Error()))
 			default:
 				log.Errorf("error withdrawing friendly challenge %d: %s", challengeId, err)
-				c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+				respondInternalError(c, err)
 			}
 			return
 		}
@@ -254,7 +254,7 @@ func UpcomingFriendliesHandler(dbCtx *common.DatabaseContext) gin.HandlerFunc {
 		matches, err := common.GetUpcomingFriendlies(dbCtx, team.Id)
 		if err != nil {
 			log.Errorf("error getting upcoming friendlies for team %d: %s", team.Id, err)
-			c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+			respondInternalError(c, err)
 			return
 		}
 		c.JSON(http.StatusOK, matches)
@@ -279,7 +279,7 @@ func RecentFriendliesHandler(dbCtx *common.DatabaseContext) gin.HandlerFunc {
 		matches, err := common.GetRecentFriendlies(dbCtx, team.Id, recentFriendliesLimit)
 		if err != nil {
 			log.Errorf("error getting recent friendlies for team %d: %s", team.Id, err)
-			c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+			respondInternalError(c, err)
 			return
 		}
 		c.JSON(http.StatusOK, matches)
@@ -306,7 +306,7 @@ func AdminSetFriendlyScheduleHandler(dbCtx *common.DatabaseContext) gin.HandlerF
 				return
 			}
 			log.Errorf("error setting friendly schedule: %s", err)
-			c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+			respondInternalError(c, err)
 			return
 		}
 
@@ -334,7 +334,7 @@ func AdminSetMaxFriendliesPerWeekHandler(dbCtx *common.DatabaseContext) gin.Hand
 				return
 			}
 			log.Errorf("error setting max friendlies per week: %s", err)
-			c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+			respondInternalError(c, err)
 			return
 		}
 
@@ -377,7 +377,7 @@ func writeFriendlyLookupError(c *gin.Context, matchId int64, err error) {
 		c.JSON(http.StatusForbidden, GetError(0, err.Error()))
 	default:
 		log.Errorf("error loading friendly %d: %s", matchId, err)
-		c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+		respondInternalError(c, err)
 	}
 }
 
@@ -402,7 +402,7 @@ func FriendlyMatchHandler(dbCtx *common.DatabaseContext) gin.HandlerFunc {
 				return
 			}
 			log.Errorf("error getting friendly match %d: %s", matchId, err)
-			c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+			respondInternalError(c, err)
 			return
 		}
 		if err := common.EnrichPlayedFriendly(dbCtx, match); err != nil {
@@ -439,7 +439,7 @@ func GetFriendlyLineupHandler(dbCtx *common.DatabaseContext) gin.HandlerFunc {
 		lineup, hasOverride, err := common.GetFriendlyLineup(dbCtx, matchId, team.Id)
 		if err != nil {
 			log.Errorf("error getting friendly lineup for match %d team %d: %s", matchId, team.Id, err)
-			c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+			respondInternalError(c, err)
 			return
 		}
 		if hasOverride {
@@ -453,7 +453,7 @@ func GetFriendlyLineupHandler(dbCtx *common.DatabaseContext) gin.HandlerFunc {
 		friendlyDefault, err := common.GetDefaultFriendlyLineup(dbCtx, team.Id)
 		if err != nil {
 			log.Errorf("error getting default friendly lineup for team %d: %s", team.Id, err)
-			c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+			respondInternalError(c, err)
 			return
 		}
 		if len(friendlyDefault.Positions) > 0 {
@@ -468,7 +468,7 @@ func GetFriendlyLineupHandler(dbCtx *common.DatabaseContext) gin.HandlerFunc {
 		bestLineup, err := common.BestLineupForTeam(dbCtx, team.Id)
 		if err != nil {
 			log.Errorf("error getting best lineup for team %d: %s", team.Id, err)
-			c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+			respondInternalError(c, err)
 			return
 		}
 		bestLineup.MatchId = matchId
@@ -516,13 +516,13 @@ func SetFriendlyLineupHandler(dbCtx *common.DatabaseContext) gin.HandlerFunc {
 		players, err := common.GetPlayersFromTeamId(dbCtx, team.Id)
 		if err != nil {
 			log.Errorf("error getting players for team %d: %s", team.Id, err)
-			c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+			respondInternalError(c, err)
 			return
 		}
 		unavailable, err := common.GetUnavailablePlayerIdsForFriendly(dbCtx, team.Id)
 		if err != nil {
 			log.Errorf("error getting unavailable players for team %d: %s", team.Id, err)
-			c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+			respondInternalError(c, err)
 			return
 		}
 		if err := validateLineup(req.Formation, req.Positions, players, unavailable, true); err != nil {
@@ -548,7 +548,7 @@ func SetFriendlyLineupHandler(dbCtx *common.DatabaseContext) gin.HandlerFunc {
 
 		if err := common.SetFriendlyLineup(dbCtx, matchId, team.Id, req.Formation, req.Mentality, req.LineupRoles, req.Positions, req.Substitutions, req.Orders); err != nil {
 			log.Errorf("error setting friendly lineup for match %d team %d: %s", matchId, team.Id, err)
-			c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+			respondInternalError(c, err)
 			return
 		}
 

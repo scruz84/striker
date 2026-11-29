@@ -213,7 +213,7 @@ func OnboardingCountriesHandler(dbCtx *common.DatabaseContext) gin.HandlerFunc {
 		active, err := common.GetActiveCountries(dbCtx)
 		if err != nil {
 			log.Errorf("error listing active countries: %s", err)
-			c.JSON(http.StatusInternalServerError, common.HttpResponse{Message: err.Error()})
+			respondInternalError(c, err)
 			return
 		}
 		activeSet := make(map[string]bool, len(active))
@@ -258,7 +258,7 @@ func SelectCountryHandler(dbCtx *common.DatabaseContext) gin.HandlerFunc {
 		}
 		if err != nil {
 			log.Errorf("error loading user %d for onboarding: %s", *userId, err)
-			c.JSON(http.StatusInternalServerError, common.HttpResponse{Message: err.Error()})
+			respondInternalError(c, err)
 			return
 		}
 		if !existing.PendingCountrySelection {
@@ -275,7 +275,7 @@ func SelectCountryHandler(dbCtx *common.DatabaseContext) gin.HandlerFunc {
 		active, err := common.GetActiveCountries(dbCtx)
 		if err != nil {
 			log.Errorf("error listing active countries: %s", err)
-			c.JSON(http.StatusInternalServerError, common.HttpResponse{Message: err.Error()})
+			respondInternalError(c, err)
 			return
 		}
 		valid := false
@@ -292,7 +292,7 @@ func SelectCountryHandler(dbCtx *common.DatabaseContext) gin.HandlerFunc {
 
 		if err := common.SetUserCountry(dbCtx, *userId, body.Country); err != nil {
 			log.Errorf("error setting country for user %d: %s", *userId, err)
-			c.JSON(http.StatusInternalServerError, common.HttpResponse{Message: err.Error()})
+			respondInternalError(c, err)
 			return
 		}
 		if _, err := common.AssignTeam(dbCtx, *userId, body.Country); err != nil {
@@ -301,14 +301,14 @@ func SelectCountryHandler(dbCtx *common.DatabaseContext) gin.HandlerFunc {
 				return
 			}
 			log.Errorf("error assigning team to user %d: %s", *userId, err)
-			c.JSON(http.StatusInternalServerError, common.HttpResponse{Message: err.Error()})
+			respondInternalError(c, err)
 			return
 		}
 
 		loggedUser, err := common.GetUserDetails(*userId, dbCtx)
 		if err != nil {
 			log.Errorf("error reloading user %d after onboarding: %s", *userId, err)
-			c.JSON(http.StatusInternalServerError, common.HttpResponse{Message: err.Error()})
+			respondInternalError(c, err)
 			return
 		}
 		c.JSON(http.StatusOK, loggedUser)
@@ -352,7 +352,7 @@ func DivisionDetailsHandler(dbCtx *common.DatabaseContext) gin.HandlerFunc {
 		}
 		divisionDetails, err := engine.GetDivisionDetails(dbCtx, divId)
 		if err != nil {
-			c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+			respondInternalError(c, err)
 			return
 		}
 		c.JSON(http.StatusOK, divisionDetails)
@@ -372,7 +372,7 @@ func MatchDetailsHandler(dbCtx *common.DatabaseContext) gin.HandlerFunc {
 		}
 		matchDetails, err := engine.GetMatchDetails(dbCtx, matchId)
 		if err != nil {
-			c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+			respondInternalError(c, err)
 			return
 		}
 		c.JSON(http.StatusOK, matchDetails)

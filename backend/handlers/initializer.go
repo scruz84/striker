@@ -25,7 +25,7 @@ func Initialize(dbCtx *common.DatabaseContext) gin.HandlerFunc {
 
 		if err := InitializeGame(dbCtx); err != nil {
 			log.Errorf("error initializing game: %s", err)
-			c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+			respondInternalError(c, err)
 			return
 		}
 
