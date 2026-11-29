@@ -324,8 +324,9 @@
     "moreSection": "Más información",
     "loanedOut": {
       "title": "Cedidos",
-      "count": "{{count}} fuera",
-      "returns": "vuelve en la temporada {{season}} de {{country}}",
+      "returns": "Vuelve en la temporada {{season}} de {{country}}",
+      "returnsLabel": "Vuelve",
+      "returnSeason": "Temp. {{season}}",
       "seeAll": "Ver todos"
     }
   },

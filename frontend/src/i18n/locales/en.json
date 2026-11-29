@@ -327,8 +327,9 @@
     "moreSection": "More info",
     "loanedOut": {
       "title": "Loaned out",
-      "count": "{{count}} out",
-      "returns": "returns in {{country}}'s season {{season}}",
+      "returns": "Returns in {{country}}'s season {{season}}",
+      "returnsLabel": "Returns",
+      "returnSeason": "Season {{season}}",
       "seeAll": "See all"
     }
   },
