@@ -836,7 +836,10 @@
       "table": {
         "name": "Name"
       },
-      "skillLabel": "Skill {{value}}"
+      "skillLabel": "Skill {{value}}",
+      "current": "Current head coach",
+      "marketTitle": "Available coaches",
+      "fireToHire": "To hire one of these you first need to fire your current coach."
     },
     "tabsShort": {
       "transfers": "Transfers",

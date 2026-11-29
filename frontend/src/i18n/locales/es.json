@@ -833,7 +833,10 @@
       "table": {
         "name": "Nombre"
       },
-      "skillLabel": "Nivel {{value}}"
+      "skillLabel": "Nivel {{value}}",
+      "current": "Entrenador actual",
+      "marketTitle": "Entrenadores disponibles",
+      "fireToHire": "Para contratar a uno de estos tienes que despedir antes a tu entrenador actual."
     },
     "tabsShort": {
       "transfers": "Fichajes",

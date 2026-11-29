@@ -1266,14 +1266,15 @@ function FreeAgentsTab() {
 }
 
 // A team can only employ one trainer at a time (see common.ErrTeamAlreadyHasTrainer on the
-// backend), so this tab shows either the current head coach - with a fire action - or, once
-// there isn't one, the open market to hire from. Never both at once.
+// backend). The open market is listed either way, so a manager weighing up firing their coach can
+// see who they could bring in first: with a coach in post the current one sits on top, with a
+// fire action, and the candidates below can't be hired until that coach goes.
 function CoachingTab() {
   const { t } = useTranslation()
   const confirm = useConfirm()
   const { data: loggedUser } = useMe()
   const { data: trainer, isLoading: trainerLoading } = useTeamTrainer(!!loggedUser)
-  const { data: available, isLoading: availableLoading } = useAvailableTrainers(!!loggedUser && !trainerLoading && !trainer)
+  const { data: available, isLoading: availableLoading } = useAvailableTrainers(!!loggedUser)
   const hireTrainer = useHireTrainer()
   const fireTrainer = useFireTrainer()
 
@@ -1309,13 +1310,21 @@ function CoachingTab() {
     return <Skeleton variant="rectangular" height={300} />
   }
 
-  if (trainer) {
-    return (
-      <Box>
-        <Alert severity="info" sx={{ mb: 2 }}>
-          {t('transfers.coaching.intro')}
-        </Alert>
-        <Paper sx={{ p: 2, maxWidth: 420 }}>
+  const sorted = [...(available ?? [])].sort((a, b) => {
+    const cmp = sortField === 'skill' ? a.skill - b.skill : a.wage - b.wage
+    return sortDir === 'asc' ? cmp : -cmp
+  })
+
+  return (
+    <Box>
+      <Alert severity="info" sx={{ mb: 2 }}>
+        {t('transfers.coaching.intro')}
+      </Alert>
+      {trainer && (
+        <Paper sx={{ p: 2, maxWidth: 420, mb: 3 }}>
+          <Typography variant="caption" color="text.secondary" component="div">
+            {t('transfers.coaching.current')}
+          </Typography>
           <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>
             {trainer.firstName} {trainer.lastName}
           </Typography>
@@ -1337,25 +1346,20 @@ function CoachingTab() {
             {t('transfers.coaching.fire')}
           </Button>
         </Paper>
-      </Box>
-    )
-  }
-
-  if (availableLoading || !available) {
-    return <Skeleton variant="rectangular" height={300} />
-  }
-
-  const sorted = [...available].sort((a, b) => {
-    const cmp = sortField === 'skill' ? a.skill - b.skill : a.wage - b.wage
-    return sortDir === 'asc' ? cmp : -cmp
-  })
-
-  return (
-    <Box>
-      <Alert severity="info" sx={{ mb: 2 }}>
-        {t('transfers.coaching.intro')}
-      </Alert>
-      {available.length === 0 ? (
+      )}
+      {trainer && (
+        <>
+          <Typography variant="subtitle1" sx={{ fontWeight: 600, mb: 0.5 }}>
+            {t('transfers.coaching.marketTitle')}
+          </Typography>
+          <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>
+            {t('transfers.coaching.fireToHire')}
+          </Typography>
+        </>
+      )}
+      {availableLoading || !available ? (
+        <Skeleton variant="rectangular" height={300} />
+      ) : available.length === 0 ? (
         <EmptyState compact title={t('transfers.coaching.none')} />
       ) : (
         <>
@@ -1386,7 +1390,11 @@ function CoachingTab() {
                           {t('transfers.coaching.wage')}: {formatCurrency(candidate.wage)}
                         </Typography>
                       </Box>
-                      <Button variant="contained" onClick={() => handleHire(candidate)} disabled={hireTrainer.isPending}>
+                      <Button
+                        variant="contained"
+                        onClick={() => handleHire(candidate)}
+                        disabled={!!trainer || hireTrainer.isPending}
+                      >
                         {t('transfers.coaching.hire')}
                       </Button>
                     </Stack>
