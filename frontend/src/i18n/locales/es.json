@@ -324,8 +324,9 @@
     "moreSection": "Más información",
     "loanedOut": {
       "title": "Cedidos",
-      "count": "{{count}} fuera",
-      "returns": "vuelve en la temporada {{season}} de {{country}}",
+      "returns": "Vuelve en la temporada {{season}} de {{country}}",
+      "returnsLabel": "Vuelve",
+      "returnSeason": "Temp. {{season}}",
       "seeAll": "Ver todos"
     }
   },
@@ -1237,10 +1238,12 @@
     },
     "stadium": {
       "title": "Estadio",
-      "capacity": "Capacidad: {{capacity}} asientos",
+      "capacityLabel": "Aforo",
+      "fanbaseLabel": "Afición",
       "lastMatch": "Último partido aquí",
-      "lastMatchResult": "{{homeGoals}} - {{awayGoals}} vs.",
-      "attendance": "Asistencia: {{count}}",
+      "versus": "vs.",
+      "attendanceLabel": "Asistencia",
+      "occupancy": "{{percent}} % del aforo",
       "noMatches": "Aún no se ha jugado ningún partido en este estadio."
     },
     "matches": {

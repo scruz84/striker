@@ -875,34 +875,63 @@ function GroupSnapshotCard({ teamId }: { teamId: number }) {
   )
 }
 
-// The manager's players currently out on loan (count, the three returning soonest) with a link to
-// the full list on his squad tab. Not rendered at all when nobody is out.
+// The manager's players currently out on loan: a header with the total and a "see all" link to his
+// squad tab, then the three returning soonest as compact rows (player; borrowing club with its
+// country's flag and its division; and the return season - which counts in that country's seasons,
+// spelled out in the tooltip). Not rendered at all when nobody is out.
 function LoanedOutCard({ teamId, loanedOut }: { teamId: number; loanedOut: LoanedOutPlayer[] }) {
   const { t } = useTranslation()
   if (loanedOut.length === 0) return null
   return (
-    <Box sx={{ mb: 2 }} data-testid="dashboard-loaned-out">
-      <StatCard
-        icon={<OutboundOutlinedIcon color="primary" fontSize="small" />}
-        title={t('dashboard.loanedOut.title')}
-        action={
-          <Button size="small" component={RouterLink} to={`/team/${teamId}?tab=squad`}>
-            {t('dashboard.loanedOut.seeAll')}
-          </Button>
-        }
-      >
-        <Typography variant="h6" sx={{ fontWeight: 700, mb: 0.5 }}>
-          {t('dashboard.loanedOut.count', { count: loanedOut.length })}
+    <Card sx={{ mb: 2 }} data-testid="dashboard-loaned-out">
+      <Stack direction="row" spacing={1} sx={{ alignItems: 'center', pl: 2, pr: 1, pt: 1.5, pb: 0.5 }}>
+        <OutboundOutlinedIcon color="primary" fontSize="small" />
+        <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>
+          {t('dashboard.loanedOut.title')}
         </Typography>
-        <Stack spacing={0.25}>
-          {soonestLoanReturns(loanedOut, 3).map((loan) => (
-            <Typography key={loan.player.id} variant="body2" color="text.secondary">
-              {loan.player.firstName} {loan.player.lastName} · {loan.borrowingTeamName} · {t('dashboard.loanedOut.returns', { season: loan.returnSeason, country: localizedCountryName(t, loan.borrowingCountry) })}
-            </Typography>
-          ))}
-        </Stack>
-      </StatCard>
-    </Box>
+        <Chip size="small" label={loanedOut.length} sx={{ height: 20, fontWeight: 700 }} />
+        <Box sx={{ flexGrow: 1 }} />
+        <Button size="small" component={RouterLink} to={`/team/${teamId}?tab=squad`}>
+          {t('dashboard.loanedOut.seeAll')}
+        </Button>
+      </Stack>
+      <Stack divider={<Box sx={{ borderBottom: '1px solid', borderColor: 'divider' }} />} sx={{ pb: 0.5 }}>
+        {soonestLoanReturns(loanedOut, 3).map((loan) => (
+          <Stack key={loan.player.id} direction="row" spacing={1.5} sx={{ alignItems: 'center', px: 2, py: 1 }}>
+            <Box sx={{ flexGrow: 1, minWidth: 0 }}>
+              <Typography variant="body2" noWrap sx={{ fontWeight: 600 }}>
+                <PlayerNameLink playerId={loan.player.id}>
+                  {loan.player.firstName} {loan.player.lastName}
+                </PlayerNameLink>
+              </Typography>
+              <Typography variant="caption" color="text.secondary" noWrap sx={{ display: 'block' }}>
+                <CountryFlag code={loan.borrowingCountry} height={12} marginRight={0.5} />
+                <TeamNameLink teamId={loan.borrowingTeamId}>{loan.borrowingTeamName}</TeamNameLink>
+                {' · '}
+                <Link component={RouterLink} to={`/division/${loan.borrowingDivisionId}`} underline="hover" color="inherit">
+                  {formatDivisionName(t, loan.borrowingDivisionName)}
+                </Link>
+              </Typography>
+            </Box>
+            <Tooltip
+              title={t('dashboard.loanedOut.returns', {
+                season: loan.returnSeason,
+                country: localizedCountryName(t, loan.borrowingCountry),
+              })}
+            >
+              <Box sx={{ textAlign: 'right', flexShrink: 0 }}>
+                <Typography variant="caption" color="text.secondary" sx={{ display: 'block', lineHeight: 1.2 }}>
+                  {t('dashboard.loanedOut.returnsLabel')}
+                </Typography>
+                <Typography variant="body2" sx={{ fontWeight: 700 }}>
+                  {t('dashboard.loanedOut.returnSeason', { season: loan.returnSeason })}
+                </Typography>
+              </Box>
+            </Tooltip>
+          </Stack>
+        ))}
+      </Stack>
+    </Card>
   )
 }
 
