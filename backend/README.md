@@ -64,6 +64,22 @@ defaults are dev-only placeholders - `--svc` **refuses to start** with them (or 
   (`src/api/client.ts`) always sends it; a script calling the API with curl has to add it too.
   The header is in the CORS allowed headers, so only the allow-listed origins can send it
   cross-site.
+- **Push endpoints (SSRF)**: the server POSTs to every stored push subscription, so
+  `common.ValidatePushEndpoint` accepts only `https` URLs on the default port whose host is a known
+  browser push service (FCM, Mozilla, Windows, Apple; `PUSH_ALLOWED_HOSTS` adds more) - no IP
+  literals, credentials or other ports. It is checked when the subscription is saved and again before
+  every send (a stored row that fails is deleted), and delivery uses a client that never follows
+  redirects.
+- **WebSocket origin**: the live-match handshake only accepts an `Origin` from the same allow-list as
+  CORS (or none at all, which is not a browser); otherwise a page on another site could open the
+  stream with the visitor's session cookie.
+- **Response hardening**: every API response carries `X-Content-Type-Options: nosniff`,
+  `X-Frame-Options: DENY`, `Content-Security-Policy: default-src 'none'; frame-ancestors 'none'`,
+  `Referrer-Policy: no-referrer` and, over TLS (or `X-Forwarded-Proto: https`),
+  `Strict-Transport-Security` (`service.securityHeadersMiddleware`). Request bodies are capped at
+  1 MiB and the HTTP server has read/idle timeouts.
+- **Errors**: an unexpected failure answers a generic `500` (`handlers.respondInternalError`) and logs
+  the real error; a database error's text never reaches the client.
 - When dev login is on, startup logs an ERROR and the frontend shows a warning strip.
 
 See `HOWTO_RUN.md`'s "Production checklist" for what a public deployment must set.
@@ -771,6 +787,12 @@ OTEL_METRICS_ENABLED=true OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:9090/api/
 cp app.env.sample app.env   # fill in real values
 go run ./cmd --svc          # or --engine / --initialize / --svc --engine
 ```
+
+For a local backend the quickest setup is `DEV_LOGIN_ENABLED=true` (dev users, placeholder secrets
+accepted, and `http://localhost:3000` / `:5173` trusted by CORS). To test real Google sign-in
+instead, keep it `false`, set real secrets and `GOOGLE_OAUTH_CLIENT_ID`, and list your frontend
+origin in `CORS_ALLOWED_ORIGINS`. `HOWTO_RUN.md`'s "Development environment" section has the full
+table and a troubleshooting list.
 
 `--svc` and `--engine` can be combined to run the API server and the match-simulation/season-
 rollover scheduler in one process - handy for local development so you don't need two terminals.

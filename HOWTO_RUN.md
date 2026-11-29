@@ -80,6 +80,7 @@ of them with comments; the most common ones:
 | `SESSION_TIMEOUT` | `24h` | JWT session lifetime |
 | `SEEDED_COUNTRIES` | *(empty = es,en,fr,de)* | Countries a fresh world (`init`) is seeded with |
 | `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` / `VAPID_SUBJECT` | *(empty)* | Web push keypair; empty = notifications are only logged |
+| `PUSH_ALLOWED_HOSTS` | *(empty)* | Extra push-service hosts accepted in push subscriptions, beyond FCM, Mozilla, Windows and Apple (exact host or `.suffix`; https on 443 only). Normally empty |
 | `OTEL_METRICS_ENABLED` / `OTEL_EXPORTER_OTLP_ENDPOINT` | `false` / *(empty)* | OpenTelemetry metrics export (see backend/README.md) |
 | `DB_*` / `REDIS_*` | the bundled containers | See [Using Postgres or Redis that already run elsewhere](#using-postgres-or-redis-that-already-run-elsewhere) |
 
@@ -215,6 +216,73 @@ page (the repository's "Packages" section): if it shows as private, set it to pu
 ("Package settings" -> "Change visibility"), so it can be pulled without logging in and doesn't
 count against the account's private storage.
 
+## Development environment
+
+What a local backend needs. The compose quick start and `go run ./cmd` read the same variables. There are two ways to sign in during development:
+
+| | Dev login (fastest) | Real Google sign-in |
+|---|---|---|
+| `DEV_LOGIN_ENABLED` | `true` | `false` |
+| `SECRET_JWT` / `SESSION_SECRET` | the placeholders are accepted | real values, >= 32 characters |
+| `GOOGLE_OAUTH_CLIENT_ID` | not needed | required, and the OAuth client must list your frontend origin (e.g. `http://localhost:5173`) under "Authorized JavaScript origins" |
+| `CORS_ALLOWED_ORIGINS` | not needed for `http://localhost:3000` / `:5173` | required: the frontend origin you use, e.g. `http://localhost:5173` (compose defaults to `http://localhost:${FRONTEND_PORT:-3000}`) |
+| Login page | one "Dev login" button per dev user (`common.DevUsers`, admin included) | Google button |
+
+Minimal `.env` for the first column:
+
+```bash
+DEV_LOGIN_ENABLED=true     # nothing else is required
+```
+
+and for the second:
+
+```bash
+DEV_LOGIN_ENABLED=false
+SECRET_JWT=<openssl rand -base64 48>
+SESSION_SECRET=<another openssl rand -base64 48>
+GOOGLE_OAUTH_CLIENT_ID=<your OAuth client id>
+CORS_ALLOWED_ORIGINS=http://localhost:5173      # or http://localhost:3000 for the nginx frontend
+```
+
+What to know:
+
+- **`DEV_LOGIN_ENABLED=true` does three things**: it enables the dev users, it lets the API start with
+  placeholder secrets, and it makes CORS trust `http://localhost:3000` and `http://localhost:5173`.
+  That last one is on purpose - a real deployment must not trust pages served from a visitor's own
+  localhost, so those origins are never trusted by default. Running the frontend on another port, or
+  against real sign-in, means listing the origin in `CORS_ALLOWED_ORIGINS`.
+- **Origins match exactly**: `http://localhost:5173` is not `http://127.0.0.1:5173`. Open the
+  frontend through the same host name you allowed. The live-match WebSocket uses the same list, so a
+  wrong origin shows up as CORS errors (a `403` on `OPTIONS` in the API log) *and* a live match that
+  never connects.
+- **Frontend dev server**: copy `frontend/.env.development.local.sample` to
+  `.env.development.local` and set `VITE_API_ENDPOINT` (default `http://localhost:1984`),
+  `VITE_GOOGLE_OAUTH_CLIENT_ID` and, only if you test push, `VITE_VAPID_PUBLIC_KEY`.
+- **Web push**: with no VAPID keys, notifications are only written to the log - enough for most
+  work. With a keypair, the browser hands out an endpoint on its own push service, and the API
+  accepts only `https` endpoints on FCM, Mozilla, Windows (WNS) and Apple hosts. A local or mock
+  push server (`localhost`, an IP, another port) is refused with `400 invalid push subscription
+  endpoint`; add a real host with `PUSH_ALLOWED_HOSTS` if you need to.
+- **Errors**: an unexpected failure answers a generic `500 {"Message": "internal server error"}`.
+  The real cause is in the API log (`internal error on <METHOD> <route>: ...`), so when a request
+  fails in development look at `docker compose logs svc` rather than at the response body. Request
+  bodies are capped at 1 MiB.
+- **Security headers**: the nginx frontend image sends them (`frontend/security-headers.conf`);
+  `npm run dev` (Vite) does not. To check them locally, run the `frontend` service of the compose
+  file instead.
+- **Never** enable dev login on anything other than a machine only you can reach: startup logs an
+  ERROR and the frontend shows a warning strip while it is on.
+
+Common symptoms:
+
+| Symptom | Cause |
+|---|---|
+| Browser console: CORS error, `403` on `OPTIONS` in the API log | The page's origin is not allowed: set `DEV_LOGIN_ENABLED=true` or add it to `CORS_ALLOWED_ORIGINS` |
+| Live match page never connects | Same origin list, applied to the WebSocket handshake |
+| API exits at startup complaining about secrets or `GOOGLE_OAUTH_CLIENT_ID` | Placeholders are only accepted with `DEV_LOGIN_ENABLED=true` |
+| `400 invalid push subscription endpoint` | The endpoint is not on an allowed push service (see Web push above) |
+| `403 missing X-Striker-Client header` | A script calling the API must send `X-Striker-Client: web` on `POST`/`PUT`/`PATCH`/`DELETE` |
+
 ## Local development without Docker
 
 ```bash
@@ -266,13 +334,22 @@ Before exposing a deployment to the internet:
 - [ ] `GOOGLE_OAUTH_CLIENT_ID` set (one variable, used by both the backend and the frontend).
 - [ ] `ADMIN_EMAILS` lists only the real administrators.
 - [ ] `CORS_ALLOWED_ORIGINS` lists only the public frontend origin(s) (replace the compose default
-      `http://localhost:3000`) - it also decides who can send the `X-Striker-Client` CSRF header.
+      `http://localhost:3000`; never list `localhost` or a domain you no longer control) - it also
+      decides who can send the `X-Striker-Client` CSRF header and who can open the live-match
+      WebSocket.
 - [ ] `STRIKER_TAG` pinned to a `sha-<commit>` tag, so the version only changes when you decide.
 - [ ] With the bundled Postgres, `DB_PASSWORD` changed from the default `striker` before the first
       start (it is only applied when the database volume is created).
 - [ ] HTTPS only (the session cookie is `Secure`); redirect HTTP to HTTPS at the proxy.
-- [ ] Security headers at the proxy/nginx: `Strict-Transport-Security`, a `Content-Security-Policy`,
-      `X-Content-Type-Options`, `Referrer-Policy`.
+- [ ] Security headers: the frontend image and the API already send `X-Content-Type-Options`,
+      `X-Frame-Options`/`frame-ancestors`, `Referrer-Policy` and `Strict-Transport-Security`
+      (the API only when the proxy forwards `X-Forwarded-Proto: https`). Make sure the proxy passes
+      them through, and add a full `Content-Security-Policy` there - start in
+      `Content-Security-Policy-Report-Only`, since the page loads Google's sign-in script.
+- [ ] `PUSH_ALLOWED_HOSTS` empty unless you use a push service other than FCM, Mozilla, Windows or
+      Apple.
+- [ ] The API is reachable only through your proxy/CDN (firewall the origin to its addresses), so
+      the proxy's rate limiting and TLS cannot be bypassed by hitting the server directly.
 - [ ] Rate limiting at the proxy, at least on `/v1/login` and on `/v1` as a whole.
 - [ ] Logs rotated and kept at most 30 days; database backups kept at most 30 days.
 - [ ] Secrets live in the host's secret store or environment, never in the repository or an image.

@@ -44,6 +44,9 @@ x-backend-env: &backend-env
   VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY:-}
   VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:-}
   VAPID_SUBJECT: ${VAPID_SUBJECT:-}
+  # Extra push-service hosts a browser may hand out endpoints for, beyond FCM, Mozilla, Windows and
+  # Apple (see common.ValidatePushEndpoint). Normally empty.
+  PUSH_ALLOWED_HOSTS: ${PUSH_ALLOWED_HOSTS:-}
   # OpenTelemetry metrics export - off by default, see backend/README.md's "OpenTelemetry
   # metrics" section.
   OTEL_METRICS_ENABLED: ${OTEL_METRICS_ENABLED:-false}
