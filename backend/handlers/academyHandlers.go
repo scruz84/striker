@@ -34,13 +34,13 @@ func GetAcademyHandler(dbCtx *common.DatabaseContext) gin.HandlerFunc {
 		players, err := common.GetCantera(dbCtx, team.Id)
 		if err != nil {
 			log.Errorf("error listing academy for team %d: %s", team.Id, err)
-			c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+			respondInternalError(c, err)
 			return
 		}
 		canPromote, nextAvailableAt, err := common.CanPromoteFromAcademy(dbCtx, team.Id)
 		if err != nil {
 			log.Errorf("error checking academy promotion eligibility for team %d: %s", team.Id, err)
-			c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+			respondInternalError(c, err)
 			return
 		}
 
@@ -86,7 +86,7 @@ func PromoteFromAcademyHandler(dbCtx *common.DatabaseContext) gin.HandlerFunc {
 			c.JSON(http.StatusConflict, GetError(0, err.Error()))
 		default:
 			log.Errorf("error promoting player %d from academy for team %d: %s", playerId, team.Id, err)
-			c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+			respondInternalError(c, err)
 		}
 	}
 }

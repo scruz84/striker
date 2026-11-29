@@ -23,7 +23,7 @@ func TeamMatchesHandler(dbCtx *common.DatabaseContext) gin.HandlerFunc {
 		matches, err := common.GetTeamMatches(dbCtx, teamId)
 		if err != nil {
 			log.Errorf("error getting matches for team %d: %s", teamId, err)
-			c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+			respondInternalError(c, err)
 			return
 		}
 
@@ -71,7 +71,7 @@ func writeMatchLookupError(c *gin.Context, matchId int64, err error) {
 		c.JSON(http.StatusForbidden, GetError(0, err.Error()))
 	default:
 		log.Errorf("error loading match %d: %s", matchId, err)
-		c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+		respondInternalError(c, err)
 	}
 }
 
@@ -99,7 +99,7 @@ func GetMatchLineupHandler(dbCtx *common.DatabaseContext) gin.HandlerFunc {
 		lineup, hasOverride, err := common.GetMatchLineupOverride(dbCtx, matchId, team.Id)
 		if err != nil {
 			log.Errorf("error getting match lineup for match %d team %d: %s", matchId, team.Id, err)
-			c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+			respondInternalError(c, err)
 			return
 		}
 		if hasOverride {
@@ -113,13 +113,13 @@ func GetMatchLineupHandler(dbCtx *common.DatabaseContext) gin.HandlerFunc {
 		formation, err := common.GetTeamFormation(dbCtx, team.Id)
 		if err != nil {
 			log.Errorf("error getting formation for team %d: %s", team.Id, err)
-			c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+			respondInternalError(c, err)
 			return
 		}
 		defaultLineup, err := common.GetDefaultLineup(dbCtx, team.Id)
 		if err != nil {
 			log.Errorf("error getting default lineup for team %d: %s", team.Id, err)
-			c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+			respondInternalError(c, err)
 			return
 		}
 		defaultLineup.MatchId = matchId
@@ -171,13 +171,13 @@ func SetMatchLineupHandler(dbCtx *common.DatabaseContext) gin.HandlerFunc {
 		players, err := common.GetPlayersFromTeamId(dbCtx, team.Id)
 		if err != nil {
 			log.Errorf("error getting players for team %d: %s", team.Id, err)
-			c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+			respondInternalError(c, err)
 			return
 		}
 		unavailable, err := common.GetUnavailablePlayerIds(dbCtx, team.Id)
 		if err != nil {
 			log.Errorf("error getting unavailable players for team %d: %s", team.Id, err)
-			c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+			respondInternalError(c, err)
 			return
 		}
 		if err := validateLineup(req.Formation, req.Positions, players, unavailable, true); err != nil {
@@ -203,7 +203,7 @@ func SetMatchLineupHandler(dbCtx *common.DatabaseContext) gin.HandlerFunc {
 
 		if err := common.SetLineupForMatch(dbCtx, matchId, team.Id, req.Formation, req.Mentality, req.LineupRoles, req.Positions, req.Substitutions, req.Orders); err != nil {
 			log.Errorf("error setting match lineup for match %d team %d: %s", matchId, team.Id, err)
-			c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+			respondInternalError(c, err)
 			return
 		}
 
@@ -230,7 +230,7 @@ func CupTieDetailsHandler(dbCtx *common.DatabaseContext) gin.HandlerFunc {
 		}
 		if err != nil {
 			log.Errorf("error getting cup tie details for tie %d: %s", tieId, err)
-			c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+			respondInternalError(c, err)
 			return
 		}
 
@@ -275,7 +275,7 @@ func writeCupTieLookupError(c *gin.Context, tieId int64, err error) {
 		c.JSON(http.StatusForbidden, GetError(0, err.Error()))
 	default:
 		log.Errorf("error loading cup tie %d: %s", tieId, err)
-		c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+		respondInternalError(c, err)
 	}
 }
 
@@ -302,7 +302,7 @@ func GetCupTieLineupHandler(dbCtx *common.DatabaseContext) gin.HandlerFunc {
 		lineup, hasOverride, err := common.GetCupTieLineup(dbCtx, tieId, team.Id)
 		if err != nil {
 			log.Errorf("error getting cup tie lineup for tie %d team %d: %s", tieId, team.Id, err)
-			c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+			respondInternalError(c, err)
 			return
 		}
 		if hasOverride {
@@ -316,13 +316,13 @@ func GetCupTieLineupHandler(dbCtx *common.DatabaseContext) gin.HandlerFunc {
 		formation, err := common.GetTeamFormation(dbCtx, team.Id)
 		if err != nil {
 			log.Errorf("error getting formation for team %d: %s", team.Id, err)
-			c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+			respondInternalError(c, err)
 			return
 		}
 		defaultLineup, err := common.GetDefaultLineup(dbCtx, team.Id)
 		if err != nil {
 			log.Errorf("error getting default lineup for team %d: %s", team.Id, err)
-			c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+			respondInternalError(c, err)
 			return
 		}
 		defaultLineup.MatchId = tieId
@@ -373,13 +373,13 @@ func SetCupTieLineupHandler(dbCtx *common.DatabaseContext) gin.HandlerFunc {
 		players, err := common.GetPlayersFromTeamId(dbCtx, team.Id)
 		if err != nil {
 			log.Errorf("error getting players for team %d: %s", team.Id, err)
-			c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+			respondInternalError(c, err)
 			return
 		}
 		unavailable, err := common.GetUnavailablePlayerIds(dbCtx, team.Id)
 		if err != nil {
 			log.Errorf("error getting unavailable players for team %d: %s", team.Id, err)
-			c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+			respondInternalError(c, err)
 			return
 		}
 		if err := validateLineup(req.Formation, req.Positions, players, unavailable, true); err != nil {
@@ -405,7 +405,7 @@ func SetCupTieLineupHandler(dbCtx *common.DatabaseContext) gin.HandlerFunc {
 
 		if err := common.SetCupTieLineup(dbCtx, tieId, team.Id, req.Formation, req.Mentality, req.LineupRoles, req.Positions, req.Substitutions, req.Orders); err != nil {
 			log.Errorf("error setting cup tie lineup for tie %d team %d: %s", tieId, team.Id, err)
-			c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+			respondInternalError(c, err)
 			return
 		}
 

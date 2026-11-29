@@ -30,7 +30,7 @@ func CreateGroupHandler(dbCtx *common.DatabaseContext) gin.HandlerFunc {
 		group, err := common.CreateGroup(dbCtx, req.Name, *userId)
 		if err != nil {
 			log.Errorf("error creating group for user %d: %s", *userId, err)
-			c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+			respondInternalError(c, err)
 			return
 		}
 
@@ -66,7 +66,7 @@ func JoinGroupHandler(dbCtx *common.DatabaseContext) gin.HandlerFunc {
 				c.JSON(http.StatusConflict, GetError(0, err.Error()))
 			default:
 				log.Errorf("error joining group for user %d: %s", *userId, err)
-				c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+				respondInternalError(c, err)
 			}
 			return
 		}
@@ -87,7 +87,7 @@ func MyGroupsHandler(dbCtx *common.DatabaseContext) gin.HandlerFunc {
 		groups, err := common.GetGroupsForUser(dbCtx, *userId)
 		if err != nil {
 			log.Errorf("error listing groups for user %d: %s", *userId, err)
-			c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+			respondInternalError(c, err)
 			return
 		}
 
@@ -119,7 +119,7 @@ func GroupDetailsHandler(dbCtx *common.DatabaseContext) gin.HandlerFunc {
 		isMember, err := common.IsGroupMember(dbCtx, groupId, *userId)
 		if err != nil {
 			log.Errorf("error checking group membership for user %d group %d: %s", *userId, groupId, err)
-			c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+			respondInternalError(c, err)
 			return
 		}
 		if !isMember {
@@ -134,14 +134,14 @@ func GroupDetailsHandler(dbCtx *common.DatabaseContext) gin.HandlerFunc {
 				return
 			}
 			log.Errorf("error getting group %d: %s", groupId, err)
-			c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+			respondInternalError(c, err)
 			return
 		}
 
 		leaderboard, err := common.GetGroupLeaderboard(dbCtx, groupId)
 		if err != nil {
 			log.Errorf("error getting leaderboard for group %d: %s", groupId, err)
-			c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+			respondInternalError(c, err)
 			return
 		}
 
@@ -166,7 +166,7 @@ func LeaveGroupHandler(dbCtx *common.DatabaseContext) gin.HandlerFunc {
 
 		if err := common.LeaveGroup(dbCtx, groupId, *userId); err != nil {
 			log.Errorf("error leaving group %d for user %d: %s", groupId, *userId, err)
-			c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+			respondInternalError(c, err)
 			return
 		}
 
@@ -197,7 +197,7 @@ func DeleteGroupHandler(dbCtx *common.DatabaseContext) gin.HandlerFunc {
 				c.JSON(http.StatusForbidden, GetError(0, err.Error()))
 			default:
 				log.Errorf("error deleting group %d: %s", groupId, err)
-				c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+				respondInternalError(c, err)
 			}
 			return
 		}

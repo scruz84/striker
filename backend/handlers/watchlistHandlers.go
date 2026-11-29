@@ -22,7 +22,7 @@ func GetWatchlistHandler(dbCtx *common.DatabaseContext) gin.HandlerFunc {
 		entries, err := common.GetWatchlist(dbCtx, team.Id)
 		if err != nil {
 			log.Errorf("error reading the watchlist of team %d: %s", team.Id, err)
-			c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+			respondInternalError(c, err)
 			return
 		}
 		c.JSON(http.StatusOK, entries)
@@ -53,7 +53,7 @@ func WatchPlayerHandler(dbCtx *common.DatabaseContext) gin.HandlerFunc {
 			c.JSON(http.StatusNotFound, GetError(0, err.Error()))
 		default:
 			log.Errorf("error following player %d for team %d: %s", playerId, team.Id, err)
-			c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+			respondInternalError(c, err)
 		}
 	}
 }
@@ -72,7 +72,7 @@ func UnwatchPlayerHandler(dbCtx *common.DatabaseContext) gin.HandlerFunc {
 		}
 		if err := common.UnwatchPlayer(dbCtx, team.Id, playerId); err != nil {
 			log.Errorf("error unfollowing player %d for team %d: %s", playerId, team.Id, err)
-			c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+			respondInternalError(c, err)
 			return
 		}
 		c.JSON(http.StatusOK, common.HttpResponse{Message: "player unfollowed"})

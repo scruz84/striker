@@ -43,14 +43,14 @@ func TransferComparablesHandler(dbCtx *common.DatabaseContext) gin.HandlerFunc {
 		}
 		if err != nil {
 			log.Errorf("error fetching player %d: %s", playerId, err)
-			c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+			respondInternalError(c, err)
 			return
 		}
 
 		result, err := common.GetTransferComparables(dbCtx, *player)
 		if err != nil {
 			log.Errorf("error loading transfer comparables for player %d: %s", playerId, err)
-			c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+			respondInternalError(c, err)
 			return
 		}
 		c.JSON(http.StatusOK, result)
@@ -75,7 +75,7 @@ func PlayerDetailsHandler(dbCtx *common.DatabaseContext) gin.HandlerFunc {
 		}
 		if err != nil {
 			log.Errorf("error fetching player %d: %s", playerId, err)
-			c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+			respondInternalError(c, err)
 			return
 		}
 
@@ -213,7 +213,7 @@ func retiredPlayerDetails(c *gin.Context, dbCtx *common.DatabaseContext, playerI
 	retired, err := common.GetRetiredPlayer(dbCtx, playerId)
 	if err != nil {
 		log.Errorf("error fetching retired player %d: %s", playerId, err)
-		c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+		respondInternalError(c, err)
 		return
 	}
 	if retired == nil {
@@ -292,7 +292,7 @@ func TeamLatestEvolutionsHandler(dbCtx *common.DatabaseContext) gin.HandlerFunc 
 			evolutions, err := common.GetPlayerEvolutionsForTeamByLogIds(dbCtx, team.Id, logIds)
 			if err != nil {
 				log.Errorf("error loading evolutions for team %d log ids: %s", team.Id, err)
-				c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+				respondInternalError(c, err)
 				return
 			}
 			c.JSON(http.StatusOK, evolutions)
@@ -302,7 +302,7 @@ func TeamLatestEvolutionsHandler(dbCtx *common.DatabaseContext) gin.HandlerFunc 
 		evolutions, err := common.GetLatestPlayerEvolutionsForTeam(dbCtx, team.Id)
 		if err != nil {
 			log.Errorf("error loading latest evolutions for team %d: %s", team.Id, err)
-			c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+			respondInternalError(c, err)
 			return
 		}
 		c.JSON(http.StatusOK, evolutions)

@@ -75,7 +75,7 @@ of them with comments; the most common ones:
 | `GOOGLE_OAUTH_CLIENT_ID` | *(empty)* | **Required** (unless dev login): the audience Google ID tokens are validated against. The frontend uses the same variable |
 | `DEV_LOGIN_ENABLED` | `false` | Opt into no-credential-check sign-in (local/CI only) |
 | `ADMIN_EMAILS` | *(empty)* | Comma-separated emails granted commissioner/admin access on login |
-| `CORS_ALLOWED_ORIGINS` | *(empty)* | Extra allowed origins beyond `http://localhost:3000`/`:5173`, comma-separated - needed for any deployed frontend |
+| `CORS_ALLOWED_ORIGINS` | `http://localhost:3000` (compose quick start) | Allowed origins, comma-separated - set it to the public frontend origin(s) on any deployment. `http://localhost:3000`/`:5173` are otherwise trusted only when `DEV_LOGIN_ENABLED=true` |
 | `REALM` | `Striker Manager` | JWT realm name |
 | `SESSION_TIMEOUT` | `24h` | JWT session lifetime |
 | `SEEDED_COUNTRIES` | *(empty = es,en,fr,de)* | Countries a fresh world (`init`) is seeded with |
@@ -265,8 +265,8 @@ Before exposing a deployment to the internet:
       everyone out once.
 - [ ] `GOOGLE_OAUTH_CLIENT_ID` set (one variable, used by both the backend and the frontend).
 - [ ] `ADMIN_EMAILS` lists only the real administrators.
-- [ ] `CORS_ALLOWED_ORIGINS` lists only the public frontend origin(s) - it also decides who can send
-      the `X-Striker-Client` CSRF header.
+- [ ] `CORS_ALLOWED_ORIGINS` lists only the public frontend origin(s) (replace the compose default
+      `http://localhost:3000`) - it also decides who can send the `X-Striker-Client` CSRF header.
 - [ ] `STRIKER_TAG` pinned to a `sha-<commit>` tag, so the version only changes when you decide.
 - [ ] With the bundled Postgres, `DB_PASSWORD` changed from the default `striker` before the first
       start (it is only applied when the database volume is created).

@@ -28,7 +28,7 @@ func SearchHandler(dbCtx *common.DatabaseContext) gin.HandlerFunc {
 		results, err := common.Search(dbCtx, query)
 		if err != nil {
 			log.Errorf("error searching for %q: %s", query, err)
-			c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+			respondInternalError(c, err)
 			return
 		}
 		c.JSON(http.StatusOK, results)

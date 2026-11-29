@@ -55,7 +55,7 @@ func MakePreContractOfferHandler(dbCtx *common.DatabaseContext) gin.HandlerFunc 
 			c.JSON(http.StatusConflict, GetError(0, err.Error()))
 		default:
 			log.Errorf("error making a pre-contract offer on player %d: %s", req.PlayerId, err)
-			c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+			respondInternalError(c, err)
 		}
 	}
 }
@@ -96,7 +96,7 @@ func WithdrawPreContractHandler(dbCtx *common.DatabaseContext) gin.HandlerFunc {
 				return
 			}
 			log.Errorf("error withdrawing pre-contract offer %d: %s", offerId, err)
-			c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+			respondInternalError(c, err)
 			return
 		}
 		c.JSON(http.StatusOK, nil)
@@ -124,7 +124,7 @@ func preContractListHandler[T any](dbCtx *common.DatabaseContext, list func(*com
 		entries, err := list(dbCtx, team.Id)
 		if err != nil {
 			log.Errorf("error listing pre-contract data for team %d: %s", team.Id, err)
-			c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+			respondInternalError(c, err)
 			return
 		}
 		c.JSON(http.StatusOK, entries)

@@ -62,7 +62,7 @@ func GetAccountHandler(dbCtx *common.DatabaseContext) gin.HandlerFunc {
 			return
 		}
 		if err != nil {
-			c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+			respondInternalError(c, err)
 			return
 		}
 		c.JSON(http.StatusOK, info)
@@ -92,7 +92,7 @@ func DeleteAccountHandler(dbCtx *common.DatabaseContext) gin.HandlerFunc {
 			return
 		}
 		if err != nil {
-			c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+			respondInternalError(c, err)
 			return
 		}
 		if !common.DeleteConfirmationMatches(body.Confirm, info.TeamName) {
@@ -104,7 +104,7 @@ func DeleteAccountHandler(dbCtx *common.DatabaseContext) gin.HandlerFunc {
 				c.JSON(http.StatusUnauthorized, GetError(0, "account no longer exists"))
 				return
 			}
-			c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+			respondInternalError(c, err)
 			return
 		}
 		clearSessionCookie(c)
@@ -130,7 +130,7 @@ func AdminDeleteUserHandler(dbCtx *common.DatabaseContext) gin.HandlerFunc {
 				c.JSON(http.StatusNotFound, GetError(0, "user not found"))
 				return
 			}
-			c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+			respondInternalError(c, err)
 			return
 		}
 		c.Status(http.StatusNoContent)
@@ -165,12 +165,12 @@ func ExportAccountHandler(dbCtx *common.DatabaseContext) gin.HandlerFunc {
 			return
 		}
 		if err != nil {
-			c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+			respondInternalError(c, err)
 			return
 		}
 		payload, err := json.MarshalIndent(export, "", "  ")
 		if err != nil {
-			c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+			respondInternalError(c, err)
 			return
 		}
 		c.Header("Content-Disposition", `attachment; filename="striker-my-data.json"`)
@@ -204,12 +204,12 @@ func AcceptTermsHandler(dbCtx *common.DatabaseContext) gin.HandlerFunc {
 			c.JSON(http.StatusUnauthorized, GetError(0, "account no longer exists"))
 			return
 		default:
-			c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+			respondInternalError(c, err)
 			return
 		}
 		loggedUser, err := common.GetUserDetails(*userId, dbCtx)
 		if err != nil {
-			c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+			respondInternalError(c, err)
 			return
 		}
 		c.JSON(http.StatusOK, loggedUser)

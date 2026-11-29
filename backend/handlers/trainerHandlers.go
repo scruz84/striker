@@ -15,7 +15,7 @@ func BrowseTrainersHandler(dbCtx *common.DatabaseContext) gin.HandlerFunc {
 		trainers, err := common.GetAvailableTrainers(dbCtx)
 		if err != nil {
 			log.Errorf("error listing available trainers: %s", err)
-			c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+			respondInternalError(c, err)
 			return
 		}
 		c.JSON(http.StatusOK, trainers)
@@ -40,7 +40,7 @@ func TeamTrainerHandler(dbCtx *common.DatabaseContext) gin.HandlerFunc {
 		trainer, err := common.GetTeamTrainer(dbCtx, team.Id)
 		if err != nil {
 			log.Errorf("error getting trainer for team %d: %s", team.Id, err)
-			c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+			respondInternalError(c, err)
 			return
 		}
 		c.JSON(http.StatusOK, trainer)
@@ -77,7 +77,7 @@ func HireTrainerHandler(dbCtx *common.DatabaseContext) gin.HandlerFunc {
 			c.JSON(http.StatusConflict, GetError(0, err.Error()))
 		default:
 			log.Errorf("error hiring trainer %d for team %d: %s", trainerId, team.Id, err)
-			c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+			respondInternalError(c, err)
 		}
 	}
 }
@@ -112,7 +112,7 @@ func FireTrainerHandler(dbCtx *common.DatabaseContext) gin.HandlerFunc {
 			c.JSON(http.StatusForbidden, GetError(0, err.Error()))
 		default:
 			log.Errorf("error firing trainer %d for team %d: %s", trainerId, team.Id, err)
-			c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+			respondInternalError(c, err)
 		}
 	}
 }

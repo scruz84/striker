@@ -21,7 +21,7 @@ func NationalTeamRoundHandler(dbCtx *common.DatabaseContext) gin.HandlerFunc {
 		matches, err := common.GetNationalTeamRound(dbCtx)
 		if err != nil {
 			log.Errorf("error getting the national-team round: %s", err)
-			c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+			respondInternalError(c, err)
 			return
 		}
 		if userId := GetUserIdFromCookie(c); userId != nil {
@@ -67,7 +67,7 @@ func NationalTeamResultsHandler(dbCtx *common.DatabaseContext) gin.HandlerFunc {
 			}
 			if err != nil {
 				log.Errorf("error resolving the national team of %s: %s", country, err)
-				c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+				respondInternalError(c, err)
 				return
 			}
 			teamId = id
@@ -76,7 +76,7 @@ func NationalTeamResultsHandler(dbCtx *common.DatabaseContext) gin.HandlerFunc {
 		results, err := common.GetNationalTeamResults(dbCtx, page, teamId)
 		if err != nil {
 			log.Errorf("error getting national-team results page %d: %s", page, err)
-			c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+			respondInternalError(c, err)
 			return
 		}
 		c.JSON(http.StatusOK, results)
@@ -109,7 +109,7 @@ func CurrentWorldCupHandler(dbCtx *common.DatabaseContext) gin.HandlerFunc {
 		worldCup, err := common.GetLatestWorldCup(dbCtx)
 		if err != nil && !errors.Is(err, sql.ErrNoRows) {
 			log.Errorf("error getting latest World Cup: %s", err)
-			c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+			respondInternalError(c, err)
 			return
 		}
 
@@ -118,7 +118,7 @@ func CurrentWorldCupHandler(dbCtx *common.DatabaseContext) gin.HandlerFunc {
 			groups, err = common.GetWorldCupGroups(dbCtx, worldCup.WorldCupId)
 			if err != nil {
 				log.Errorf("error getting groups for World Cup %d: %s", worldCup.WorldCupId, err)
-				c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+				respondInternalError(c, err)
 				return
 			}
 		}
@@ -128,7 +128,7 @@ func CurrentWorldCupHandler(dbCtx *common.DatabaseContext) gin.HandlerFunc {
 			nextEstimate, err = common.GetNextWorldCupEstimate(dbCtx)
 			if err != nil {
 				log.Errorf("error estimating the next World Cup: %s", err)
-				c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+				respondInternalError(c, err)
 				return
 			}
 		}
@@ -148,7 +148,7 @@ func WorldCupHistoryHandler(dbCtx *common.DatabaseContext) gin.HandlerFunc {
 		history, err := common.GetWorldCupHistory(dbCtx)
 		if err != nil {
 			log.Errorf("error getting the World Cup history: %s", err)
-			c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+			respondInternalError(c, err)
 			return
 		}
 		c.JSON(http.StatusOK, history)

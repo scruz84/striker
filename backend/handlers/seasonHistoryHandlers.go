@@ -27,7 +27,7 @@ func TeamHistoryHandler(dbCtx *common.DatabaseContext) gin.HandlerFunc {
 		history, err := common.GetSeasonHistory(dbCtx, teamId)
 		if err != nil {
 			log.Errorf("error getting season history for team %d: %s", teamId, err)
-			c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+			respondInternalError(c, err)
 			return
 		}
 
@@ -53,7 +53,7 @@ func HeadToHeadHandler(dbCtx *common.DatabaseContext) gin.HandlerFunc {
 		headToHead, err := common.GetHeadToHead(dbCtx, teamAId, teamBId)
 		if err != nil {
 			log.Errorf("error getting head-to-head for teams %d/%d: %s", teamAId, teamBId, err)
-			c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+			respondInternalError(c, err)
 			return
 		}
 
@@ -86,7 +86,7 @@ func LeagueSeasonsHandler(dbCtx *common.DatabaseContext) gin.HandlerFunc {
 		}
 		if err != nil {
 			log.Errorf("error getting the seasons of league %d: %s", leagueId, err)
-			c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+			respondInternalError(c, err)
 			return
 		}
 		c.JSON(http.StatusOK, seasons)
@@ -110,7 +110,7 @@ func LeagueSeasonTableHandler(dbCtx *common.DatabaseContext) gin.HandlerFunc {
 		table, err := engine.GetLeagueSeasonTable(dbCtx, leagueId, season)
 		if err != nil {
 			log.Errorf("error getting season %d of league %d: %s", season, leagueId, err)
-			c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+			respondInternalError(c, err)
 			return
 		}
 		if table == nil {

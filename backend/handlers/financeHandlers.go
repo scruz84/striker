@@ -75,70 +75,70 @@ func GetFinancesHandler(dbCtx *common.DatabaseContext) gin.HandlerFunc {
 		budget, err := common.GetTeamBudget(dbCtx, team.Id)
 		if err != nil {
 			log.Errorf("error getting budget for team %d: %s", team.Id, err)
-			c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+			respondInternalError(c, err)
 			return
 		}
 
 		transactions, err := common.GetTeamTransactions(dbCtx, team.Id, RecentTransactionsLimit)
 		if err != nil {
 			log.Errorf("error getting transactions for team %d: %s", team.Id, err)
-			c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+			respondInternalError(c, err)
 			return
 		}
 
 		stadium, err := common.GetStadium(dbCtx, team.Id)
 		if err != nil {
 			log.Errorf("error getting stadium for team %d: %s", team.Id, err)
-			c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+			respondInternalError(c, err)
 			return
 		}
 
 		sponsorDeal, err := common.GetSponsorDeal(dbCtx, team.Id)
 		if err != nil {
 			log.Errorf("error getting sponsor deal for team %d: %s", team.Id, err)
-			c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+			respondInternalError(c, err)
 			return
 		}
 
 		tier, err := common.GetTeamTier(dbCtx, team.Id)
 		if err != nil {
 			log.Errorf("error getting tier for team %d sponsor deal preview: %s", team.Id, err)
-			c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+			respondInternalError(c, err)
 			return
 		}
 
 		sponsorDealLocked, err := common.IsSponsorDealLocked(dbCtx, team.Id)
 		if err != nil {
 			log.Errorf("error checking sponsor deal lock for team %d: %s", team.Id, err)
-			c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+			respondInternalError(c, err)
 			return
 		}
 
 		fanbase, err := common.GetFanbase(dbCtx, team.Id)
 		if err != nil {
 			log.Errorf("error getting fanbase for team %d: %s", team.Id, err)
-			c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+			respondInternalError(c, err)
 			return
 		}
 
 		socios, err := common.GetSocios(dbCtx, team.Id)
 		if err != nil {
 			log.Errorf("error getting socios for team %d: %s", team.Id, err)
-			c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+			respondInternalError(c, err)
 			return
 		}
 
 		wageFactor, err := common.GetTeamWageFactor(dbCtx, team.Id)
 		if err != nil {
 			log.Errorf("error getting wage factor for team %d: %s", team.Id, err)
-			c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+			respondInternalError(c, err)
 			return
 		}
 
 		recommendedTicketPrice, err := engine.RecommendedTicketPrice(dbCtx, team.Id)
 		if err != nil {
 			log.Errorf("error computing recommended ticket price for team %d: %s", team.Id, err)
-			c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+			respondInternalError(c, err)
 			return
 		}
 
@@ -192,7 +192,7 @@ func SetTicketPriceHandler(dbCtx *common.DatabaseContext) gin.HandlerFunc {
 				return
 			}
 			log.Errorf("error setting ticket price for team %d: %s", team.Id, err)
-			c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+			respondInternalError(c, err)
 			return
 		}
 
@@ -233,7 +233,7 @@ func RenameStadiumHandler(dbCtx *common.DatabaseContext) gin.HandlerFunc {
 				return
 			}
 			log.Errorf("error renaming stadium for team %d: %s", team.Id, err)
-			c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+			respondInternalError(c, err)
 			return
 		}
 
@@ -274,7 +274,7 @@ func SetSponsorDealHandler(dbCtx *common.DatabaseContext) gin.HandlerFunc {
 				return
 			}
 			log.Errorf("error setting sponsor deal for team %d: %s", team.Id, err)
-			c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+			respondInternalError(c, err)
 			return
 		}
 
@@ -318,7 +318,7 @@ func UpgradeStadiumHandler(dbCtx *common.DatabaseContext) gin.HandlerFunc {
 				return
 			}
 			log.Errorf("error upgrading stadium for team %d: %s", team.Id, err)
-			c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+			respondInternalError(c, err)
 			return
 		}
 

@@ -30,14 +30,14 @@ func TopScorersHandler(dbCtx *common.DatabaseContext) gin.HandlerFunc {
 		season, err := common.GetCurrentSeasonForLeague(dbCtx, leagueId)
 		if err != nil {
 			log.Errorf("error getting current season for top scorers: %s", err)
-			c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+			respondInternalError(c, err)
 			return
 		}
 
 		scorers, err := common.GetTopScorers(dbCtx, leagueId, season, TopScorersLimit)
 		if err != nil {
 			log.Errorf("error getting top scorers for league %d: %s", leagueId, err)
-			c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+			respondInternalError(c, err)
 			return
 		}
 
@@ -79,13 +79,13 @@ func LeagueWeekMatchesHandler(dbCtx *common.DatabaseContext) gin.HandlerFunc {
 			}
 		} else if season, err = common.GetCurrentSeasonForLeague(dbCtx, leagueId); err != nil {
 			log.Errorf("error getting current season for league week: %s", err)
-			c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+			respondInternalError(c, err)
 			return
 		}
 
 		matches, err := engine.GetLeagueWeekMatches(dbCtx, leagueId, season, week)
 		if err != nil {
-			c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+			respondInternalError(c, err)
 			return
 		}
 
@@ -108,7 +108,7 @@ func LeagueLiveScoresHandler(dbCtx *common.DatabaseContext) gin.HandlerFunc {
 		scores, err := common.GetLeagueLiveScores(dbCtx, leagueId)
 		if err != nil {
 			log.Errorf("error getting live scores for league %d: %s", leagueId, err)
-			c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+			respondInternalError(c, err)
 			return
 		}
 
@@ -129,7 +129,7 @@ func RecentLeagueTransfersHandler(dbCtx *common.DatabaseContext) gin.HandlerFunc
 		transfers, err := common.GetRecentLeagueTransfers(dbCtx, leagueId, RecentLeagueTransfersLimit)
 		if err != nil {
 			log.Errorf("error getting recent transfers for league %d: %s", leagueId, err)
-			c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+			respondInternalError(c, err)
 			return
 		}
 
@@ -162,7 +162,7 @@ func LeagueLeadersHandler(dbCtx *common.DatabaseContext) gin.HandlerFunc {
 		if season == 0 {
 			if season, err = common.GetCurrentSeasonForLeague(dbCtx, leagueId); err != nil {
 				log.Errorf("error getting current season for league %d leaders: %s", leagueId, err)
-				c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+				respondInternalError(c, err)
 				return
 			}
 		}
@@ -170,7 +170,7 @@ func LeagueLeadersHandler(dbCtx *common.DatabaseContext) gin.HandlerFunc {
 		leaders, err := common.GetLeagueLeaders(dbCtx, leagueId, season, category, LeagueLeadersLimit, &cutoff)
 		if err != nil {
 			log.Errorf("error getting %s leaders for league %d: %s", category, leagueId, err)
-			c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+			respondInternalError(c, err)
 			return
 		}
 		c.JSON(http.StatusOK, gin.H{"season": season, "category": category, "leaders": leaders})
@@ -194,7 +194,7 @@ func TeamSeasonStatsHandler(dbCtx *common.DatabaseContext) gin.HandlerFunc {
 		stats, err := common.GetTeamSeasonStats(dbCtx, teamId, season)
 		if err != nil {
 			log.Errorf("error getting season stats for team %d: %s", teamId, err)
-			c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+			respondInternalError(c, err)
 			return
 		}
 		c.JSON(http.StatusOK, stats)
@@ -227,7 +227,7 @@ func TeamRecordsHandler(dbCtx *common.DatabaseContext) gin.HandlerFunc {
 		records, err := common.GetClubRecords(dbCtx, teamId)
 		if err != nil {
 			log.Errorf("error getting records for team %d: %s", teamId, err)
-			c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+			respondInternalError(c, err)
 			return
 		}
 		c.JSON(http.StatusOK, records)
@@ -246,7 +246,7 @@ func LeagueRecordsHandler(dbCtx *common.DatabaseContext) gin.HandlerFunc {
 		records, err := common.GetLeagueRecords(dbCtx, leagueId)
 		if err != nil {
 			log.Errorf("error getting records for league %d: %s", leagueId, err)
-			c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+			respondInternalError(c, err)
 			return
 		}
 		c.JSON(http.StatusOK, records)
@@ -270,7 +270,7 @@ func LeagueBestXiHandler(dbCtx *common.DatabaseContext) gin.HandlerFunc {
 		if season == 0 {
 			if season, err = common.GetCurrentSeasonForLeague(dbCtx, leagueId); err != nil {
 				log.Errorf("error getting current season for league %d best XI: %s", leagueId, err)
-				c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+				respondInternalError(c, err)
 				return
 			}
 		}
@@ -284,7 +284,7 @@ func LeagueBestXiHandler(dbCtx *common.DatabaseContext) gin.HandlerFunc {
 		xi, err := common.GetBestXi(dbCtx, leagueId, season, week)
 		if err != nil {
 			log.Errorf("error getting the best XI of league %d: %s", leagueId, err)
-			c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+			respondInternalError(c, err)
 			return
 		}
 		c.JSON(http.StatusOK, xi)

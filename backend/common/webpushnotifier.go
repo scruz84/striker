@@ -60,10 +60,23 @@ func (n WebPushNotifier) Send(userId int64, channel string, message string) erro
 // sendOne pushes to a single subscription, best-effort: a delivery failure for one of a user's
 // several devices must never block the rest, so errors are logged here rather than propagated.
 func (n WebPushNotifier) sendOne(userId int64, sub PushSubscription, payload []byte) {
+	// Rows saved before the endpoint was validated on the way in may point anywhere: never send
+	// to them, and drop them.
+	if err := validatePushEndpoint(sub.Endpoint); err != nil {
+		log.Warnf("dropping push subscription %d of user %d with a disallowed endpoint", sub.Id, userId)
+		RecordPushOutcome(context.Background(), "failed")
+		if n.DbCtx != nil {
+			if err := DeletePushSubscriptionById(n.DbCtx, sub.Id); err != nil {
+				log.Errorf("error deleting disallowed push subscription %d: %s", sub.Id, err)
+			}
+		}
+		return
+	}
 	resp, err := webpush.SendNotification(payload, &webpush.Subscription{
 		Endpoint: sub.Endpoint,
 		Keys:     webpush.Keys{P256dh: sub.P256dh, Auth: sub.Auth},
 	}, &webpush.Options{
+		HTTPClient:      pushHTTPClient,
 		Subscriber:      n.Subscriber,
 		VAPIDPublicKey:  n.VAPIDPublicKey,
 		VAPIDPrivateKey: n.VAPIDPrivateKey,
