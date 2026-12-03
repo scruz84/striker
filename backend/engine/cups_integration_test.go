@@ -73,6 +73,12 @@ func (f *regionalCupFixture) runnerUp(country string, season int, teamId int64) 
 	f.exec(`INSERT INTO season_history (team_id, season, league_id, final_position) VALUES ($1, $2, $3, 2)`, teamId, season, f.tier1[country])
 }
 
+// place records teamId as having finished position (3 or lower) in country's tier-1 season.
+func (f *regionalCupFixture) place(country string, season int, teamId int64, position int) {
+	f.t.Helper()
+	f.exec(`INSERT INTO season_history (team_id, season, league_id, final_position) VALUES ($1, $2, $3, $4)`, teamId, season, f.tier1[country], position)
+}
+
 func (f *regionalCupFixture) run(countries ...string) {
 	startRegionalCups(f.dbCtx, func() (map[string][]string, error) {
 		return map[string][]string{f.region: countries}, nil
@@ -256,6 +262,125 @@ func TestRegionalCup_TopTwoOfEachCountry(t *testing.T) {
 	}
 	if opponents[esChampion] != frRunnerUp || opponents[frChampion] != esRunnerUp {
 		t.Errorf("first round %v, want es champion vs fr runner-up and fr champion vs es runner-up", opponents)
+	}
+}
+
+// TestRegionalCup_WildcardsFillTheFieldToAPowerOfTwo covers international-cup "Regional cup
+// wildcards": three countries send 6 teams, so two 3rd places - never a team of an older season -
+// fill round 1 up to 8 with no bye. They are recorded with their position and their country's
+// champion season, so a country is not fresh again until it has a newer champion.
+func TestRegionalCup_WildcardsFillTheFieldToAPowerOfTwo(t *testing.T) {
+	f := newRegionalCupFixture(t)
+	countries := []string{f.country(), f.country(), f.country()}
+	thirds := map[int64]string{}
+	for _, country := range countries {
+		f.champion(country, 2, f.team(country, "champion"))
+		f.runnerUp(country, 2, f.team(country, "runner-up"))
+		third := f.team(country, "third")
+		f.place(country, 2, third, 3)
+		thirds[third] = country
+		f.place(country, 2, f.team(country, "fourth"), 4)
+		// An older season's table never supplies a wildcard.
+		f.place(country, 1, f.team(country, "old third"), 3)
+	}
+
+	f.run(countries...)
+	cupId, _ := f.latestCup()
+	entries := f.entries(cupId)
+	if len(entries) != 8 {
+		t.Fatalf("%d entries, want 6 guaranteed plus 2 wildcards: %v", len(entries), entries)
+	}
+	wildcards := 0
+	for team, e := range entries {
+		if e.FinalPosition < 3 {
+			continue
+		}
+		wildcards++
+		if e.FinalPosition != 3 || e.Season != 2 || thirds[team] != e.Country {
+			t.Errorf("wildcard %+v, want a season-2 3rd place of its own country", e)
+		}
+	}
+	if wildcards != 2 {
+		t.Errorf("%d wildcards, want 2", wildcards)
+	}
+	ties := f.firstRoundTies(cupId)
+	if len(ties) != 4 {
+		t.Fatalf("%d first-round ties, want 4", len(ties))
+	}
+	for _, tie := range ties {
+		if tie.HomeTeamId == nil || tie.AwayTeamId == nil {
+			t.Errorf("first-round tie %+v has a bye, want every team to play", tie)
+		}
+	}
+
+	// The wildcards do not make any country fresh: with no new champion nothing starts.
+	f.exec(`UPDATE cups SET completed = true WHERE cup_id = $1`, cupId)
+	f.run(countries...)
+	if n := f.cupCount(); n != 1 {
+		t.Errorf("%d editions after the first completed with no new champion, want 1", n)
+	}
+}
+
+// TestRegionalCup_EntrantOwnersAreNotified: when an edition starts, the owner of every entrant
+// that has one gets a single notification linking to the edition, a wildcard's saying so; a CPU
+// team gets none.
+func TestRegionalCup_EntrantOwnersAreNotified(t *testing.T) {
+	f := newRegionalCupFixture(t)
+	es, fr := f.country(), f.country()
+	esChampion, esRunnerUp := f.team(es, "champion"), f.team(es, "runner-up")
+	frChampion, frRunnerUp := f.team(fr, "champion"), f.team(fr, "runner-up")
+	f.champion(es, 1, esChampion)
+	f.runnerUp(es, 1, esRunnerUp)
+	f.champion(fr, 1, frChampion)
+	f.runnerUp(fr, 1, frRunnerUp)
+	owner := f.scan(`INSERT INTO users (name, provider, email) VALUES ('cup', 'dev', $1) RETURNING user_id`,
+		fmt.Sprintf("regional-cup-%d@example.test", esChampion))
+	f.exec(`UPDATE teams SET owner_id = $1 WHERE team_id = $2`, owner, esChampion)
+
+	f.run(es, fr)
+	cupId, _ := f.latestCup()
+	notifications, err := common.GetNotifications(f.dbCtx, owner, 20)
+	if err != nil {
+		t.Fatalf("GetNotifications: %s", err)
+	}
+	if len(notifications) != 1 {
+		t.Fatalf("%d notifications for the owner of an entrant, want 1: %v", len(notifications), notifications)
+	}
+	n := notifications[0]
+	if n.MessageKey != "notifications.messages.regionalCupQualified" || n.Link != fmt.Sprintf("/international-cup?region=%s&cup=%d", f.region, cupId) {
+		t.Errorf("notification %+v, want the qualified message linking to the edition", n)
+	}
+
+	// Another check with nothing due notifies nobody twice.
+	f.run(es, fr)
+	if again, _ := common.GetNotifications(f.dbCtx, owner, 20); len(again) != 1 {
+		t.Errorf("%d notifications after a second check, want still 1", len(again))
+	}
+}
+
+// TestRegionalCup_WildcardsRunOutLeavingByes: a country whose league recorded no 3rd place has no
+// wildcard to send, so the draw still gives the byes that remain.
+func TestRegionalCup_WildcardsRunOutLeavingByes(t *testing.T) {
+	f := newRegionalCupFixture(t)
+	countries := []string{f.country(), f.country(), f.country()}
+	for _, country := range countries {
+		f.champion(country, 1, f.team(country, "champion"))
+		f.runnerUp(country, 1, f.team(country, "runner-up"))
+	}
+
+	f.run(countries...)
+	cupId, _ := f.latestCup()
+	if n := len(f.entries(cupId)); n != 6 {
+		t.Fatalf("%d entries, want the 6 champions and runners-up", n)
+	}
+	byes := 0
+	for _, tie := range f.firstRoundTies(cupId) {
+		if tie.AwayTeamId == nil {
+			byes++
+		}
+	}
+	if byes != 2 {
+		t.Errorf("%d byes, want 2 for a field of 6", byes)
 	}
 }
 

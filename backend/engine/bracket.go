@@ -61,6 +61,15 @@ func largestPowerOfTwoAtMost(n int) int {
 	return p
 }
 
+// smallestPowerOfTwoAtLeast returns the smallest power of two >= n (1 for n <= 1).
+func smallestPowerOfTwoAtLeast(n int) int {
+	p := 1
+	for p < n {
+		p *= 2
+	}
+	return p
+}
+
 // splitByeCandidates picks byeCount entrants out of shuffled to receive a play-in bye, preferring
 // (when seedPoints has any data) whichever entrants rank highest by seedPoints - ties, and any
 // entrant seedPoints has no data for, keep shuffled's existing random order, so a seedless or
