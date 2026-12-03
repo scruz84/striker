@@ -193,39 +193,43 @@ func regionalCupTeams(entrants []common.RegionalCupCountryState) []common.Region
 	return teams
 }
 
-// regionalCupWildcards fills teams (the guaranteed entrants, see regionalCupTeams) up to the next
-// power of two with wildcards taken from candidates, so every team plays in round 1 instead of the
-// draw handing out byes (openspec/specs/international-cup "Regional cup wildcards"). Candidates are
-// ranked by final position first - every 3rd place before any 4th - then by points (current league
-// points, see classificationPointsForSeeding), ties in random order, so no country sends more than
-// one wildcard more than another. With fewer candidates than places it returns all of them and the
-// draw gives the byes that remain. Pure, so it is unit-tested without a database.
+// regionalCupWildcards fills teams (the guaranteed entrants, see regionalCupTeams) up towards the
+// next power of two with wildcards taken from candidates, so fewer teams skip round 1 for a bye
+// (openspec/specs/international-cup "Regional cup wildcards"). Only a country's 3rd place
+// (common.RegionalCupWildcardPosition) can be a wildcard, and a country sends one at most, so the
+// candidates are ranked by points alone (current league points, see
+// classificationPointsForSeeding), ties in random order. With fewer candidates than places it
+// returns all of them and the draw gives the byes that remain. Pure, so it is unit-tested without a
+// database.
 func regionalCupWildcards(teams, candidates []common.RegionalCupEntrant, points map[int64]int, r *rand.Rand) []common.RegionalCupEntrant {
 	need := smallestPowerOfTwoAtLeast(len(teams)) - len(teams)
 	if need <= 0 || len(candidates) == 0 {
 		return nil
 	}
 	entered := make(map[int64]bool, len(teams))
+	sent := make(map[string]bool, len(teams))
 	for _, t := range teams {
 		entered[t.TeamId] = true
 	}
 	pool := make([]common.RegionalCupEntrant, 0, len(candidates))
 	for _, c := range candidates {
-		if !entered[c.TeamId] {
+		if c.FinalPosition == common.RegionalCupWildcardPosition && !entered[c.TeamId] {
 			pool = append(pool, c)
 		}
 	}
 	r.Shuffle(len(pool), func(i, j int) { pool[i], pool[j] = pool[j], pool[i] })
-	sort.SliceStable(pool, func(i, j int) bool {
-		if pool[i].FinalPosition != pool[j].FinalPosition {
-			return pool[i].FinalPosition < pool[j].FinalPosition
+	sort.SliceStable(pool, func(i, j int) bool { return points[pool[i].TeamId] > points[pool[j].TeamId] })
+	wildcards := make([]common.RegionalCupEntrant, 0, need)
+	for _, c := range pool {
+		if len(wildcards) == need {
+			break
 		}
-		return points[pool[i].TeamId] > points[pool[j].TeamId]
-	})
-	if need > len(pool) {
-		need = len(pool)
+		if !sent[c.Country] {
+			sent[c.Country] = true
+			wildcards = append(wildcards, c)
+		}
 	}
-	return pool[:need]
+	return wildcards
 }
 
 // StartRegionalCupsIfDue starts a new edition of every region's international club cup that is

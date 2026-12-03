@@ -3,7 +3,7 @@
 ## Purpose
 The regional (international) club cups - European Cup, Copa America, Asian Cup, African Cup:
 when a region starts a new edition from its countries' new league champions, who enters (each
-country's top two plus wildcards up to a power of two), how the first round is drawn, how editions are numbered, and how the start
+country's top two plus 3rd-place wildcards towards a power of two), how the first round is drawn, how editions are numbered, and how the start
 stays safe on several engine replicas.
 
 ## Requirements
@@ -55,19 +55,23 @@ Each fresh country SHALL enter once, with the champion and the runner-up (final 
 - **THEN** that entry is kept as Spain's 1st place and Spain is fresh only after finishing season 4
 
 ### Requirement: Regional cup wildcards
-When the champions and runners-up are not a power of two, the engine SHALL add wildcards up to the next power of two, so every team plays in round 1. Wildcards are teams that finished 3rd or lower in the fresh countries' latest tier-1 season, ranked by final position, then current league points, ties at random. With too few candidates it adds all of them and the draw gives the byes left. Each is recorded with its position and its country's champion season, so it never makes a country fresh.
+When the champions and runners-up are not a power of two, the engine SHALL add wildcards to fill it up towards the next power of two. A wildcard is the team that finished 3rd in a fresh country's latest tier-1 season, one per country at most, taken by current league points (ties at random). With fewer 3rd places than places, it adds all of them and the draw gives the byes left. Each is recorded with its position and its country's champion season, so it never makes a country fresh.
 
 #### Scenario: Three countries
 - **WHEN** Spain, France and Italy are fresh with 6 champions and runners-up
-- **THEN** their two best-ranked 3rd places join, the field is 8 and round 1 has 4 ties and no bye
+- **THEN** the two 3rd places with the most points join, the field is 8 and round 1 has 4 ties and no bye
 
 #### Scenario: Five countries
 - **WHEN** five countries are fresh with 10 champions and runners-up
-- **THEN** the five 3rd places and the 4th place with the most points join, the field is 16 and nobody gets a bye
+- **THEN** their five 3rd places join, the field is 15 and round 1 has 7 ties and 1 bye
 
 #### Scenario: Nine countries
 - **WHEN** nine countries are fresh with 18 champions and runners-up
-- **THEN** nine 3rd places and the five best 4th places join, the field is 32 and round 1 has 16 ties
+- **THEN** their nine 3rd places join, the field is 27 and round 1 has 11 ties and 5 byes
+
+#### Scenario: Only 3rd places
+- **WHEN** a country's 4th place has more points than another country's 3rd place and places are left
+- **THEN** only the 3rd places join
 
 #### Scenario: Field already a power of two
 - **WHEN** four countries are fresh with 8 champions and runners-up
@@ -140,7 +144,7 @@ Round 1 SHALL pair each team, best final position first, with the weakest team l
 - **THEN** there are no byes and every round-1 tie is a champion against another country's runner-up
 
 #### Scenario: Champions meet the lowest positions
-- **WHEN** a field of 8 is three countries' top two plus two wildcards
+- **WHEN** a field of 8 is three countries' top two plus two 3rd-place wildcards
 - **THEN** each champion plays a runner-up or wildcard of another country and no two champions meet
 
 #### Scenario: Byes when wildcards run out
