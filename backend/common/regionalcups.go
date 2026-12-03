@@ -24,7 +24,8 @@ type RegionalCupCountryState struct {
 }
 
 // RegionalCupEntrant is one team a fresh country sends to an edition: its champion
-// (FinalPosition 1) or runner-up (2) of the tier-1 season Season.
+// (FinalPosition 1) or runner-up (2) of the tier-1 season Season, or a wildcard (FinalPosition 3 or
+// lower) that fills the edition up to a power of two.
 type RegionalCupEntrant struct {
 	Country       string
 	Season        int
@@ -85,6 +86,46 @@ func GetRegionalCupCountryStates(dbCtx *DatabaseContext, tier int, countries []s
 		states = append(states, s)
 	}
 	return states, rows.Err()
+}
+
+// GetRegionalCupWildcardCandidatesStmtSql returns, for each country in $2 with a tier-1 ($1)
+// champion, the teams that finished 3rd or lower in the league and season of that latest champion -
+// the same league GetRegionalCupCountryStatesStmtSql takes the champion and runner-up from. They are
+// the pool the wildcards that fill a regional cup up to a power of two are drawn from.
+const GetRegionalCupWildcardCandidatesStmtSql = `
+WITH champions AS (
+	SELECT l.country, sh.season, l.league_id
+	FROM season_history sh JOIN leagues l ON l.league_id = sh.league_id
+	WHERE l.tier = $1 AND sh.final_position = 1 AND l.country = ANY($2)
+), latest AS (
+	SELECT DISTINCT ON (country) country, season, league_id
+	FROM champions ORDER BY country, season DESC, league_id ASC
+)
+SELECT latest.country, latest.season, sh.team_id, sh.final_position
+FROM latest
+JOIN season_history sh ON sh.league_id = latest.league_id AND sh.season = latest.season
+WHERE sh.final_position >= 3
+ORDER BY latest.country, sh.final_position, sh.team_id`
+
+// GetRegionalCupWildcardCandidates lists, for every country in countries, the teams that finished
+// 3rd or lower in its latest tier-1 season with a champion (see
+// GetRegionalCupWildcardCandidatesStmtSql). The entrants carry that season and their final position.
+func GetRegionalCupWildcardCandidates(dbCtx *DatabaseContext, tier int, countries []string) ([]RegionalCupEntrant, error) {
+	rows, err := dbCtx.Db.Query(GetRegionalCupWildcardCandidatesStmtSql, tier, countries)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	candidates := make([]RegionalCupEntrant, 0)
+	for rows.Next() {
+		var e RegionalCupEntrant
+		if err := rows.Scan(&e.Country, &e.Season, &e.TeamId, &e.FinalPosition); err != nil {
+			return nil, err
+		}
+		candidates = append(candidates, e)
+	}
+	return candidates, rows.Err()
 }
 
 const HasActiveRegionalCupStmtSql = "SELECT EXISTS (SELECT 1 FROM cups WHERE region = $1 AND completed = false)"
@@ -160,7 +201,7 @@ const GetInternationalCupEntriesStmtSql = "SELECT country, season, team_id, fina
 	"WHERE cup_id = $1 ORDER BY country, final_position"
 
 // InternationalCupEntry is one recorded entrant of a regional cup edition: FinalPosition 1 is its
-// country's champion, 2 its runner-up.
+// country's champion, 2 its runner-up and 3 or more a wildcard that finished there.
 type InternationalCupEntry struct {
 	Country       string
 	Season        int

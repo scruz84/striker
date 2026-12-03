@@ -6,6 +6,7 @@ import (
 	"github.com/scruz84/striker/common"
 	log "github.com/sirupsen/logrus"
 	"math/rand"
+	"sort"
 	"sync"
 	"time"
 )
@@ -192,6 +193,41 @@ func regionalCupTeams(entrants []common.RegionalCupCountryState) []common.Region
 	return teams
 }
 
+// regionalCupWildcards fills teams (the guaranteed entrants, see regionalCupTeams) up to the next
+// power of two with wildcards taken from candidates, so every team plays in round 1 instead of the
+// draw handing out byes (openspec/specs/international-cup "Regional cup wildcards"). Candidates are
+// ranked by final position first - every 3rd place before any 4th - then by points (current league
+// points, see classificationPointsForSeeding), ties in random order, so no country sends more than
+// one wildcard more than another. With fewer candidates than places it returns all of them and the
+// draw gives the byes that remain. Pure, so it is unit-tested without a database.
+func regionalCupWildcards(teams, candidates []common.RegionalCupEntrant, points map[int64]int, r *rand.Rand) []common.RegionalCupEntrant {
+	need := smallestPowerOfTwoAtLeast(len(teams)) - len(teams)
+	if need <= 0 || len(candidates) == 0 {
+		return nil
+	}
+	entered := make(map[int64]bool, len(teams))
+	for _, t := range teams {
+		entered[t.TeamId] = true
+	}
+	pool := make([]common.RegionalCupEntrant, 0, len(candidates))
+	for _, c := range candidates {
+		if !entered[c.TeamId] {
+			pool = append(pool, c)
+		}
+	}
+	r.Shuffle(len(pool), func(i, j int) { pool[i], pool[j] = pool[j], pool[i] })
+	sort.SliceStable(pool, func(i, j int) bool {
+		if pool[i].FinalPosition != pool[j].FinalPosition {
+			return pool[i].FinalPosition < pool[j].FinalPosition
+		}
+		return points[pool[i].TeamId] > points[pool[j].TeamId]
+	})
+	if need > len(pool) {
+		need = len(pool)
+	}
+	return pool[:need]
+}
+
 // StartRegionalCupsIfDue starts a new edition of every region's international club cup that is
 // due (see regionalCupEntrants and openspec/specs/international-cup). Runs every few minutes (see
 // StartRegionalCupScheduler) under one global advisory lock taken without waiting: a replica that
@@ -249,16 +285,38 @@ func startRegionalCupIfDue(dbCtx *common.DatabaseContext, region string, countri
 	}
 
 	teams := regionalCupTeams(entrants)
-	teamIds := make([]int64, len(teams))
+	now := time.Now()
+	r := rand.New(rand.NewSource(now.UnixNano()))
+
+	// Fill the field up to a power of two with wildcards so nobody gets a bye (see
+	// regionalCupWildcards). The candidates are only read, and ranked, when the field needs them.
+	var candidates []common.RegionalCupEntrant
+	if smallestPowerOfTwoAtLeast(len(teams)) != len(teams) {
+		countries := make([]string, len(entrants))
+		for i, e := range entrants {
+			countries[i] = e.Country
+		}
+		if candidates, err = common.GetRegionalCupWildcardCandidates(dbCtx, InternationalCupTier, countries); err != nil {
+			return err
+		}
+	}
+	teamIds := make([]int64, 0, len(teams)+len(candidates))
+	for _, e := range teams {
+		teamIds = append(teamIds, e.TeamId)
+	}
+	for _, e := range candidates {
+		teamIds = append(teamIds, e.TeamId)
+	}
+	points := classificationPointsForSeeding(dbCtx, teamIds)
+	guaranteed := len(teams)
+	teams = append(teams, regionalCupWildcards(teams, candidates, points, r)...)
 	teamCountry := make(map[int64]string, len(teams))
-	for i, e := range teams {
-		teamIds[i] = e.TeamId
+	for _, e := range teams {
 		teamCountry[e.TeamId] = e.Country
 	}
-	now := time.Now()
+
 	regionalCup := &common.Cup{Region: region}
-	r := rand.New(rand.NewSource(now.UnixNano()))
-	pairs := regionalCupFirstRound(teams, classificationPointsForSeeding(dbCtx, teamIds), r)
+	pairs := regionalCupFirstRound(teams, points, r)
 	ties := make([]common.RegionalCupTieSeed, 0, len(pairs))
 	for _, pair := range pairs {
 		// A bye is always the second side (see regionalCupFirstRound).
@@ -273,7 +331,7 @@ func startRegionalCupIfDue(dbCtx *common.DatabaseContext, region string, countri
 	if err != nil {
 		return err
 	}
-	log.Infof("%s edition %d (cup %d) started with %d teams from %d countries", internationalCupName(region), edition, cupId, len(teams), len(entrants))
+	log.Infof("%s edition %d (cup %d) started with %d teams (%d wildcards) from %d countries", internationalCupName(region), edition, cupId, len(teams), len(teams)-guaranteed, len(entrants))
 	return nil
 }
 

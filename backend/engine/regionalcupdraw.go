@@ -8,15 +8,18 @@ import (
 )
 
 // regionalCupFirstRound draws a regional cup edition's first round (openspec/specs/international-cup
-// "Regional cup draw"). With N entrants and P the largest power of two <= N, 2P - N of them get a
-// bye when N != P: champions first, then runners-up, each by points (current league points, see
-// classificationPointsForSeeding), ties in random order - unless that leaves a same-country tie
-// that handing one bye to another team of the same position avoids. The others are paired champion against a
-// runner-up of another country where possible, never two teams of one country while another
-// pairing avoids it. Byes alternate with real ties in slot order, so - since the next round pairs
-// slot 2i with 2i+1 (BuildNextRoundPairings) - two bye holders never meet in round 2 while there
-// are real ties left to pair them with. A bye is [team, ByeTeamId]; in a real tie the champion (or
-// the side drawn first) is at home. Pure, so the draw is unit-tested without a database.
+// "Regional cup draw"). Normally the field is already a power of two - the caller fills it up with
+// wildcards (see regionalCupWildcards) - and every team plays. When it is not (too few wildcard
+// candidates), with N entrants and P the largest power of two <= N, 2P - N of them get a bye: the
+// best final positions first (champions, then runners-up...), each by points (current league
+// points, see classificationPointsForSeeding), ties in random order - unless that leaves a
+// same-country tie that handing one bye to another team of the same position avoids. The others are
+// paired strongest against weakest of another country (see pairRegionalCupTeams), never two teams
+// of one country while another pairing avoids it. Byes alternate with real ties in slot order, so -
+// since the next round pairs slot 2i with 2i+1 (BuildNextRoundPairings) - two bye holders never
+// meet in round 2 while there are real ties left to pair them with. A bye is [team, ByeTeamId]; in
+// a real tie the stronger side (the champion, or the side drawn first) is at home. Pure, so the
+// draw is unit-tested without a database.
 func regionalCupFirstRound(entrants []common.RegionalCupEntrant, points map[int64]int, r *rand.Rand) [][2]int64 {
 	if len(entrants) == 0 {
 		return nil
@@ -24,9 +27,8 @@ func regionalCupFirstRound(entrants []common.RegionalCupEntrant, points map[int6
 	order := append([]common.RegionalCupEntrant(nil), entrants...)
 	r.Shuffle(len(order), func(i, j int) { order[i], order[j] = order[j], order[i] })
 	sort.SliceStable(order, func(i, j int) bool {
-		ci, cj := order[i].FinalPosition == 1, order[j].FinalPosition == 1
-		if ci != cj {
-			return ci
+		if order[i].FinalPosition != order[j].FinalPosition {
+			return order[i].FinalPosition < order[j].FinalPosition
 		}
 		return points[order[i].TeamId] > points[order[j].TeamId]
 	})
@@ -71,71 +73,45 @@ func regionalCupFirstRound(entrants []common.RegionalCupEntrant, points map[int6
 	return pairs
 }
 
-// pairRegionalCupTeams pairs every team of rest (an even number, after the byes): each champion
-// takes a runner-up of another country, leftover teams pair with each other avoiding one country,
-// and a final pass swaps opponents between ties to undo any same-country tie a swap can undo. An odd
-// leftover (only for a single entrant, which never starts an edition) gets a bye.
+// pairRegionalCupTeams pairs every team of rest (an even number, after the byes) strongest against
+// weakest: teams are ranked by final position (champions first, ties in random order) and each one,
+// from the top, takes the weakest team left of another country - the weakest left at all when only
+// its own country remains. With champions and runners-up only that is each champion against a
+// runner-up of another country; with wildcards (3rd place or lower) the champions meet the lowest
+// positions. A final pass swaps opponents between ties to undo any same-country tie a swap can
+// undo. An odd leftover (only for a single entrant, which never starts an edition) gets a bye.
 func pairRegionalCupTeams(rest []common.RegionalCupEntrant, r *rand.Rand) [][2]int64 {
-	var champions, runnersUp []common.RegionalCupEntrant
-	for _, e := range rest {
-		if e.FinalPosition == 1 {
-			champions = append(champions, e)
-		} else {
-			runnersUp = append(runnersUp, e)
-		}
-	}
-	r.Shuffle(len(champions), func(i, j int) { champions[i], champions[j] = champions[j], champions[i] })
-	r.Shuffle(len(runnersUp), func(i, j int) { runnersUp[i], runnersUp[j] = runnersUp[j], runnersUp[i] })
+	ranked := append([]common.RegionalCupEntrant(nil), rest...)
+	r.Shuffle(len(ranked), func(i, j int) { ranked[i], ranked[j] = ranked[j], ranked[i] })
+	sort.SliceStable(ranked, func(i, j int) bool { return ranked[i].FinalPosition < ranked[j].FinalPosition })
 
-	ties := make([][2]common.RegionalCupEntrant, 0, len(rest)/2)
-	used := make([]bool, len(runnersUp))
-	leftover := make([]common.RegionalCupEntrant, 0)
-	for _, champion := range champions {
+	ties := make([][2]common.RegionalCupEntrant, 0, len(ranked)/2)
+	used := make([]bool, len(ranked))
+	var bye *common.RegionalCupEntrant
+	for i, team := range ranked {
+		if used[i] {
+			continue
+		}
+		used[i] = true
 		pick := -1
-		for i, runnerUp := range runnersUp {
-			if !used[i] && runnerUp.Country != champion.Country {
-				pick = i
+		for j := len(ranked) - 1; j > i; j-- {
+			if used[j] {
+				continue
+			}
+			if pick < 0 {
+				pick = j
+			}
+			if ranked[j].Country != team.Country {
+				pick = j
 				break
 			}
 		}
 		if pick < 0 {
-			for i := range runnersUp {
-				if !used[i] {
-					pick = i
-					break
-				}
-			}
-		}
-		if pick < 0 {
-			leftover = append(leftover, champion)
+			bye = &ranked[i]
 			continue
 		}
 		used[pick] = true
-		ties = append(ties, [2]common.RegionalCupEntrant{champion, runnersUp[pick]})
-	}
-	for i, runnerUp := range runnersUp {
-		if !used[i] {
-			leftover = append(leftover, runnerUp)
-		}
-	}
-
-	var bye *common.RegionalCupEntrant
-	for len(leftover) > 0 {
-		first := leftover[0]
-		leftover = leftover[1:]
-		if len(leftover) == 0 {
-			bye = &first
-			break
-		}
-		pick := 0
-		for i, other := range leftover {
-			if other.Country != first.Country {
-				pick = i
-				break
-			}
-		}
-		ties = append(ties, [2]common.RegionalCupEntrant{first, leftover[pick]})
-		leftover = append(leftover[:pick], leftover[pick+1:]...)
+		ties = append(ties, [2]common.RegionalCupEntrant{team, ranked[pick]})
 	}
 
 	separateSameCountryTies(ties)
