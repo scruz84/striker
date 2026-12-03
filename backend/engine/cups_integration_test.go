@@ -321,6 +321,43 @@ func TestRegionalCup_WildcardsFillTheFieldToAPowerOfTwo(t *testing.T) {
 	}
 }
 
+// TestRegionalCup_EntrantOwnersAreNotified: when an edition starts, the owner of every entrant
+// that has one gets a single notification linking to the edition, a wildcard's saying so; a CPU
+// team gets none.
+func TestRegionalCup_EntrantOwnersAreNotified(t *testing.T) {
+	f := newRegionalCupFixture(t)
+	es, fr := f.country(), f.country()
+	esChampion, esRunnerUp := f.team(es, "champion"), f.team(es, "runner-up")
+	frChampion, frRunnerUp := f.team(fr, "champion"), f.team(fr, "runner-up")
+	f.champion(es, 1, esChampion)
+	f.runnerUp(es, 1, esRunnerUp)
+	f.champion(fr, 1, frChampion)
+	f.runnerUp(fr, 1, frRunnerUp)
+	owner := f.scan(`INSERT INTO users (name, provider, email) VALUES ('cup', 'dev', $1) RETURNING user_id`,
+		fmt.Sprintf("regional-cup-%d@example.test", esChampion))
+	f.exec(`UPDATE teams SET owner_id = $1 WHERE team_id = $2`, owner, esChampion)
+
+	f.run(es, fr)
+	cupId, _ := f.latestCup()
+	notifications, err := common.GetNotifications(f.dbCtx, owner, 20)
+	if err != nil {
+		t.Fatalf("GetNotifications: %s", err)
+	}
+	if len(notifications) != 1 {
+		t.Fatalf("%d notifications for the owner of an entrant, want 1: %v", len(notifications), notifications)
+	}
+	n := notifications[0]
+	if n.MessageKey != "notifications.messages.regionalCupQualified" || n.Link != fmt.Sprintf("/international-cup?region=%s&cup=%d", f.region, cupId) {
+		t.Errorf("notification %+v, want the qualified message linking to the edition", n)
+	}
+
+	// Another check with nothing due notifies nobody twice.
+	f.run(es, fr)
+	if again, _ := common.GetNotifications(f.dbCtx, owner, 20); len(again) != 1 {
+		t.Errorf("%d notifications after a second check, want still 1", len(again))
+	}
+}
+
 // TestRegionalCup_WildcardsRunOutLeavingByes: a country whose league recorded no 3rd place has no
 // wildcard to send, so the draw still gives the byes that remain.
 func TestRegionalCup_WildcardsRunOutLeavingByes(t *testing.T) {

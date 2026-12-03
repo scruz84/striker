@@ -20,7 +20,8 @@ Adding each country's 3rd place fills the field up and cuts the byes.
   wildcards draw as before). Byes, when any remain, go to the best positions first.
 - **Entries** record the wildcard's final position (3) and its country's champion season, so
   freshness is unchanged. No schema change: `final_position` is already a `smallint`.
-- Texts: the empty state and the FAQ answer explain wildcards.
+- **Entry notification.** When an edition starts, each entrant's owner gets a cup notification (qualified or wildcard, round-1 opponent or bye) linking to the edition. Four message keys, `regionalCupQualified[Bye]` and `regionalCupWildcard[Bye]`, en/es.
+- Texts: the empty state, the FAQ answer and the entry criteria line explain wildcards.
 
 The number of rounds does not change (ceil(log2 N) before and after).
 

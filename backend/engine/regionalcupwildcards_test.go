@@ -158,3 +158,31 @@ func TestRegionalCupFirstRound_WildcardFields(t *testing.T) {
 		}
 	}
 }
+
+func TestRegionalCupEntryMessage(t *testing.T) {
+	cases := []struct {
+		wildcard bool
+		opponent string
+		key      string
+	}{
+		{false, "Rivals FC", "notifications.messages.regionalCupQualified"},
+		{false, "", "notifications.messages.regionalCupQualifiedBye"},
+		{true, "Rivals FC", "notifications.messages.regionalCupWildcard"},
+		{true, "", "notifications.messages.regionalCupWildcardBye"},
+	}
+	for _, c := range cases {
+		msg := regionalCupEntryMessage("Home FC", 3, c.wildcard, c.opponent)
+		if msg.Key != c.key {
+			t.Errorf("wildcard=%v opponent=%q: key %q, want %q", c.wildcard, c.opponent, msg.Key, c.key)
+		}
+		if msg.Params["team"] != "Home FC" || msg.Params["edition"] != 3 {
+			t.Errorf("params %v, want team and edition", msg.Params)
+		}
+		if _, has := msg.Params["opponent"]; has != (c.opponent != "") {
+			t.Errorf("wildcard=%v opponent=%q: params %v", c.wildcard, c.opponent, msg.Params)
+		}
+		if msg.Text == "" {
+			t.Errorf("wildcard=%v opponent=%q: no fallback text", c.wildcard, c.opponent)
+		}
+	}
+}

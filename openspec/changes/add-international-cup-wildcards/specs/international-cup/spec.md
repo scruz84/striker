@@ -33,6 +33,25 @@ When the champions and runners-up are not a power of two, the engine SHALL add w
 - **WHEN** a country's 3rd place played as a wildcard and it has no newer champion
 - **THEN** the country is not fresh for the next edition
 
+### Requirement: Regional cup entry notification
+When an edition starts, the owner of every entrant team (champion, runner-up or wildcard) SHALL get one cup notification saying the team is in, who it plays in round 1 or that it has a bye, and linking to `/international-cup?region=<region>&cup=<cup>`. A wildcard's text says so. A team without an owner gets nothing, and a failure to notify MUST NOT undo the edition.
+
+#### Scenario: Qualified team with an owner
+- **WHEN** a European Cup edition starts and a Spanish champion has an owner
+- **THEN** the owner gets "qualified for the international cup (edition N) and plays X in round 1" with a link to that edition
+
+#### Scenario: Wildcard
+- **WHEN** a team enters as a 3rd-place wildcard
+- **THEN** its owner's notification says it got a wildcard
+
+#### Scenario: Bye
+- **WHEN** an entrant has a bye in round 1
+- **THEN** its owner's notification says it has a bye instead of naming an opponent
+
+#### Scenario: CPU team
+- **WHEN** an entrant has no owner
+- **THEN** no notification is created for it
+
 ## MODIFIED Requirements
 
 ### Requirement: Regional cup draw

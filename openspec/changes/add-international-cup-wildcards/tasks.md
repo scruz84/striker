@@ -7,9 +7,11 @@
 - [x] 1.3 `engine/regionalcupdraw.go`: bye order by final position; `pairRegionalCupTeams` pairs strongest against weakest of another country.
 - [x] 1.4 Unit tests (`regionalcupwildcards_test.go`) and integration tests in `cups_integration_test.go`.
 
+- [x] 1.5 `notifyRegionalCupEntrants` / `regionalCupEntryMessage` (`engine/cups.go`), Spanish templates in `common/notificationtranslations.go`, unit and integration tests.
+
 ## 2. Frontend
 
-- [x] 2.1 `cup.noInternationalCup` and the international cup FAQ answer in `en.json` and `es.json`.
+- [x] 2.1 `cup.noInternationalCup`, `cup.entryCriteria`, the international cup FAQ answer and the four `notifications.messages.regionalCup*` keys in `en.json` and `es.json`.
 
 ## 3. Specs and checks
 

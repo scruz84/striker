@@ -336,7 +336,78 @@ func startRegionalCupIfDue(dbCtx *common.DatabaseContext, region string, countri
 		return err
 	}
 	log.Infof("%s edition %d (cup %d) started with %d teams (%d wildcards) from %d countries", internationalCupName(region), edition, cupId, len(teams), len(teams)-guaranteed, len(entrants))
+	notifyRegionalCupEntrants(dbCtx, region, cupId, edition, teams, pairs)
 	return nil
+}
+
+// regionalCupEntryMessage is the notification a regional cup entrant's owner gets when its edition
+// starts: it says the team is in (as a wildcard when it is one), and who it plays in round 1 - or
+// that it has a bye. opponent is "" for a bye. Pure, so the four wordings are unit-tested.
+func regionalCupEntryMessage(team string, edition int, wildcard bool, opponent string) common.NotificationMessage {
+	params := map[string]any{"team": team, "edition": edition}
+	var text, key string
+	switch {
+	case wildcard && opponent == "":
+		text = fmt.Sprintf("%s got a wildcard for international cup edition %d and has a bye in round 1.", team, edition)
+		key = "notifications.messages.regionalCupWildcardBye"
+	case wildcard:
+		text = fmt.Sprintf("%s got a wildcard for international cup edition %d and plays %s in round 1.", team, edition, opponent)
+		key = "notifications.messages.regionalCupWildcard"
+	case opponent == "":
+		text = fmt.Sprintf("%s qualified for international cup edition %d and has a bye in round 1.", team, edition)
+		key = "notifications.messages.regionalCupQualifiedBye"
+	default:
+		text = fmt.Sprintf("%s qualified for international cup edition %d and plays %s in round 1.", team, edition, opponent)
+		key = "notifications.messages.regionalCupQualified"
+	}
+	if opponent != "" {
+		params["opponent"] = opponent
+	}
+	return common.NotificationMessage{Text: text, Key: key, Params: params}
+}
+
+// notifyRegionalCupEntrants tells the owner of every entrant of a freshly created edition that its
+// team is in, linking to that edition's page. Best-effort and run once, by the replica that created
+// the edition under the regional cup start lock: a CPU team has no owner and gets nothing, and a
+// failure is only logged - the edition already exists.
+func notifyRegionalCupEntrants(dbCtx *common.DatabaseContext, region string, cupId int64, edition int, teams []common.RegionalCupEntrant, pairs [][2]int64) {
+	opponent := make(map[int64]int64, len(pairs)*2)
+	for _, pair := range pairs {
+		opponent[pair[0]] = pair[1]
+		if pair[1] != ByeTeamId {
+			opponent[pair[1]] = pair[0]
+		}
+	}
+	names := make(map[int64]string, len(teams))
+	teamName := func(teamId int64) string {
+		if name, ok := names[teamId]; ok {
+			return name
+		}
+		team, err := common.GetTeamById(teamId, dbCtx)
+		if err != nil {
+			log.Errorf("error getting team %d for its international cup notification: %s", teamId, err)
+			return ""
+		}
+		names[teamId] = team.TeamName
+		return team.TeamName
+	}
+	link := fmt.Sprintf("/international-cup?region=%s&cup=%d", region, cupId)
+	for _, e := range teams {
+		name := teamName(e.TeamId)
+		if name == "" {
+			continue
+		}
+		rival := ""
+		if opponentId := opponent[e.TeamId]; opponentId != ByeTeamId {
+			if rival = teamName(opponentId); rival == "" {
+				continue
+			}
+		}
+		msg := regionalCupEntryMessage(name, edition, e.FinalPosition >= common.RegionalCupWildcardPosition, rival)
+		if err := common.NotifyTeamOwnerWithLink(dbCtx, e.TeamId, common.NOTIFICATION_CUP, msg, link); err != nil {
+			log.Errorf("error notifying team %d of international cup %d: %s", e.TeamId, cupId, err)
+		}
+	}
 }
 
 // cupRoundGap is how far ahead of "now" a World Cup knockout round's ties are scheduled - for a

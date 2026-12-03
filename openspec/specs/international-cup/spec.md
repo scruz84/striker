@@ -3,7 +3,7 @@
 ## Purpose
 The regional (international) club cups - European Cup, Copa America, Asian Cup, African Cup:
 when a region starts a new edition from its countries' new league champions, who enters (each
-country's top two plus 3rd-place wildcards towards a power of two), how the first round is drawn, how editions are numbered, and how the start
+country's top two plus 3rd-place wildcards towards a power of two), how the first round is drawn, how editions are numbered, who is told when one starts, and how the start
 stays safe on several engine replicas.
 
 ## Requirements
@@ -85,6 +85,25 @@ When the champions and runners-up are not a power of two, the engine SHALL add w
 - **WHEN** a country's 3rd place played as a wildcard and it has no newer champion
 - **THEN** the country is not fresh for the next edition
 
+### Requirement: Regional cup entry notification
+When an edition starts, the owner of every entrant team (champion, runner-up or wildcard) SHALL get one cup notification saying the team is in, who it plays in round 1 or that it has a bye, and linking to `/international-cup?region=<region>&cup=<cup>`. A wildcard's text says so. A team without an owner gets nothing, and a failure to notify MUST NOT undo the edition.
+
+#### Scenario: Qualified team with an owner
+- **WHEN** a European Cup edition starts and a Spanish champion has an owner
+- **THEN** the owner gets "qualified for the international cup (edition N) and plays X in round 1" with a link to that edition
+
+#### Scenario: Wildcard
+- **WHEN** a team enters as a 3rd-place wildcard
+- **THEN** its owner's notification says it got a wildcard
+
+#### Scenario: Bye
+- **WHEN** an entrant has a bye in round 1
+- **THEN** its owner's notification says it has a bye instead of naming an opponent
+
+#### Scenario: CPU team
+- **WHEN** an entrant has no owner
+- **THEN** no notification is created for it
+
 ### Requirement: Regional cup editions
 An edition SHALL be created with its entries and first round in one transaction, numbered 1, 2, 3... within its region, and run as a single-elimination cup, one round a day, each tie kicking off at 20:45 in its home side's country (see match-scheduling). The cups are European Cup, Copa America, Asian Cup and African Cup.
 
@@ -162,7 +181,7 @@ Round 1 SHALL pair each team, best final position first, with the weakest team l
 ## Code map
 
 - Engine: `backend/engine/cups.go` (`StartRegionalCupsIfDue`, `regionalCupEntrants`,
-  `regionalCupTeams`, `regionalCupWildcards`, `RegionalCupEntrantsPerCountry`, `MinRegionalCupCountries`,
+  `regionalCupTeams`, `regionalCupWildcards`, `notifyRegionalCupEntrants`, `regionalCupEntryMessage`, `RegionalCupEntrantsPerCountry`, `MinRegionalCupCountries`,
   `RegionalCupMaxUnusedChampions`, `internationalCupNames`, `cupTieKickoff`), the draw in
   `engine/regionalcupdraw.go` (`regionalCupFirstRound`), run by `RegionalCupJob`
   (`engine/tasks.go`, `StartRegionalCupScheduler` in `engine/scheduler.go`). Rounds advance through `AdvanceCups` like a domestic cup; a completed
