@@ -208,7 +208,21 @@ export function TeamDetailsPage() {
       </Tabs>
 
       {tab === 'summary' && (
-        <Stack spacing={2} sx={{ pt: 1 }}>
+        // One column on a phone, two newspaper-style columns from 1200px so the cards use the width.
+        <Box
+          sx={{
+            pt: 1,
+            display: 'flex',
+            flexDirection: 'column',
+            gap: 2,
+            '@media (min-width: 1200px)': {
+              display: 'block',
+              columnCount: 2,
+              columnGap: 2,
+              '& > *': { breakInside: 'avoid', mb: 2 },
+            },
+          }}
+        >
           {isNationalTeam ? (
             <Typography variant="body2" color="text.secondary">
               {t('team.nationalTeam.subtitle')}
@@ -240,7 +254,7 @@ export function TeamDetailsPage() {
               teamBName={teamDetails.team.name}
             />
           )}
-        </Stack>
+        </Box>
       )}
 
       {tab === 'squad' && (

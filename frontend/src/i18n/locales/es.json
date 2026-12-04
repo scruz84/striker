@@ -663,6 +663,7 @@
     "unlist": "Quitar de la venta",
     "market": "Mercado",
     "noMarketListings": "No hay jugadores en venta en este momento.",
+    "noMarketListingsHint": "Los clubes ponen jugadores en venta aquí según van surgiendo. Vuelve pronto, o pon a la venta a uno de los tuyos.",
     "table": {
       "player": "Jugador",
       "team": "Equipo",

@@ -57,89 +57,91 @@ export function PlayerDetailsPage() {
   // attribute panel/traits are worth rendering at all rather than showing an all-zero radar chart.
   const canSeeSkills = canSeeFinancials || player.transferListingAskingPrice !== undefined
 
+  // Master-detail from md: the profile card stays in view on the left while the attributes and
+  // every table scroll on the right; on a phone it is one stack, profile first.
   return (
-    <Stack spacing={{ xs: 1.5, sm: 2 }}>
-      <Grid container spacing={{ xs: 1.5, sm: 2 }}>
-        <Grid size={{ xs: 12, md: 4 }}>
-          <PlayerProfileRail
-            player={player}
-            canSeeFinancials={canSeeFinancials}
-            canSeeSkills={canSeeSkills}
-            autoOpenOffer={searchParams.get('renegotiate') === '1'}
-          />
-        </Grid>
-        {canSeeSkills && (
-          <Grid size={{ xs: 12, md: 8 }}>
-            <Stack spacing={{ xs: 1.5, sm: 2 }}>
+    <Grid container spacing={{ xs: 1.5, sm: 2 }} sx={{ alignItems: 'flex-start' }}>
+      <Grid size={{ xs: 12, md: 4 }} sx={{ position: { md: 'sticky' }, top: { md: 80 } }}>
+        <PlayerProfileRail
+          player={player}
+          canSeeFinancials={canSeeFinancials}
+          canSeeSkills={canSeeSkills}
+          autoOpenOffer={searchParams.get('renegotiate') === '1'}
+        />
+      </Grid>
+      <Grid size={{ xs: 12, md: 8 }}>
+        <Stack spacing={{ xs: 1.5, sm: 2 }}>
+          {canSeeSkills && (
+            <>
               <PlayerAttributesPanel player={player} />
               <PlayerConditionPanel player={player} />
+            </>
+          )}
+
+          {canSeeSkills && player.latestEvolution && <PlayerEvolutionCard evolution={player.latestEvolution} />}
+
+          <PlayerSeasonStatsSection lines={player.seasonStats ?? []} />
+
+          <ClubHistorySection entries={player.clubHistory} />
+
+          {player.teamId !== 0 && (
+            <Stack spacing={1}>
+              <Typography variant="h6">{t('playerPage.recentMatches.title')}</Typography>
+              <TableContainer component={Paper}>
+                <Table size="small" aria-label="Recent matches" sx={{ '& td, & th': { px: { xs: 0.75, sm: 2 } } }}>
+                  <TableHead>
+                    <TableRow>
+                      <TableCell>{t('playerPage.recentMatches.date')}</TableCell>
+                      <TableCell>{t('playerPage.recentMatches.opponent')}</TableCell>
+                      <TableCell align="right">{t('playerPage.recentMatches.result')}</TableCell>
+                      <TableCell align="right">{t('playerPage.recentMatches.rating')}</TableCell>
+                    </TableRow>
+                  </TableHead>
+                  <TableBody>
+                    {player.recentMatches.length === 0 && (
+                      <TableRow>
+                        <TableCell colSpan={4}>
+                          <Typography variant="body2" color="text.secondary">
+                            {t('playerPage.recentMatches.none')}
+                          </Typography>
+                        </TableCell>
+                      </TableRow>
+                    )}
+                    {player.recentMatches.map((match) => (
+                      <RecentMatchRow key={match.matchId} match={match} />
+                    ))}
+                  </TableBody>
+                </Table>
+              </TableContainer>
             </Stack>
-          </Grid>
-        )}
+          )}
+
+          {player.recentCallUps.length > 0 && (
+            <Stack spacing={1}>
+              <Typography variant="h6">{t('playerPage.callUps.title')}</Typography>
+              <TableContainer component={Paper}>
+                <Table size="small" aria-label="National team call-ups" sx={{ '& td, & th': { px: { xs: 0.75, sm: 2 } } }}>
+                  <TableHead>
+                    <TableRow>
+                      <TableCell>{t('playerPage.callUps.date')}</TableCell>
+                      <TableCell>{t('playerPage.callUps.fixture')}</TableCell>
+                      <TableCell align="right">{t('playerPage.callUps.result')}</TableCell>
+                    </TableRow>
+                  </TableHead>
+                  <TableBody>
+                    {player.recentCallUps.map((callUp) => (
+                      <CallUpRow key={`${callUp.kind}-${callUp.matchId}`} callUp={callUp} />
+                    ))}
+                  </TableBody>
+                </Table>
+              </TableContainer>
+            </Stack>
+          )}
+
+          <PlayerTransferHistory transfers={player.transfers} />
+        </Stack>
       </Grid>
-
-      {canSeeSkills && player.latestEvolution && <PlayerEvolutionCard evolution={player.latestEvolution} />}
-
-      <PlayerSeasonStatsSection lines={player.seasonStats ?? []} />
-
-      <ClubHistorySection entries={player.clubHistory} />
-
-      {player.teamId !== 0 && (
-        <Stack spacing={1}>
-          <Typography variant="h6">{t('playerPage.recentMatches.title')}</Typography>
-          <TableContainer component={Paper}>
-            <Table size="small" aria-label="Recent matches" sx={{ '& td, & th': { px: { xs: 0.75, sm: 2 } } }}>
-              <TableHead>
-                <TableRow>
-                  <TableCell>{t('playerPage.recentMatches.date')}</TableCell>
-                  <TableCell>{t('playerPage.recentMatches.opponent')}</TableCell>
-                  <TableCell align="right">{t('playerPage.recentMatches.result')}</TableCell>
-                  <TableCell align="right">{t('playerPage.recentMatches.rating')}</TableCell>
-                </TableRow>
-              </TableHead>
-              <TableBody>
-                {player.recentMatches.length === 0 && (
-                  <TableRow>
-                    <TableCell colSpan={4}>
-                      <Typography variant="body2" color="text.secondary">
-                        {t('playerPage.recentMatches.none')}
-                      </Typography>
-                    </TableCell>
-                  </TableRow>
-                )}
-                {player.recentMatches.map((match) => (
-                  <RecentMatchRow key={match.matchId} match={match} />
-                ))}
-              </TableBody>
-            </Table>
-          </TableContainer>
-        </Stack>
-      )}
-
-      {player.recentCallUps.length > 0 && (
-        <Stack spacing={1}>
-          <Typography variant="h6">{t('playerPage.callUps.title')}</Typography>
-          <TableContainer component={Paper}>
-            <Table size="small" aria-label="National team call-ups" sx={{ '& td, & th': { px: { xs: 0.75, sm: 2 } } }}>
-              <TableHead>
-                <TableRow>
-                  <TableCell>{t('playerPage.callUps.date')}</TableCell>
-                  <TableCell>{t('playerPage.callUps.fixture')}</TableCell>
-                  <TableCell align="right">{t('playerPage.callUps.result')}</TableCell>
-                </TableRow>
-              </TableHead>
-              <TableBody>
-                {player.recentCallUps.map((callUp) => (
-                  <CallUpRow key={`${callUp.kind}-${callUp.matchId}`} callUp={callUp} />
-                ))}
-              </TableBody>
-            </Table>
-          </TableContainer>
-        </Stack>
-      )}
-
-      <PlayerTransferHistory transfers={player.transfers} />
-    </Stack>
+    </Grid>
   )
 }
 

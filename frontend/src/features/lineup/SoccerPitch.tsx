@@ -28,7 +28,7 @@ export function SoccerPitch({ counts, getPlayer, selectedPlayerId, onSlotClick, 
   const slots = layoutPitchSlots(counts, true, true)
   const hasSelection = selectedPlayerId !== null
   return (
-    <PitchField half height={PITCH_HEIGHT_EDITOR}>
+    <PitchField half height={PITCH_HEIGHT_EDITOR} maxWidth={{ xs: 420, lg: 520 }}>
       {slots.map((slot) => {
         const player = getPlayer(slot.position, slot.slotIndex)
         const selected = player?.id === selectedPlayerId

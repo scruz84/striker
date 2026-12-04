@@ -3,6 +3,7 @@ import AppBar from '@mui/material/AppBar'
 import Avatar from '@mui/material/Avatar'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
+import ButtonBase from '@mui/material/ButtonBase'
 import Divider from '@mui/material/Divider'
 import IconButton from '@mui/material/IconButton'
 import Link from '@mui/material/Link'
@@ -13,6 +14,7 @@ import MenuItem from '@mui/material/MenuItem'
 import Slide from '@mui/material/Slide'
 import Toolbar from '@mui/material/Toolbar'
 import Tooltip from '@mui/material/Tooltip'
+import Typography from '@mui/material/Typography'
 import useScrollTrigger from '@mui/material/useScrollTrigger'
 import { useTheme } from '@mui/material/styles'
 import useMediaQuery from '@mui/material/useMediaQuery'
@@ -53,13 +55,14 @@ export function Header() {
     <Slide appear={false} direction="down" in={isDesktop || !scrolledDown}>
       <AppBar position="sticky" sx={contentUnder ? { bgcolor: 'surfaceContainer' } : undefined}>
         <Toolbar sx={{ gap: { xs: 0, md: 0.5 }, minHeight: { xs: 56, md: 64 } }}>
-          <Box sx={{ flexGrow: 1, minWidth: 0 }}>
+          <Box sx={{ flex: 1, minWidth: 0 }}>
             <Link component={RouterLink} to="/" underline="none" color="primary" sx={{ display: 'inline-flex', alignItems: 'center', minHeight: 44 }}>
               <Logo />
             </Link>
           </Box>
+          {isDesktop && loggedUser && <HeaderSearch />}
           {isDesktop ? (
-            <>
+            <Box sx={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 0.5 }}>
               {loggedUser === null && (
                 <Link component={RouterLink} to="/help" underline="hover" color="inherit" sx={{ mr: 2 }}>
                   {t('header.nav.help')}
@@ -69,7 +72,7 @@ export function Header() {
               <LanguageSwitcher />
               <NotificationBell />
               <AvatarOrLogin />
-            </>
+            </Box>
           ) : loggedUser ? (
             <>
               <Tooltip title={t('header.searchIcon')}>
@@ -89,6 +92,37 @@ export function Header() {
         </Toolbar>
       </AppBar>
     </Slide>
+  )
+}
+
+/** The desktop header's search: a pill that reads like a search field and opens the search page
+ * (players, clubs, leagues), where a phone has only the icon. */
+function HeaderSearch() {
+  const { t } = useTranslation()
+  return (
+    <ButtonBase
+      component={RouterLink}
+      to="/search"
+      aria-label={t('header.searchIcon')}
+      sx={{
+        flex: '0 1 420px',
+        minWidth: 160,
+        height: 44,
+        px: 2,
+        gap: 1.5,
+        borderRadius: 6,
+        justifyContent: 'flex-start',
+        color: 'onSurfaceVariant',
+        bgcolor: 'surfaceContainerHigh',
+        transition: 'background-color 150ms',
+        '&:hover': { bgcolor: 'surfaceContainerHighest' },
+      }}
+    >
+      <SearchIcon />
+      <Typography component="span" variant="body1" noWrap>
+        {t('header.searchIcon')}
+      </Typography>
+    </ButtonBase>
   )
 }
 

@@ -245,8 +245,9 @@ export function MatchLineupForm({
         </Typography>
       )}
 
-      <Stack direction="row" spacing={1} sx={{ mb: 1, alignItems: 'center' }}>
-        <FormControl sx={{ flex: 1, minWidth: 0, maxWidth: { sm: 280 } }}>
+      {/* A phone gives the selector the full width (its labels were cut to "Balanc…" beside the copy button). */}
+      <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1} sx={{ mb: 1, alignItems: { xs: 'stretch', sm: 'center' } }}>
+        <FormControl sx={{ flex: { sm: 1 }, minWidth: 0, maxWidth: { sm: 280 } }}>
           <InputLabel id="match-formation-label">{t('lineup.formation')}</InputLabel>
           <Select labelId="match-formation-label" label={t('lineup.formation')} value={formation} onChange={handleFormationChange}>
             {Object.keys(FORMATION_LABEL_KEYS).map((value) => (
@@ -279,7 +280,7 @@ export function MatchLineupForm({
           onChange={(_, value: number | null) => {
             if (value !== null) setMentality(value)
           }}
-          sx={{ maxWidth: { sm: 360 }, '& .MuiToggleButton-root': { py: 0.25, px: 0.75, minHeight: 32, [TOUCH]: { minHeight: 36 }, textTransform: 'none', lineHeight: 1.2 } }}
+          sx={{ maxWidth: { sm: 360 }, '& .MuiToggleButton-root': { py: 0.25, px: 0.75, minHeight: 32, [TOUCH]: { minHeight: 44 }, textTransform: 'none', lineHeight: 1.2 } }}
         >
           {[MENTALITY_DEFENSIVE, MENTALITY_BALANCED, MENTALITY_ATTACKING].map((value) => (
             <ToggleButton key={value} value={value}>
@@ -312,7 +313,7 @@ export function MatchLineupForm({
       )}
 
       <Grid container spacing={{ xs: 1, sm: 2 }}>
-        <Grid size={{ xs: 12, md: 8 }}>
+        <Grid size={{ xs: 12, md: 8, lg: 7 }}>
           <SoccerPitch
             counts={counts}
             getPlayer={getPlayer}
@@ -334,7 +335,7 @@ export function MatchLineupForm({
           )}
           <RolesSummary roles={savableRoles} players={players} />
         </Grid>
-        <Grid size={{ xs: 12, md: 4 }}>
+        <Grid size={{ xs: 12, md: 4, lg: 5 }}>
           <PlayerBench
             players={benchPlayers}
             selectedPlayerId={selectedPlayerId}
@@ -346,31 +347,41 @@ export function MatchLineupForm({
         </Grid>
       </Grid>
 
-      {substitutionsEnabled && (
-        <SubstitutionsEditor
-          starters={starters}
-          benchPlayers={benchPlayers}
-          unavailability={unavailability}
-          drafts={substitutionDrafts}
-          usedSubOutIds={usedSubOutIds}
-          usedSubInIds={usedSubInIds}
-          onAdd={handleAddSubstitution}
-          onRemove={handleRemoveSubstitution}
-          onChange={handleSubstitutionChange}
-        />
-      )}
+      {/* Side by side from 1200px when both exist, so the page is not one long column. */}
+      <Box
+        sx={{
+          display: 'grid',
+          columnGap: 2,
+          gridTemplateColumns: { xs: '1fr', lg: substitutionsEnabled && ordersEnabled ? '1fr 1fr' : '1fr' },
+          alignItems: 'start',
+        }}
+      >
+        {substitutionsEnabled && (
+          <SubstitutionsEditor
+            starters={starters}
+            benchPlayers={benchPlayers}
+            unavailability={unavailability}
+            drafts={substitutionDrafts}
+            usedSubOutIds={usedSubOutIds}
+            usedSubInIds={usedSubInIds}
+            onAdd={handleAddSubstitution}
+            onRemove={handleRemoveSubstitution}
+            onChange={handleSubstitutionChange}
+          />
+        )}
 
-      {ordersEnabled && (
-        <OrdersEditor
-          starters={starters}
-          benchPlayers={benchPlayers}
-          unavailability={unavailability}
-          drafts={orderDrafts}
-          onAdd={handleAddOrder}
-          onRemove={handleRemoveOrder}
-          onChange={handleOrderChange}
-        />
-      )}
+        {ordersEnabled && (
+          <OrdersEditor
+            starters={starters}
+            benchPlayers={benchPlayers}
+            unavailability={unavailability}
+            drafts={orderDrafts}
+            onAdd={handleAddOrder}
+            onRemove={handleRemoveOrder}
+            onChange={handleOrderChange}
+          />
+        )}
+      </Box>
 
       <LineupSaveBar
         dirty={dirty}

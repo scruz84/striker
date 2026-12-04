@@ -666,6 +666,7 @@
     "unlist": "Unlist",
     "market": "Market",
     "noMarketListings": "No players listed right now.",
+    "noMarketListingsHint": "Clubs list players for sale here as they come up. Check back soon, or list one of yours.",
     "table": {
       "player": "Player",
       "team": "Team",

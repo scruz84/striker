@@ -14,10 +14,13 @@ export function PitchField({
   children,
   half = false,
   height: heightOverride,
+  maxWidth = 420,
 }: {
   children: ReactNode
   half?: boolean
   height?: number
+  /** Cap on the pitch's width (the default suits a phone-sized diagram); responsive values work. */
+  maxWidth?: number | Record<string, number>
 }) {
   const height = heightOverride ?? (half ? PITCH_HEIGHT_HALF : PITCH_HEIGHT)
   return (
@@ -27,7 +30,7 @@ export function PitchField({
         width: '100%',
         // Without a cap, a wide layout column (e.g. the lineup editor's 8/12 grid span) blows
         // this up far larger than a formation diagram needs to be.
-        maxWidth: 420,
+        maxWidth,
         mx: 'auto',
         aspectRatio: `${PITCH_WIDTH} / ${height}`,
       }}

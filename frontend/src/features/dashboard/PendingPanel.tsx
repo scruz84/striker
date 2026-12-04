@@ -39,12 +39,12 @@ import { currentTime, isSnoozed, readSnoozed, snoozeItem, writeSnoozed, type Sno
 export const PHONE_VISIBLE_ITEMS = 3
 
 // On a phone an Alert's action button squeezes into a narrow column beside the text and splits
-// over two lines; here it drops under the message at full width instead.
+// over two lines; here it drops under the message, right-aligned like the actions of a desktop row.
 const STACKED_ALERT_ACTION_SX = {
   '@media (max-width: 599.95px)': {
     '& .MuiAlert-root': { flexWrap: 'wrap' },
     '& .MuiAlert-message': { flex: 1 },
-    '& .MuiAlert-action': { width: '100%', m: 0, p: 0, pl: '34px', justifyContent: 'flex-start' },
+    '& .MuiAlert-action': { width: '100%', m: 0, p: 0, justifyContent: 'flex-end' },
   },
 } as const
 
