@@ -79,6 +79,8 @@ import { PULSING_LIVE_SX } from '../../utils/liveChip'
 import { liveMatchPath, matchKindColor, matchKindLabelKey, matchSummaryLink } from '../../utils/matchSummary'
 import { matchMinuteText } from '../../utils/matchMinute'
 import { hideStillLiveResults } from '../division/DivisionDetailsPage'
+import { MiniStandingsCard } from './MiniStandingsCard'
+import { SquadStatusCard } from './SquadStatusCard'
 import { RecentLeagueTransfers } from '../leagues/RecentLeagueTransfers'
 import { PendingPanel } from './PendingPanel'
 import { SeasonRecap } from './SeasonRecap'
@@ -214,6 +216,8 @@ export function DashboardPage() {
       fanbase={userTeam.fanbase}
     />
   )
+  const standings = <MiniStandingsCard division={division} teamId={team.id} />
+  const squadStatus = <SquadStatusCard players={players} unavailability={userTeam.unavailability ?? []} teamId={team.id} />
   const secondary = (
     <Grid container spacing={2}>
       <Grid size={{ xs: 12, sm: 6, md: 4 }}>
@@ -250,6 +254,7 @@ export function DashboardPage() {
           <Grid size={8}>
             {hero}
             {pending}
+            <Box sx={{ mb: 2 }}>{squadStatus}</Box>
             <Grid container spacing={2} sx={{ mb: 2 }}>
               <Grid size={6}>
                 <TopScorerCard leagueId={String(team.divisionId)} />
@@ -264,6 +269,7 @@ export function DashboardPage() {
           <Grid size={4}>
             <Box sx={{ mb: 2 }}>{kpis}</Box>
             <Stack spacing={2}>
+              {standings}
               <LastResultCard match={lastMatch} />
               <SponsorDealCard finances={finances} />
             </Stack>
@@ -291,6 +297,8 @@ export function DashboardPage() {
         </Grid>
         <Grid size={{ xs: 12, md: 6 }}>{kpis}</Grid>
       </Grid>
+      <Box sx={{ mb: 2 }}>{standings}</Box>
+      <Box sx={{ mb: 2 }}>{squadStatus}</Box>
       <LoanedOutCard teamId={team.id} loanedOut={userTeam.loanedOut ?? []} />
       <LiveMatchesCard />
       {isDesktop ? (

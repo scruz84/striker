@@ -19,6 +19,9 @@ type ClassificationPosition struct {
 	// Seed is the team's place in the season's starting order (see engine.ComputeSeasonSeeds), the
 	// last tie-break before the team id; nil for a team with no starting place.
 	Seed *int `json:"seed"`
+	// Form is the team's last LeagueFormLength league results ("W"/"D"/"L"), oldest first; empty
+	// before it has played. Only filled in by GetDivisionDetails, never by the season roll-over.
+	Form []string `json:"form"`
 }
 
 type Classification struct {

@@ -1261,6 +1261,19 @@ func GetDivisionDetails(dbCtx *DatabaseContext, leagueId int64) (*DivisionDetail
 		teamPosition++
 	}
 
+	// A form lookup failure just means no strip: the table is still correct without it.
+	form, err := GetLeagueForm(dbCtx, leagueId, currentSeason)
+	if err != nil {
+		log.Errorf("error reading the form of league %d: %s", leagueId, err)
+		form = nil
+	}
+	for i := range positions {
+		positions[i].Form = form[positions[i].TeamId]
+		if positions[i].Form == nil {
+			positions[i].Form = []string{}
+		}
+	}
+
 	var currentWeek int
 	currentWeek = positions[0].Matches
 	//Last week matches
