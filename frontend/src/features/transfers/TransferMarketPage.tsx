@@ -45,6 +45,7 @@ import {
 import { POSITION_SHORT_LABEL_KEYS, type FreeAgentListing, type LoanListing, type Player, type PreContractOffer, type Trainer, type TransferListing, type TransferOffer } from '../../api/types'
 import { useConfirm } from '../../components/confirmDialogContext'
 import { EmptyState } from '../../components/EmptyState'
+import StorefrontOutlinedIcon from '@mui/icons-material/StorefrontOutlined'
 import { FreeAgentSigningDialog } from '../../components/FreeAgentSigningDialog'
 import { NumberField } from '../../components/NumberField'
 import { PageHeader } from '../../components/PageHeader'
@@ -387,7 +388,11 @@ function TransfersTab() {
         {t('transfers.market')}
       </Typography>
       {marketListings.length === 0 ? (
-        <EmptyState compact title={t('transfers.noMarketListings')} />
+        <EmptyState
+          icon={<StorefrontOutlinedIcon fontSize="inherit" />}
+          title={t('transfers.noMarketListings')}
+          text={t('transfers.noMarketListingsHint')}
+        />
       ) : (
         <>
           <FilterBar search={search} onSearch={setSearch} activeCount={activeFilters.length} onOpenFilters={sheet.show} />

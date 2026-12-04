@@ -1,7 +1,7 @@
 import { renderHook } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { stubViewportWidth } from '../testUtils/viewport'
-import { findDetailRoute, isClubPage, isNavSelected, parseDivisionName, useNavMode } from './navigation'
+import { findDetailRoute, isClubPage, isNavSelected, isWideContentPath, parseDivisionName, useNavMode } from './navigation'
 
 describe('parseDivisionName', () => {
   it('reads roman tier and group', () => {
@@ -55,5 +55,16 @@ describe('useNavMode', () => {
   ])('at %ipx uses the %s', (width, mode) => {
     stubViewportWidth(width)
     expect(renderHook(() => useNavMode()).result.current).toBe(mode)
+  })
+})
+
+describe('isWideContentPath', () => {
+  it('widens the game pages and keeps text pages readable', () => {
+    expect(isWideContentPath('/dashboard')).toBe(true)
+    expect(isWideContentPath('/dashboard/lineup')).toBe(true)
+    expect(isWideContentPath('/match/12')).toBe(true)
+    expect(isWideContentPath('/help')).toBe(false)
+    expect(isWideContentPath('/account')).toBe(false)
+    expect(isWideContentPath('/teamwork')).toBe(false)
   })
 })

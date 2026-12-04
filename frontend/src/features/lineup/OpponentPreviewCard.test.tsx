@@ -98,7 +98,8 @@ describe('OpponentPreviewCard', () => {
 
     renderCard()
 
-    expect(screen.getByText(/has no recent league or cup matches yet/)).toBeInTheDocument()
+    expect(screen.getByText(/Rivals FC has no recent league or cup matches yet/)).toBeInTheDocument()
+    expect(screen.queryByText(/\{\{/)).toBeNull()
     expect(screen.queryByTestId('zone-duel')).toBeNull()
     expect(screen.queryByText(/Likely XI/)).toBeNull()
   })

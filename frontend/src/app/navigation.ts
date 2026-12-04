@@ -112,3 +112,11 @@ export function useNavMode(): NavMode {
   const isDrawer = useMediaQuery(theme.breakpoints.up('lg'))
   return isDrawer ? 'drawer' : isRail ? 'rail' : 'bar'
 }
+
+/** Game pages with tables, pitches and side columns, which use the extra room of a very wide
+ * window (the `xl` container); everything else (help, legal, account…) keeps a readable measure. */
+const WIDE_CONTENT_PREFIXES = ['/dashboard', '/match', '/division', '/team', '/player', '/transfers', '/leagues', '/cup', '/friendlies', '/stats']
+
+export function isWideContentPath(pathname: string): boolean {
+  return WIDE_CONTENT_PREFIXES.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`))
+}
