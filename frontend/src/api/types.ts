@@ -812,6 +812,9 @@ export interface ClassificationPosition {
   goalsReceived: number
   // Place in the season's starting order, the last tie-break before the team id; null when the team has none.
   seed?: number | null
+  // The team's last 5 league results ("W" | "D" | "L"), oldest first; empty before it has played.
+  // Absent on a past season's final table.
+  form?: string[]
 }
 
 export interface Classification {

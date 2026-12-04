@@ -137,7 +137,7 @@ export function PendingPanel({ teamId, players, finances, nextMatch }: PendingPa
             severity={item.severity}
             action={
               <Stack direction="row" spacing={0.5} sx={{ alignItems: 'center' }}>
-                <Button color="inherit" size="small" component={RouterLink} to={item.to}>
+                <Button color="inherit" size="small" component={RouterLink} to={item.to} sx={{ whiteSpace: 'nowrap' }}>
                   {t(item.actionKey)}
                 </Button>
                 {item.snoozable && (
