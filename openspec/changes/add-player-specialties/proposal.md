@@ -2,7 +2,7 @@
 
 ## Why
 
-Two players with the same seven skills are interchangeable today. Hattrick-style specialties give
+Two players with the same seven skills are interchangeable today. Specialties give
 some players a recognisable identity (a header finisher, a breakaway winger, a dead-ball taker)
 that changes how a match plays out and gives scouting, transfers and lineups a second axis beyond
 the skill numbers. The `players` table already carries four legacy booleans (`header`, `quick`,
@@ -14,7 +14,7 @@ exists and is empty.
 - **A specialty per player, or none.** A new `players.specialty` column (0 = none, 1-8 = one of
   eight specialties). One specialty at most, permanent for the player's life, never trained or
   lost. Only about 1 outfield player in 5 has one; goalkeepers never do.
-- **Eight specialties**, inspired by Hattrick but with different effects and names. Each has a
+- **Eight specialties**, each with a name and an effect of its own. Each has a
   good side and a cost or counter, and acts only in a narrow moment of the match so the average
   goals per match stay put:
   - **Aerial**: finishes crosses (+8% attack on flank chances he shoots, -5% on central ones); an
@@ -76,13 +76,10 @@ exists and is empty.
 
 ## Owner decisions
 
-- **Share of specialists**: 20% proposed (about 3-4 per 18-player squad). Hattrick is closer to
-  one in four or five.
-- **Public visibility** proposed, as in Hattrick. The alternative is to hide it on other clubs'
+- **Share of specialists**: 20% proposed (about 3-4 per 18-player squad).
+- **Public visibility** proposed. The alternative is to hide it on other clubs'
   players unless transfer-listed, like skills.
 - **No wage premium** in v1. A free perk makes specialists cheap for their value; revisit with
   `ECON_SIM` once usage data exists.
-- **Names and effects** are this proposal's own and differ from Hattrick's (Technical becomes
-  Dribbler, Powerful becomes Enforcer, Support becomes Playmaker, Unpredictable becomes Maverick,
-  Head becomes Aerial, Resilient becomes Ironman). Hattrick's own effects were not re-checked
-  against its manual because the page was unreachable from this environment.
+- **Names and effects** are proposed starting values, to be tuned by the calibration test before
+  release.

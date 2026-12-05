@@ -48,16 +48,16 @@
    `PositionValue`): central defender, full-back (left or right), central midfielder, wide midfielder,
    striker, wide striker. Goalkeeper rolls nothing. Weights (columns CB/FB/CM/WM/ST/WST):
 
-   | Specialty | CB | FB | CM | WM | ST | WST | Hattrick cousin | What differs |
-   |---|---|---|---|---|---|---|---|---|
-   | Aerial | 3 | 1 | 1 | 0 | 3 | 1 | Head | cross finisher plus defender who blunts Dribblers |
-   | Dribbler | 0 | 1 | 3 | 2 | 2 | 3 | Technical | clear-cut bonus, not a special-event chance |
-   | Speedster | 1 | 3 | 0 | 3 | 2 | 3 | Quick | breakaway skips the line, costs stamina |
-   | Enforcer | 3 | 3 | 3 | 1 | 1 | 0 | Powerful | line strength vs cards (Hattrick's is weather-based) |
-   | Maverick | 0 | 0 | 2 | 2 | 3 | 3 | Unpredictable | variance only, no random own goals |
-   | Playmaker | 0 | 0 | 4 | 1 | 0 | 0 | Support | midfield engine, tied to mentality |
-   | Ironman | 1 | 1 | 1 | 1 | 1 | 1 | Resilient | injuries and fatigue |
-   | Set-piece | 0 | 1 | 2 | 2 | 2 | 1 | none | new |
+   | Specialty | CB | FB | CM | WM | ST | WST | Summary |
+   |---|---|---|---|---|---|---|---|
+   | Aerial | 3 | 1 | 1 | 0 | 3 | 1 | cross finisher plus defender who blunts Dribblers |
+   | Dribbler | 0 | 1 | 3 | 2 | 2 | 3 | clear-cut bonus on his shots |
+   | Speedster | 1 | 3 | 0 | 3 | 2 | 3 | breakaway skips the line, costs stamina |
+   | Enforcer | 3 | 3 | 3 | 1 | 1 | 0 | line strength traded against cards |
+   | Maverick | 0 | 0 | 2 | 2 | 3 | 3 | variance only, no random own goals |
+   | Playmaker | 0 | 0 | 4 | 1 | 0 | 0 | midfield engine, tied to mentality |
+   | Ironman | 1 | 1 | 1 | 1 | 1 | 1 | injuries and fatigue |
+   | Set-piece | 0 | 1 | 2 | 2 | 2 | 1 | dead-ball taker |
 
    Expected mix of a specialist: Aerial 17%, Dribbler 17%, Speedster 18%, Enforcer 16%, Maverick
    13%, Playmaker 5%, Ironman 6%, Set-piece 8% (approximate, from the table and slot frequencies).
