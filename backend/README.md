@@ -617,6 +617,24 @@ unaffected by it.
 country restriction, so a player can end up playing anywhere regardless of where they were
 "born". Set once at creation, never touched again by a transfer, loan, or release.
 
+### Player specialties
+
+`players.specialty` (migration `init125_player_specialties.sql`) holds a player's one permanent
+specialty: 0 none, 1-8 Aerial, Dribbler, Speedster, Enforcer, Maverick, Playmaker, Ironman,
+Set-piece specialist (`common.Specialty*`, behavior in `openspec/specs/player-specialties`). It is
+rolled once by `common.RollSpecialty` when `common.doCreatePlayers` or `common.InjectFreeAgents`
+creates the player: about 30% of players without a goalkeeper profile get one. The migration gives
+every player that already exists -1 ("not rolled yet") and sets the column default to 0;
+`engine.BackfillPlayerSpecialties`, run by `--engine` at startup, rolls each -1 exactly once even
+with several replicas starting together (`FOR UPDATE SKIP LOCKED`). The four old trait columns
+(`header`, `quick`, `creative`, `technical`) are no longer read.
+
+The effects are small, per-moment modifiers whose constants sit in `common/specialties.go`.
+`SPECIALTY_SIM=1 go test ./engine -run TestSpecialtyCalibration -v -timeout 30m` simulates 40,000
+matches with and without specialists and requires the goals per match to differ by at most 0.05
+(`SPECIALTY_SIM=sweep` prints each specialty alone; `SPECIALTY_SIM_MATCHES` sets the sample size).
+Retune the constants and update the Help entries when it fails.
+
 ### OpenTelemetry metrics
 
 Both `svc` and `engine` can export runtime metrics via OpenTelemetry - **off by default**, so

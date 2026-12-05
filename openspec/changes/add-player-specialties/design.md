@@ -31,10 +31,13 @@
 ## Decisions
 
 1. **One `smallint` column, not four booleans.** `specialty smallint NOT NULL DEFAULT 0 CHECK
-   (specialty BETWEEN 0 AND 8)` in `resources/sql/init125_player_specialties.sql`, added with
-   `ADD COLUMN IF NOT EXISTS`. A single value enforces "at most one" and sorts and filters cheaply.
-   Alternatives: reuse the booleans (4 slots, 8 specialties, and 4 would need combinations), a join
-   table (a second row to fetch on every player read, for no benefit).
+   (specialty BETWEEN -1 AND 8)` in `resources/sql/init125_player_specialties.sql`, added only while
+   `pg_attribute` does not list it (the file runs again on every startup, and a bare `ALTER TABLE`
+   takes an ACCESS EXCLUSIVE lock on `players` even as a no-op, see init120/init122). The column is
+   added with default -1, which every existing player takes ("not rolled yet"), and the default is
+   then set to 0, so a player an older binary inserts later reads as "none". A single value enforces
+   "at most one" and sorts and filters cheaply. Alternatives: reuse the booleans (4 slots, 8
+   specialties), a join table (a second row to fetch on every player read, for no benefit).
 2. **Legacy columns stay.** The new binary stops reading and writing them; the old binary of a
    rolling deploy can still insert them. A later change drops them. `Player.Header/Quick/Creative/
    Technical` are removed from the struct, JSON and TypeScript type; `playerColumnsSql` and the five
@@ -44,9 +47,13 @@
    rng, p)` and one constant per effect (`AerialFlankMultiplier = 1.08`, `DribblerClearCutBonus =
    0.10`, `SpeedsterBreakawayProb = 0.10`, ...). It lives in `common` because the CPU planner and the
    generation code need it as well as the engine.
-4. **Slot families for the weights**, from the best slot (`common.SlotWeights` +
+4. **Slot families for the weights**, from the best outfield slot (`common.SlotWeights` +
    `PositionValue`): central defender, full-back (left or right), central midfielder, wide midfielder,
-   striker, wide striker. Goalkeeper rolls nothing. Weights (columns CB/FB/CM/WM/ST/WST):
+   striker, wide striker. A player with a *goalkeeper profile* rolls nothing: his GoalKeeper value is
+   at least `KeeperProfileMargin` (10) above his best outfield slot value. "Best slot is the goalkeeper's"
+   would have excluded 32% of all players, because the goalkeeper slot is one raw skill and varies more
+   than any blended outfield slot, so it tops most players' list by chance; the margin excludes 6%, so a
+   squad of 18 averages 5.1 specialists, not 3.6. Weights (columns CB/FB/CM/WM/ST/WST):
 
    | Specialty | CB | FB | CM | WM | ST | WST | Summary |
    |---|---|---|---|---|---|---|---|
@@ -59,8 +66,9 @@
    | Ironman | 1 | 1 | 1 | 1 | 1 | 1 | injuries and fatigue |
    | Set-piece | 0 | 1 | 2 | 2 | 2 | 1 | dead-ball taker |
 
-   Expected mix of a specialist: Aerial 17%, Dribbler 17%, Speedster 18%, Enforcer 16%, Maverick
-   13%, Playmaker 5%, Ironman 6%, Set-piece 8% (approximate, from the table and slot frequencies).
+   Measured mix of specialists over generated squads (100k+ players): Aerial 21%, Dribbler 10%,
+   Speedster 15%, Enforcer 23%, Maverick 9%, Playmaker 5%, Ironman 10%, Set-piece 8%; the skew to Aerial
+   and Enforcer comes from the central-defender slot being the best slot of a quarter of all players.
    Alternative: random pick regardless of position, rejected because a Playmaker goalkeeper or an
    Aerial winger-only world feels wrong and the bonuses would be wasted.
 5. **Effects hook where the data already flows.**
@@ -74,8 +82,8 @@
      side (central defender and full-back slots) and are computed only when the shooter is an Aerial
      (Aerial central defender), a Dribbler (Speedster central defender) or a Speedster (Speedster
      central defender or full-back).
-   - `processSetPiece`: add the probability bonus after `penaltyConversionProbability` /
-     `freeKickConversionProbability` clamps, and add 10 to the auto-pick score in
+   - `processSetPiece`: add the probability bonus before the bounds of `penaltyConversionProbability` /
+     `freeKickConversionProbability` (the spec says so), and add 10 to the auto-pick score in
      `bestOnPitchOutfielder` callers.
    - `DisciplineSimulation` and `InjurySimulation`: replace the uniform `pickOutfieldPlayer` with a
      weighted pick (`pickOutfieldPlayerWeighted(r, byPosition, players, weight func)`), same
@@ -89,14 +97,16 @@
    a `Specialty`. `doCreatePlayers` and `InjectFreeAgents` compute it before the insert and add a
    `specialty` parameter to `InsertNewPlayerStmtSql` / `InsertFreeAgentStmtSql`. Academy promotion
    needs nothing (same row).
-8. **Backfill** is an engine job `BackfillPlayerSpecialties`, run at engine start and claimed once
-   with `common.ClaimEngineJobSlot("player-specialties-backfill", ...)` so one replica wins. The
-   migration stores a ceiling, `max(player_id)` at migration time, in `engine_job_runs`; the job
-   rolls only players with `player_id <=` the ceiling, in batches of 500 inside a transaction
-   (`SELECT ... FOR UPDATE SKIP LOCKED`, `UPDATE ... WHERE specialty = 0`). Players created later
-   were rolled at creation, so 80% sitting at 0 is never mistaken for "not rolled yet". Alternative:
-   a SQL `DO` block in the migration, rejected because the weights would be duplicated in SQL and
-   drift from Go.
+8. **Backfill** is `engine.BackfillPlayerSpecialties`, run at engine start by `StartEngine` after the
+   schema step. It rolls the players still stored as -1 in batches of 500 (`common.
+   BackfillPlayerSpecialtiesBatch`): one transaction per batch, `SELECT ... WHERE specialty = -1 ...
+   FOR UPDATE SKIP LOCKED`, then `UPDATE ... WHERE specialty = -1` for each, so replicas starting
+   together never roll a player twice and a replica that finds every remaining row locked just stops.
+   Nothing else is needed: a rolled player is never -1 again, and one created later is rolled at
+   creation or defaults to 0, so 70% of players sitting at 0 is never mistaken for "not rolled yet". An
+   earlier draft kept a `max(player_id)` ceiling in `engine_job_runs`, which only stores timestamps.
+   Alternative: a SQL `DO` block in the migration, rejected because the weights would be duplicated in
+   SQL and drift from Go.
 9. **Visibility.** `RedactSkills` leaves `Specialty` alone (it never zeroed it, since it is a new
    field), so every endpoint returning `Player` already exposes it. Transfer comparables use their own
    narrow struct and stay unchanged. The CSV/JSON account export gets the field for free.
@@ -132,10 +142,11 @@
   planner] → pass the specialty through that helper so the planner's rest decisions stay consistent
   with the engine.
 - [Rolling deploy: an old binary keeps inserting players with specialty 0 after the migration] →
-  they have `player_id` above the ceiling, so the backfill skips them; they stay without a
-  specialty until the old binary is gone, which is acceptable for a short rollout.
-- [A market filter on a public trait narrows the market for CPU-listed players too] → intended; the CPU
-  lists and signs through the same functions and ignores the filter, which is client-only.
+  they stay without a specialty (the column default), which is what "none" means; only players that
+  existed when the migration first ran are backfilled. Acceptable for a short rollout.
+- [A card or injury draw weighted within the position does not make an Enforcer exactly 1.6 times as
+  likely as every teammate] → the position is drawn first and uniformly, as before, so no position's
+  share of cards and injuries moves and a squad without those specialties draws bit for bit as it did.
 - [Help text drifts from the constants after retuning] → task 3.5 and the final review list the help
   entries; the figures are rounded on purpose.
 - [Information leak] → specialty is public by decision; skills remain hidden.
@@ -143,7 +154,7 @@
 
 ## Migration Plan
 
-1. Deploy the binary and `init125_player_specialties.sql` (adds the column, records
-   `max(player_id)` in `engine_job_runs` under `player-specialties-backfill-max`).
-2. First engine start runs the backfill for players with `player_id <=` that maximum.
-3. Rollback: stop reading `specialty` (older binary ignores the column); data is harmless.
+1. Deploy the binary; `EnsureSchema` applies `init125_player_specialties.sql` on startup (adds the
+   column with every existing player at -1, then sets the default to 0).
+2. The first engine start runs the backfill: every -1 player gets his roll, in batches.
+3. Rollback: stop reading `specialty` (an older binary ignores the column); the data is harmless.

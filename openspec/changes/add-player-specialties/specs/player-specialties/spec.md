@@ -16,18 +16,22 @@ A player SHALL have no specialty or exactly one of eight: Aerial (1), Dribbler (
 
 #### Scenario: Most players have none
 - **WHEN** a squad of 18 is generated
-- **THEN** each outfield player has a specialty with probability 30% and the goalkeeper position never does, so a squad averages 5
+- **THEN** each player without a goalkeeper profile has a specialty with probability 30% and goalkeepers never do, so a squad of 18 averages about 5
 
 ### Requirement: Rolling a specialty
-A new player (senior squad, academy prospect or free-agent injection) SHALL roll once: 30% of players whose best slot is not goalkeeper get a specialty, chosen with the weights below by that best slot. The best slot is the one with the highest slot value, ties going to the earlier slot in the order goalkeeper, central defender, full-back, central midfielder, wide midfielder, striker, wide striker.
+A new player (senior squad, academy prospect or free-agent injection) SHALL roll once: 30% of players who do not have a goalkeeper profile get a specialty, chosen with the weights below by the outfield slot they are best at (ties going to the earlier of central defender, full-back, central midfielder, wide midfielder, striker, wide striker). A goalkeeper profile is a GoalKeeper value at least 10 above the player's best outfield slot value.
 
 #### Scenario: Weights by best slot
 - **WHEN** the specialty is chosen for a central defender, full-back, central midfielder, wide midfielder, striker or wide striker
 - **THEN** the weights are, in that order: Aerial 3/1/1/0/3/1, Dribbler 0/1/3/2/2/3, Speedster 1/3/0/3/2/3, Enforcer 3/3/3/1/1/0, Maverick 0/0/2/2/3/3, Playmaker 0/0/4/1/0/0, Ironman 1/1/1/1/1/1, Set-piece 0/1/2/2/2/1
 
 #### Scenario: Goalkeeper
-- **WHEN** a new player's best slot is goalkeeper
+- **WHEN** a new player's GoalKeeper value is 10 or more above his best outfield slot value
 - **THEN** he gets no specialty
+
+#### Scenario: Goalkeeper just under the margin
+- **WHEN** it is 9 above
+- **THEN** he rolls like any outfield player
 
 #### Scenario: Academy promotion
 - **WHEN** an academy prospect with a specialty is promoted
@@ -93,11 +97,11 @@ When a Speedster takes an open-play shot, the chance SHALL be a breakaway with p
 - **THEN** his skills are reduced by 37.5% instead of 30%
 
 ### Requirement: Enforcer and Playmaker
-An Enforcer's effective Defense and Midfield SHALL be multiplied by 1.06 and he MUST be 1.6 times as likely as a teammate to be the player carded. A Playmaker's effective Pass and Midfield SHALL be multiplied by 1 + 0.08 × m (m is 1.25 for an Attacking side, 1 Balanced, 0.5 Defensive) and his Defense by 0.8.
+An Enforcer's effective Defense and Midfield SHALL be multiplied by 1.06 and he MUST be 1.6 times as likely as a teammate in his position to be the player carded (the position is drawn first, as before). A Playmaker's effective Pass and Midfield SHALL be multiplied by 1 + 0.08 × m (m is 1.25 for an Attacking side, 1 Balanced, 0.5 Defensive) and his Defense by 0.8.
 
 #### Scenario: Card draw
 - **WHEN** a card is rolled and one on-pitch outfield player is an Enforcer
-- **THEN** he is picked with weight 1.6 against 1 for each other outfield player
+- **THEN** he is picked with weight 1.6 against 1 for each other player of his position group
 
 #### Scenario: Playmaker in an Attacking side
 - **WHEN** a Playmaker of an Attacking side has Pass 60
@@ -111,7 +115,7 @@ When a Maverick takes an open-play shot, the chance quality SHALL be forced clea
 - **THEN** the attack value is multiplied by 1.6 whatever the attack-vs-defense edge
 
 ### Requirement: Ironman
-An Ironman SHALL be 0.3 times as likely as a teammate to be the injured player, his injury MUST last 1 match less than rolled (never below 1), and his fatigue penalty is multiplied by 0.6.
+An Ironman SHALL be 0.3 times as likely as a teammate in his position to be the injured player, his injury MUST last 1 match less than rolled (never below 1), and his fatigue penalty is multiplied by 0.6.
 
 #### Scenario: Short injury
 - **WHEN** an Ironman is injured and 3 matches are rolled

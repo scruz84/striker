@@ -611,6 +611,8 @@ A formation SHALL pay off when the squad has the players it needs, and no format
   `simulateMatch`, `simulateCupTie` and `simulateFriendly` pass `persistResolvedLineupSnapshot`,
   `persistCupTieLineupSnapshot` and `persistFriendlyLineupSnapshot`. `MatchSimulation.HomeLineup`/
   `AwayLineup` hold that kickoff XI too.
+- Player specialties change the effective skills built each minute (`applyFatigue`), the open-play and
+  set-piece resolution, the card and injury draws: see player-specialties.
 - Stages: `engine/stamina_simulation.go`, `engine/initial_simulation.go` (`calculateQua`,
   `centralLines` with `LineCoverWeight`, `LateralStrikerCentralWeight`, `LateralMidfieldCentralWeight`,
   `BackThreeWingBackCentralWeight`; `midfieldValue`/`attackValue` with `MidfieldPassWeight`/

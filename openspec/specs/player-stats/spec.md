@@ -66,3 +66,4 @@ A team SHALL offer its players' lines for one season (its newest by default) ove
 - `backend/handlers/statsHandlers.go` `LeagueLeadersHandler`, `TeamSeasonStatsHandler`; `playerHandlers.go`
 - `frontend/src/features/stats/` (`PlayerSeasonStatsSection`, `LeagueLeadersCard`, `TeamStatsSection`, `competition.ts`, `teamStatsSort.ts`)
 - `frontend/src/features/division/DivisionDetailsPage.tsx`, `features/team/TeamDetailsPage.tsx`
+- `frontend/src/components/PlayerStatsPopover.tsx` and `PlayerProfileRail.tsx` show the player's specialty chip: see player-specialties.

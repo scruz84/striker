@@ -34,13 +34,13 @@
 
 ## 6. In-app help
 
-- [ ] 6.1 Add the help entries to `frontend/src/i18n/locales/en.json` and `es.json` under `help.sections`: in `squadDevelopment` "What are specialties?" and "Does every player have one, and can it change?", in `matches` "What does each specialty do?" (the eight, each with good side, cost and counters) and "Which specialties counter each other?", in `transfers` "Can I search the market by specialty?". Verify: the locale parity test passes and a `HelpPage` test finds the new questions in both languages.
-- [ ] 6.2 Check each figure and each counter in the help against the spec and `specialties.go` after calibration (task 3.5 may retune them). Verify: a review of the two locale files against the spec, noted in the pull request.
+- [x] 6.1 Add the help entries to `frontend/src/i18n/locales/en.json` and `es.json` under `help.sections`: in `squadDevelopment` "What are specialties?" and "Does every player have one, and can it change?", in `matches` "What does each specialty do?" (the eight, each with good side, cost and counters) and "Which specialties counter each other?", in `transfers` "Can I search the market by specialty?". Verify: the locale parity test passes and a `HelpPage` test finds the new questions in both languages.
+- [x] 6.2 Check each figure and each counter in the help against the spec and `specialties.go` after calibration (task 3.5 may retune them). Verify: a review of the two locale files against the spec, noted in the pull request.
 
 ## 7. Specs and docs
 
-- [ ] 7.1 Sync `openspec/specs/player-specialties/spec.md` from this change's delta with a Code map, add a pointer in `match-simulation`'s Code map, and mention the specialty in `squad-list` and `player-stats` where the chips are shown, the market filter in the transfer pages and the help entries. Verify: `openspec validate add-player-specialties`.
-- [ ] 7.2 Update `ARCHITECTURE.md`/`backend/README.md` migration list with `init125`. Verify: grep shows the file named once in each.
+- [x] 7.1 Sync `openspec/specs/player-specialties/spec.md` from this change's delta with a Code map, add a pointer in `match-simulation`'s Code map, and mention the specialty in `squad-list` and `player-stats` where the chips are shown, the market filter in the transfer pages and the help entries. Verify: `openspec validate add-player-specialties`.
+- [x] 7.2 Document the migration, the backfill and the calibration command in `backend/README.md` (the README lists no individual migrations after init119). Verify: grep shows `init125` and `SPECIALTY_SIM` in it.
 
 ## 8. Final verification
 

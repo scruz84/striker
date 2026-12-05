@@ -2667,6 +2667,14 @@
           {
             "q": "¿Cuándo se programan los partidos?",
             "a": "Los partidos de liga se fechan según los días y la hora de inicio configurados para tu liga (definidos por la administración), una jornada por semana de juego."
+          },
+          {
+            "q": "¿Qué hace cada especialidad?",
+            "a": "Aéreo: remata centros (algo más de ataque por las bandas, algo menos por el centro). Regateador: sus tiros son más a menudo ocasiones claras. Velocista: algunos de sus tiros son contraataques que se saltan casi toda la defensa, pero se cansa antes. Guerrero: algo más fuerte en Defensa y Medio, pero ve más tarjetas. Fantasista: sus tiros son más extremos, ocasión clara o ocasión floja. Organizador: más Pase y Medio, sobre todo en un equipo atacante, pero menos Defensa. Incombustible: se lesiona poco, vuelve antes y se cansa menos. Especialista a balón parado: marca más penaltis y faltas directas, y la regla automática lo prefiere como lanzador."
+          },
+          {
+            "q": "¿Qué especialidades se contrarrestan?",
+            "a": "El bonus de un Regateador se reduce a la mitad mientras el rival tenga un central Velocista en el campo. Los contraataques de un Velocista se reducen a la mitad contra un central o lateral Velocista. El bonus por banda de un Aéreo se reduce a la mitad contra un central Aéreo. Si el defensa es expulsado, se lesiona o es sustituido, el bonus vuelve a ser completo."
           }
         ]
       },
@@ -2680,6 +2688,10 @@
           {
             "q": "¿Cómo busco jugadores concretos en el mercado?",
             "a": "Además de filtrar por edad, precio, posición y valoración general, puedes exigir un mínimo en una habilidad concreta (por ejemplo, un tiro mínimo de 70) y un mínimo de internacionalidades - disponible tanto en traspasos como en préstamos y agentes libres."
+          },
+          {
+            "q": "¿Puedo buscar en el mercado por especialidad?",
+            "a": "Sí. En los filtros de las pestañas de traspasos, cesiones y agentes libres elige una o varias especialidades y solo se listan los jugadores que tengan alguna de ellas. Se combina con el resto de filtros y cada elección aparece como una etiqueta que puedes quitar."
           },
           {
             "q": "¿Cómo funcionan las ofertas de traspaso?",
@@ -2729,6 +2741,14 @@
           {
             "q": "¿Los jugadores envejecen y se retiran?",
             "a": "Sí: todos los jugadores envejecen con el tiempo, mejorando al principio de su carrera y declinando a medida que se acercan al retiro, por lo que tu plantilla necesita renovarse constantemente a través de la cantera y el mercado de fichajes."
+          },
+          {
+            "q": "¿Qué son las especialidades?",
+            "a": "Una especialidad es un rasgo que hace destacar a un jugador de una forma concreta en los partidos: un rematador de cabeza, un corredor que se cuela a la espalda de la defensa, un lanzador de balón parado... Un jugador tiene como máximo una, y se muestra como una etiqueta en su perfil, en las listas de plantilla, en la alineación y en el mercado de fichajes. Pasa el ratón por encima o tócala para leer qué da, qué cuesta y qué la contrarresta."
+          },
+          {
+            "q": "¿Todos los jugadores tienen una especialidad y puede cambiar?",
+            "a": "No: unos 3 de cada 10 tienen una, y los porteros nunca. Se sortea una sola vez, al crear al jugador, y no cambia nunca: no se entrena, no se compra ni se pierde, y se va con él si cambia de club. También la ves en los jugadores de otros clubes, aunque sus habilidades estén ocultas."
           }
         ]
       },
