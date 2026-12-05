@@ -112,6 +112,13 @@
     manager's market never pages. Alternatives: a single-select dropdown (cannot compare two
     specialties), a backend query parameter (extra API surface for a list that is already complete).
     The last-season tab is left out because comparables carry no specialty.
+12. **Help text is plain language with rounded figures.** Entries are added to `help.sections` in
+    `en.json` and `es.json` (`squadDevelopment`: what they are, who has one, can it change;
+    `matches`: what each does and who counters whom; `transfers`: the specialty filter), rendered by
+    the existing `HelpPage` with no code change. The help states "about 3 players in 10" and "a
+    bit more attack", not the exact constants, so retuning in `specialties.go` rarely forces a text
+    change; any change to who counters whom or to the 30% share does. Alternative: interpolate the
+    numbers from a shared table, rejected because Go constants cannot be imported by the client.
 
 ## Risks / Trade-offs
 
@@ -129,6 +136,8 @@
   specialty until the old binary is gone, which is acceptable for a short rollout.
 - [A market filter on a public trait narrows the market for CPU-listed players too] → intended; the CPU
   lists and signs through the same functions and ignores the filter, which is client-only.
+- [Help text drifts from the constants after retuning] → task 3.5 and the final review list the help
+  entries; the figures are rounded on purpose.
 - [Information leak] → specialty is public by decision; skills remain hidden.
 - [A counter between two specialties is invisible on the page] → each tooltip states the counters it has and the ones that apply to it.
 

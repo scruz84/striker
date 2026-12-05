@@ -41,6 +41,10 @@ exists and is empty.
   and only players with one of them are listed. It works like the existing filters (kept in the
   page URL, shown as a removable chip) and needs no API change, because those tabs already load
   the whole list and filter it in the client.
+- **In-app help.** The Help page (`/help`) gets a question-and-answer set in en and es: what
+  specialties are and that not everyone has one (Squad development), what each of the eight does
+  and which ones counter each other (Matches), and how to search the market by one (Transfer
+  market).
 - **Migration** `init125_player_specialties.sql` adds the column; the four legacy columns stay in
   the database, unread, so a rolling deploy with an old binary keeps working.
 
@@ -64,7 +68,7 @@ exists and is empty.
   `scorer_simulation.go`, `discipline_simulation.go`, `injury_simulation.go`; a one-off backfill job.
 - Schema: `resources/sql/init125_player_specialties.sql`.
 - Frontend: `api/types.ts`, `PlayerProfileRail`, `PlayerStatsPopover`, squad and market cards, a
-  new `SpecialtyChip` and `SpecialtyFilter`, the transfers, loans and free-agents tabs, locales en/es.
+  new `SpecialtyChip` and `SpecialtyFilter`, the transfers, loans and free-agents tabs, the Help page entries, locales en/es.
 - Specs: new `player-specialties`; Code map of `match-simulation` gets a pointer.
 - Calibration: a new engine test keeps average goals per match within 0.05 of a no-specialty
   league; wages and the economy are not touched.

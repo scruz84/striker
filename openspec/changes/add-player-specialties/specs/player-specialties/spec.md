@@ -162,6 +162,17 @@ The transfers, loans and free-agents tabs SHALL offer a specialty filter in thei
 - **WHEN** a manager opens the last-season tab
 - **THEN** it has no specialty filter, because comparables carry no specialty
 
+### Requirement: In-app help
+The Help page SHALL explain specialties in English and Spanish: what they are, that only some players have one and it never changes, what each of the eight does with its cost and counters, and how to filter the market by specialty. Its figures MUST agree with this spec's.
+
+#### Scenario: Reading about a specialty
+- **WHEN** a manager opens Help and expands "What does each specialty do?" in Spanish
+- **THEN** all eight are listed with their good side, their cost and the specialties that counter them
+
+#### Scenario: Most players have none
+- **WHEN** a manager reads the question about who has a specialty
+- **THEN** the answer says that about 3 players in 10 do, that goalkeepers never do and that it cannot be trained, lost or changed
+
 ### Requirement: Specialty display
 Every place that shows a player's profile or a squad, lineup, market or free-agent row MUST show a specialty chip with its name and, on hover or tap, its good side and its cost, in the viewer's language. A player without one shows nothing.
 
