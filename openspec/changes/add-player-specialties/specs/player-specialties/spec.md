@@ -139,6 +139,29 @@ Specialties MUST NOT move the average goals per match of a simulated league by m
 - **WHEN** a large sample of even matches is simulated with 30% of players holding a specialty and again with none
 - **THEN** the averages differ by no more than 0.05 goals per match
 
+### Requirement: Market search by specialty
+The transfers, loans and free-agents tabs SHALL offer a specialty filter in their filter sheet. Any of the eight can be selected at once and a player matches when his specialty is one of them; with none selected the filter is off. It MUST be kept in the page URL like the other filters, show as a removable chip and count in the active-filter total. It combines with every other filter.
+
+#### Scenario: Two specialties selected
+- **WHEN** a manager selects Aerial and Speedster on the transfers tab
+- **THEN** only listed players who are Aerial or Speedster remain, and players with another specialty or none are hidden
+
+#### Scenario: Combined with a position
+- **WHEN** Playmaker and the central midfielder position are both selected
+- **THEN** only Playmakers whose best position is central midfielder remain
+
+#### Scenario: Reload
+- **WHEN** the page is reloaded with a specialty selected
+- **THEN** the selection is restored from the URL and the chip is shown
+
+#### Scenario: Clearing
+- **WHEN** the manager removes the chip or clears all filters
+- **THEN** players of every specialty and those without one are listed again
+
+#### Scenario: Last-season tab
+- **WHEN** a manager opens the last-season tab
+- **THEN** it has no specialty filter, because comparables carry no specialty
+
 ### Requirement: Specialty display
 Every place that shows a player's profile or a squad, lineup, market or free-agent row MUST show a specialty chip with its name and, on hover or tap, its good side and its cost, in the viewer's language. A player without one shows nothing.
 

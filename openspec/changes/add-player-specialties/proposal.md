@@ -36,6 +36,11 @@ exists and is empty.
 - **Visibility.** The specialty is public: shown for every player, including other clubs'
   (it is not redacted like skills). It replaces the four legacy chips on the profile rail, the
   stats popover, squad cards and the transfer market.
+- **Market search by specialty (phase 2, after the match effects).** The transfers, loans and
+  free-agents tabs get a specialty filter in their filter sheet: pick one or several of the eight
+  and only players with one of them are listed. It works like the existing filters (kept in the
+  page URL, shown as a removable chip) and needs no API change, because those tabs already load
+  the whole list and filter it in the client.
 - **Migration** `init125_player_specialties.sql` adds the column; the four legacy columns stay in
   the database, unread, so a rolling deploy with an old binary keeps working.
 
@@ -59,7 +64,7 @@ exists and is empty.
   `scorer_simulation.go`, `discipline_simulation.go`, `injury_simulation.go`; a one-off backfill job.
 - Schema: `resources/sql/init125_player_specialties.sql`.
 - Frontend: `api/types.ts`, `PlayerProfileRail`, `PlayerStatsPopover`, squad and market cards, a
-  new `SpecialtyChip`, locales en/es.
+  new `SpecialtyChip` and `SpecialtyFilter`, the transfers, loans and free-agents tabs, locales en/es.
 - Specs: new `player-specialties`; Code map of `match-simulation` gets a pointer.
 - Calibration: a new engine test keeps average goals per match within 0.05 of a no-specialty
   league; wages and the economy are not touched.
@@ -69,8 +74,8 @@ exists and is empty.
 - Training, acquiring or losing a specialty; a second specialty per player.
 - Specialties for goalkeepers.
 - Wage, market-value or release-clause premiums for specialists.
-- Match-commentary lines and event markers ("header from the cross", "breakaway"); a market or
-  squad filter by specialty; AI lineup logic that prefers specialists beyond the automatic
+- Match-commentary lines and event markers ("header from the cross", "breakaway"); a squad-list
+  filter by specialty; a specialty filter on the last-season tab; AI lineup logic that prefers specialists beyond the automatic
   set-piece taker rule.
 - Exposing the specialty in transfer comparables, which stay free of traits.
 

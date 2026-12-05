@@ -103,6 +103,15 @@
 10. **Client.** One `SpecialtyChip` (icon, label, tooltip with the two sides) replaces the four
     trait chips. Strings under `specialties.<key>.{name,good,cost}` in `en.json`/`es.json`; the old
     `playerCard.traits` keys are deleted.
+11. **Market filter is client-side (phase 2).** The transfers, loans and free-agents tabs already load
+    their whole list and filter it in the browser through `FilterSheet`, `usePersistedFilter` and
+    `ActiveFilterChips` (`frontend/src/features/transfers/marketUi.tsx`, `TransferMarketPage.tsx`),
+    so a `SpecialtyFilter` (toggle chips of the eight, multi-select, OR semantics) is stored in one
+    URL key per tab (`tSpec`, `lSpec`, `faSpec`, comma-separated ids) and applied with the other
+    predicates. Server-side search, as `positionSkillSQL` does for the CPU, is not needed because the
+    manager's market never pages. Alternatives: a single-select dropdown (cannot compare two
+    specialties), a backend query parameter (extra API surface for a list that is already complete).
+    The last-season tab is left out because comparables carry no specialty.
 
 ## Risks / Trade-offs
 
@@ -118,6 +127,8 @@
 - [Rolling deploy: an old binary keeps inserting players with specialty 0 after the migration] →
   they have `player_id` above the ceiling, so the backfill skips them; they stay without a
   specialty until the old binary is gone, which is acceptable for a short rollout.
+- [A market filter on a public trait narrows the market for CPU-listed players too] → intended; the CPU
+  lists and signs through the same functions and ignores the filter, which is client-only.
 - [Information leak] → specialty is public by decision; skills remain hidden.
 - [A counter between two specialties is invisible on the page] → each tooltip states the counters it has and the ones that apply to it.
 

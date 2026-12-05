@@ -25,12 +25,19 @@
 - [ ] 4.2 Add `SpecialtyChip` and use it in `PlayerProfileRail`, `PlayerStatsPopover`, `SquadList` cards and the market/free-agent rows; delete the old trait chips. Verify: component tests (chip shown, nothing shown for none, tooltip text) and a visual check on desktop and mobile widths.
 - [ ] 4.3 Add `specialties.*` strings (name, good side, cost) to `frontend/src/i18n/locales/en.json` and `es.json`, remove `playerCard.traits`. Verify: the locale parity test passes.
 
-## 5. Specs and docs
+## 5. Market search by specialty (phase 2)
 
-- [ ] 5.1 Sync `openspec/specs/player-specialties/spec.md` from this change's delta with a Code map, add a pointer in `match-simulation`'s Code map, and mention the specialty in `squad-list` and `player-stats` where the chips are shown. Verify: `openspec validate add-player-specialties`.
-- [ ] 5.2 Update `ARCHITECTURE.md`/`backend/README.md` migration list with `init125`. Verify: grep shows the file named once in each.
+- [ ] 5.1 Add `SpecialtyFilter` to `frontend/src/features/transfers/marketUi.tsx`: multi-select toggle chips of the eight specialties with the `SpecialtyChip` icons, value kept as a comma-separated list. Verify: component test (select two, deselect one, none selected = off) and a keyboard and screen-reader label check.
+- [ ] 5.2 Use it in `TransfersTab`, `LoansTab` and `FreeAgentsTab` of `TransferMarketPage.tsx` with URL keys `tSpec`, `lSpec` and `faSpec`; apply it with the other predicates, add a removable chip per selected specialty to `ActiveFilterChips`, and count it in `activeCount` and `hasActiveFilters`. Verify: page tests for the four spec scenarios (two selected, with position, reload from URL, clearing) on each of the three tabs.
+- [ ] 5.3 Add `transfers.filters.specialty` and `transfers.filters.active.specialty` to `en.json` and `es.json`. Verify: the locale parity test passes.
+- [ ] 5.4 Confirm the last-season tab shows no specialty filter and its entries carry no specialty. Verify: a test on `LastSeasonTab` and the comparables handler.
 
-## 6. Final verification
+## 6. Specs and docs
 
-- [ ] 6.1 Backend: `go build ./... && go vet ./... && go test ./...` all pass.
-- [ ] 6.2 Frontend: `npx tsc --noEmit && npx oxlint && npx vitest run` all pass.
+- [ ] 6.1 Sync `openspec/specs/player-specialties/spec.md` from this change's delta with a Code map, add a pointer in `match-simulation`'s Code map, and mention the specialty in `squad-list` and `player-stats` where the chips are shown, and the market filter in the transfer pages. Verify: `openspec validate add-player-specialties`.
+- [ ] 6.2 Update `ARCHITECTURE.md`/`backend/README.md` migration list with `init125`. Verify: grep shows the file named once in each.
+
+## 7. Final verification
+
+- [ ] 7.1 Backend: `go build ./... && go vet ./... && go test ./...` all pass.
+- [ ] 7.2 Frontend: `npx tsc --noEmit && npx oxlint && npx vitest run` all pass.
