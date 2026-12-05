@@ -14,7 +14,7 @@
 ## 3. Match effects
 
 - [ ] 3.1 `applyFatigue`: Enforcer, Playmaker, Speedster and Ironman multipliers; pass the specialty through `common.FatigueMultiplier` for the CPU planner. Verify: unit tests for each scenario in the spec (Playmaker 66, Speedster 37.5%) and a planner test.
-- [ ] 3.2 `processChance`: Aerial flank/centre factor, Dribbler clear-cut bonus with the Enforcer-defender halving, Speedster breakaway with the Speedster-defender halving, Maverick forced qualities. Verify: table-driven unit tests with a seeded `rand`, including the sent-off Enforcer case.
+- [ ] 3.2 `processChance`: Aerial flank/centre factor, Aerial bonus halved by an Aerial central defender, Dribbler clear-cut bonus halved by a Speedster central defender, Speedster breakaway halved by a Speedster central defender or full-back, Maverick forced qualities. Verify: table-driven unit tests with a seeded `rand`, including the sent-off counter-defender cases and a Speedster full-back that does not counter a Dribbler.
 - [ ] 3.3 `processSetPiece`: specialist bonuses and the +10 automatic taker score; named taker unchanged. Verify: unit tests for both taker scenarios.
 - [ ] 3.4 Weighted card pick (Enforcer 1.6) and injury pick/length (Ironman 0.3, one match shorter, minimum 1). Verify: unit tests with a seeded `rand` over 100k draws for the ratios, and the 1 and 3 match scenarios.
 - [ ] 3.5 Calibration test `engine/specialties_calibration_test.go`: goals per match with 30% specialists vs none differ by <= 0.05, plus a per-specialty sweep printed with `-v`. Verify: `go test ./engine -run TestSpecialtyCalibration -v`; retune constants in `specialties.go` until it passes.

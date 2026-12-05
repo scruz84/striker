@@ -50,10 +50,10 @@
 
    | Specialty | CB | FB | CM | WM | ST | WST | Summary |
    |---|---|---|---|---|---|---|---|
-   | Aerial | 3 | 1 | 1 | 0 | 3 | 1 | cross finisher, weaker in the middle |
+   | Aerial | 3 | 1 | 1 | 0 | 3 | 1 | cross finisher, weaker in the middle; a central Aerial matches him |
    | Dribbler | 0 | 1 | 3 | 2 | 2 | 3 | clear-cut bonus on his shots |
-   | Speedster | 1 | 3 | 0 | 3 | 2 | 3 | breakaway skips the line, costs stamina |
-   | Enforcer | 3 | 3 | 3 | 1 | 1 | 0 | line strength traded against cards; a tackler who blunts Dribblers |
+   | Speedster | 1 | 3 | 0 | 3 | 2 | 3 | breakaway skips the line, costs stamina; as a central defender he blunts Dribblers |
+   | Enforcer | 3 | 3 | 3 | 1 | 1 | 0 | line strength traded against cards |
    | Maverick | 0 | 0 | 2 | 2 | 3 | 3 | variance only, no random own goals |
    | Playmaker | 0 | 0 | 4 | 1 | 0 | 0 | midfield engine, tied to mentality |
    | Ironman | 1 | 1 | 1 | 1 | 1 | 1 | injuries and fatigue |
@@ -71,8 +71,9 @@
    - `processChance`: Aerial, Dribbler, Speedster and Maverick adjustments around `attackValue`/`defenseValue`
      and `chanceQualityMultiplier`, which gains the shooter's specialty and the defending side's
      on-pitch specialties as inputs. The defender lookups scan `*PlayersByPosition` of the defending
-     side (central defender and full-back slots) and are computed only when the shooter is a Dribbler
-     (Enforcer counter) or a Speedster (Speedster counter).
+     side (central defender and full-back slots) and are computed only when the shooter is an Aerial
+     (Aerial central defender), a Dribbler (Speedster central defender) or a Speedster (Speedster
+     central defender or full-back).
    - `processSetPiece`: add the probability bonus after `penaltyConversionProbability` /
      `freeKickConversionProbability` clamps, and add 10 to the auto-pick score in
      `bestOnPitchOutfielder` callers.
@@ -118,7 +119,7 @@
   they have `player_id` above the ceiling, so the backfill skips them; they stay without a
   specialty until the old binary is gone, which is acceptable for a short rollout.
 - [Information leak] → specialty is public by decision; skills remain hidden.
-- [A counter between two specialties is invisible on the page] → the Dribbler and Enforcer tooltips state it.
+- [A counter between two specialties is invisible on the page] → each tooltip states the counters it has and the ones that apply to it.
 
 ## Migration Plan
 

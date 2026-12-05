@@ -55,19 +55,30 @@ A player's specialty SHALL be returned and shown for every player in every view 
 - **WHEN** a manager reads the comparables of a transfer
 - **THEN** no specialty appears in them
 
-### Requirement: Aerial and Dribbler
-On an open-play chance, an Aerial shooter SHALL have his attack value multiplied by 1.08 on a left or right chance and by 0.95 on a central one. A Dribbler shooter SHALL add 10 points to the clear-cut probability before its 5% to 50% bounds. When the defending side has an Enforcer central defender or full-back on the pitch, the Dribbler's 10 points are 5.
+### Requirement: Aerial
+On an open-play chance, an Aerial shooter SHALL have his attack value multiplied by 1.08 on a left or right chance and by 0.95 on a central one. When the defending side has an Aerial central defender on the pitch, the 1.08 becomes 1.04.
 
 #### Scenario: Aerial on the flank
 - **WHEN** an Aerial striker shoots a left-flank chance with attack value 100
 - **THEN** the value used is 108
 
-#### Scenario: Dribbler against an Enforcer
-- **WHEN** a Dribbler shoots and the opponent has an Enforcer central defender or full-back on the pitch
+#### Scenario: Header against header
+- **WHEN** an Aerial striker shoots a flank chance with attack value 100 and the opponent has an Aerial central defender on the pitch
+- **THEN** the value used is 104
+
+### Requirement: Dribbler
+A Dribbler shooter SHALL add 10 points to the clear-cut probability of an open-play chance before its 5% to 50% bounds. When the defending side has a Speedster central defender on the pitch, the 10 points are 5.
+
+#### Scenario: Dribbler against a quick centre-back
+- **WHEN** a Dribbler shoots and the opponent has a Speedster central defender on the pitch
 - **THEN** his clear-cut probability rises by 5 points instead of 10
 
-#### Scenario: Enforcer sent off
-- **WHEN** the only Enforcer in the rival's defence has been sent off
+#### Scenario: Speedster full-back
+- **WHEN** the opponent's only Speedster is a full-back
+- **THEN** the Dribbler's full 10 points apply
+
+#### Scenario: Speedster centre-back sent off
+- **WHEN** the only Speedster central defender has been sent off
 - **THEN** the Dribbler's full 10 points apply again
 
 ### Requirement: Speedster

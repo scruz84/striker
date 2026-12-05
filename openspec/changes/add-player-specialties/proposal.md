@@ -17,9 +17,10 @@ exists and is empty.
 - **Eight specialties**, each with a name and an effect of its own. Each has a
   good side and a cost or counter, and acts only in a narrow moment of the match so the average
   goals per match stay put:
-  - **Aerial**: finishes crosses (+8% attack on flank chances he shoots, -5% on central ones).
+  - **Aerial**: finishes crosses (+8% attack on flank chances he shoots, -5% on central ones); the +8% is halved
+    while the rival has an Aerial central defender on the pitch (header against header).
   - **Dribbler**: +10 points of clear-cut chance probability when he shoots; halved while the rival
-    has an Enforcer central defender or full-back on the pitch (a hard tackler).
+    has a Speedster central defender on the pitch (he recovers and closes the dribble).
   - **Speedster**: 10% of the open-play chances he shoots are breakaways that skip the defence
     line (5% if the rival has a Speedster defender); tires 25% faster.
   - **Enforcer**: +6% effective Defense and Midfield; 1.6x as likely to be the player carded.
