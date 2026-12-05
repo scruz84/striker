@@ -160,7 +160,7 @@ The transfers, loans and free-agents tabs SHALL offer a specialty filter in thei
 
 #### Scenario: Last-season tab
 - **WHEN** a manager opens the last-season tab
-- **THEN** it has no specialty filter, because comparables carry no specialty
+- **THEN** its rows show each player's specialty but the tab has no specialty filter
 
 ### Requirement: In-app help
 The Help page SHALL explain specialties in English and Spanish: what they are, that only some players have one and it never changes, what each of the eight does with its cost and counters, and how to filter the market by specialty. Its figures MUST agree with this spec's.

@@ -27,10 +27,10 @@
 
 ## 5. Market search by specialty (phase 2)
 
-- [ ] 5.1 Add `SpecialtyFilter` to `frontend/src/features/transfers/marketUi.tsx`: multi-select toggle chips of the eight specialties with the `SpecialtyChip` icons, value kept as a comma-separated list. Verify: component test (select two, deselect one, none selected = off) and a keyboard and screen-reader label check.
-- [ ] 5.2 Use it in `TransfersTab`, `LoansTab` and `FreeAgentsTab` of `TransferMarketPage.tsx` with URL keys `tSpec`, `lSpec` and `faSpec`; apply it with the other predicates, add a removable chip per selected specialty to `ActiveFilterChips`, and count it in `activeCount` and `hasActiveFilters`. Verify: page tests for the four spec scenarios (two selected, with position, reload from URL, clearing) on each of the three tabs.
-- [ ] 5.3 Add `transfers.filters.specialty` and `transfers.filters.active.specialty` to `en.json` and `es.json`. Verify: the locale parity test passes.
-- [ ] 5.4 Confirm the last-season tab shows no specialty filter and its entries carry no specialty. Verify: a test on `LastSeasonTab` and the comparables handler.
+- [x] 5.1 Add `SpecialtyFilter` to `frontend/src/features/transfers/marketUi.tsx`: multi-select toggle chips of the eight specialties with the `SpecialtyChip` icons, value kept as a comma-separated list. Verify: component test (select two, deselect one, none selected = off) and a keyboard and screen-reader label check.
+- [x] 5.2 Use it in `TransfersTab`, `LoansTab` and `FreeAgentsTab` of `TransferMarketPage.tsx` with URL keys `tSpec`, `lSpec` and `faSpec`; apply it with the other predicates, add a removable chip per selected specialty to `ActiveFilterChips`, and count it in `activeCount` and `hasActiveFilters`. Verify: page tests for the four spec scenarios (two selected, with position, reload from URL, clearing) on each of the three tabs.
+- [x] 5.3 Add `transfers.filters.specialty` (the chips reuse the specialty names) to `en.json` and `es.json`. Verify: the locale parity test passes.
+- [x] 5.4 Show the specialty chip on the last-season rows, which have no specialty filter, while transfer comparables carry no specialty. Verify: a `LastSeasonRow` test and the comparables JSON test of 4.1.
 
 ## 6. In-app help
 

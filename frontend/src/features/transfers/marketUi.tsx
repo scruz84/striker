@@ -29,6 +29,7 @@ import {
   POSITION_SHORT_LABEL_KEYS,
   POSITION_STRIKER,
   type Player,
+  type Specialty,
 } from '../../api/types'
 import { BottomSheet } from '../../components/m3/BottomSheet'
 import { NumberField } from '../../components/NumberField'
@@ -37,6 +38,7 @@ import { SpecialtyChip } from '../../components/SpecialtyChip'
 import { CountryFlag } from '../../components/CountryFlag'
 import { WatchToggle } from '../../components/WatchToggle'
 import { isLastSeason } from '../../utils/contractTerms'
+import { SPECIALTIES, SPECIALTY_KEYS } from '../../utils/specialties'
 import { formatCurrency } from '../../utils/formatCurrency'
 import { SKILL_FIELDS, SKILL_LABEL_KEYS, bestCorePosition, overallRating, ratingTierColor } from '../../utils/playerRating'
 
@@ -425,6 +427,39 @@ export function PositionFilter({ value, onChange }: { value: number | ''; onChan
           </ToggleButton>
         ))}
       </ToggleButtonGroup>
+    </Box>
+  )
+}
+
+// Shared "search by specialty" filter of the transfers, loans and free-agents tabs (openspec
+// player-specialties "Market search by specialty"): one toggle chip per specialty, several can be
+// on at once and a player passes when his specialty is any of them. Nothing selected is no filter.
+export function SpecialtyFilter({ value, onChange }: { value: readonly Specialty[]; onChange: (value: Specialty[]) => void }) {
+  const { t } = useTranslation()
+  const toggle = (specialty: Specialty) =>
+    onChange(value.includes(specialty) ? value.filter((s) => s !== specialty) : [...value, specialty])
+  return (
+    <Box component="fieldset" sx={{ border: 0, p: 0, m: 0, minWidth: 0 }}>
+      <Typography variant="subtitle2" component="legend" sx={{ mb: 1 }}>
+        {t('transfers.filters.specialty')}
+      </Typography>
+      <Stack direction="row" useFlexGap sx={{ flexWrap: 'wrap', gap: 0.75 }}>
+        {SPECIALTIES.map((specialty) => {
+          const selected = value.includes(specialty)
+          return (
+            <Chip
+              key={specialty}
+              label={t(`specialties.${SPECIALTY_KEYS[specialty]}.name`)}
+              clickable
+              color={selected ? 'primary' : 'default'}
+              variant={selected ? 'filled' : 'outlined'}
+              onClick={() => toggle(specialty)}
+              aria-pressed={selected}
+              data-testid={`specialty-filter-${SPECIALTY_KEYS[specialty]}`}
+            />
+          )
+        })}
+      </Stack>
     </Box>
   )
 }

@@ -759,7 +759,8 @@
         "clause": "Clause {{min}}–{{max}}",
         "clauseFrom": "Clause ≥ {{value}}",
         "clauseTo": "Clause ≤ {{value}}"
-      }
+      },
+      "specialty": "Specialty"
     },
     "buy": "Buy",
     "offerLoan": {

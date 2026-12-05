@@ -19,3 +19,27 @@ export const SPECIALTY_KEYS: Record<Exclude<Specialty, 0>, string> = {
 export function specialtyKey(specialty: Specialty | undefined): string | null {
   return specialty ? (SPECIALTY_KEYS[specialty] ?? null) : null
 }
+
+/** The specialties selected in a market filter, read from the page URL's comma-separated list;
+ * anything that is not one of the eight is dropped. */
+export function parseSpecialtyFilter(value: string): Specialty[] {
+  const selected = new Set<Specialty>()
+  for (const part of value.split(',')) {
+    const id = Number(part)
+    if ((SPECIALTIES as readonly number[]).includes(id)) {
+      selected.add(id as Specialty)
+    }
+  }
+  return [...selected].sort((a, b) => a - b)
+}
+
+/** The URL form of a selection: ids in ascending order, or '' for none (which removes the filter). */
+export function formatSpecialtyFilter(selected: readonly Specialty[]): string {
+  return [...new Set(selected)].sort((a, b) => a - b).join(',')
+}
+
+/** Whether a player passes a specialty filter: any selected specialty matches; with none selected
+ * the filter is off and everyone passes, players without a specialty included. */
+export function matchesSpecialtyFilter(player: { specialty?: Specialty }, selected: readonly Specialty[]): boolean {
+  return selected.length === 0 || selected.includes(player.specialty ?? 0)
+}

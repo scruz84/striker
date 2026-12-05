@@ -42,7 +42,7 @@ import {
   useUserTeam,
   useWithdrawOffer,
 } from '../../api/hooks'
-import { POSITION_SHORT_LABEL_KEYS, type FreeAgentListing, type LoanListing, type Player, type PreContractOffer, type Trainer, type TransferListing, type TransferOffer } from '../../api/types'
+import { POSITION_SHORT_LABEL_KEYS, type FreeAgentListing, type LoanListing, type Player, type PreContractOffer, type Specialty, type Trainer, type TransferListing, type TransferOffer } from '../../api/types'
 import { useConfirm } from '../../components/confirmDialogContext'
 import { EmptyState } from '../../components/EmptyState'
 import StorefrontOutlinedIcon from '@mui/icons-material/StorefrontOutlined'
@@ -58,6 +58,7 @@ import { LastSeasonTab } from './LastSeasonTab'
 import { formatCurrency } from '../../utils/formatCurrency'
 import { formatShortDate } from '../../utils/formatDate'
 import { SKILL_FIELDS, SKILL_LABEL_KEYS, bestCorePosition, overallRating } from '../../utils/playerRating'
+import { SPECIALTY_KEYS, formatSpecialtyFilter, matchesSpecialtyFilter, parseSpecialtyFilter } from '../../utils/specialties'
 import {
   ActiveFilterChips,
   FilterBar,
@@ -69,6 +70,7 @@ import {
   RangeFields,
   SkillFilter,
   SortControl,
+  SpecialtyFilter,
   usePersistedFilter,
   useFilterSheet,
   type ActiveFilter,
@@ -238,6 +240,9 @@ function TransfersTab() {
   const [positionStr, setPositionStr] = usePersistedFilter<string>('tPosition', '')
   const position = positionStr === '' ? '' : Number(positionStr)
   const setPosition = (value: number | '') => setPositionStr(value === '' ? '' : String(value))
+  const [specialtyStr, setSpecialtyStr] = usePersistedFilter<string>('tSpec', '')
+  const specialties = parseSpecialtyFilter(specialtyStr)
+  const setSpecialties = (value: Specialty[]) => setSpecialtyStr(formatSpecialtyFilter(value))
   const [sortField, setSortField] = usePersistedFilter<TransferSortField>('tSort', 'listed')
   const [sortDir, setSortDir] = usePersistedFilter<SortDirection>('tDir', 'desc')
 
@@ -262,6 +267,7 @@ function TransfersTab() {
     setMinSkillValue('')
     setMinCaps('')
     setPosition('')
+    setSpecialtyStr('')
   }
 
   const rangeChip = (key: string, min: string, max: string, labels: { both: string; from: string; to: string }, clear: () => void, format: (v: string) => string = (v) => v): ActiveFilter[] =>
@@ -297,6 +303,11 @@ function TransfersTab() {
     ...(minSkillValue ? [{ key: 'skill', label: t('transfers.filters.active.skill', { skill: t(SKILL_LABEL_KEYS[skillField]), value: minSkillValue }), onDelete: () => setMinSkillValue('') }] : []),
     ...(minCaps ? [{ key: 'caps', label: t('transfers.filters.active.caps', { value: minCaps }), onDelete: () => setMinCaps('') }] : []),
     ...(position !== '' ? [{ key: 'position', label: t(POSITION_SHORT_LABEL_KEYS[position]), onDelete: () => setPosition('') }] : []),
+    ...specialties.map((specialty) => ({
+      key: `specialty-${specialty}`,
+      label: t(`specialties.${SPECIALTY_KEYS[specialty as Exclude<Specialty, 0>]}.name`),
+      onDelete: () => setSpecialties(specialties.filter((s) => s !== specialty)),
+    })),
   ]
 
   const filteredMarketListings = marketListings
@@ -312,6 +323,7 @@ function TransfersTab() {
       if (minSkillValue && l.player[skillField] < Number(minSkillValue)) return false
       if (minCaps && l.caps < Number(minCaps)) return false
       if (position !== '' && bestCorePosition(l.player) !== position) return false
+      if (!matchesSpecialtyFilter(l.player, specialties)) return false
       return true
     })
     .sort((a, b) => {
@@ -418,6 +430,7 @@ function TransfersTab() {
               ]}
             />
             <PositionFilter value={position} onChange={setPosition} />
+            <SpecialtyFilter value={specialties} onChange={setSpecialties} />
             <RangeFields label={t('transfers.filters.age')} min={minAge} max={maxAge} onMin={setMinAge} onMax={setMaxAge} />
             <RangeFields label={t('transfers.filters.price')} min={minPrice} max={maxPrice} onMin={setMinPrice} onMax={setMaxPrice} currency />
             <RangeFields label={t('transfers.filters.rating')} min={minSkill} max={maxSkill} onMin={setMinSkill} onMax={setMaxSkill} />
@@ -704,6 +717,9 @@ function LoansTab() {
   const [positionStr, setPositionStr] = usePersistedFilter<string>('lPosition', '')
   const position = positionStr === '' ? '' : Number(positionStr)
   const setPosition = (value: number | '') => setPositionStr(value === '' ? '' : String(value))
+  const [specialtyStr, setSpecialtyStr] = usePersistedFilter<string>('lSpec', '')
+  const specialties = parseSpecialtyFilter(specialtyStr)
+  const setSpecialties = (value: Specialty[]) => setSpecialtyStr(formatSpecialtyFilter(value))
   const [sortField, setSortField] = usePersistedFilter<LoanSortField>('lSort', 'listed')
   const [sortDir, setSortDir] = usePersistedFilter<SortDirection>('lDir', 'desc')
 
@@ -725,6 +741,7 @@ function LoansTab() {
     setMinSkillValue('')
     setMinCaps('')
     setPosition('')
+    setSpecialtyStr('')
   }
 
   const activeFilters: ActiveFilter[] = [
@@ -750,6 +767,11 @@ function LoansTab() {
     ...(minSkillValue ? [{ key: 'skill', label: t('transfers.filters.active.skill', { skill: t(SKILL_LABEL_KEYS[skillField]), value: minSkillValue }), onDelete: () => setMinSkillValue('') }] : []),
     ...(minCaps ? [{ key: 'caps', label: t('transfers.filters.active.caps', { value: minCaps }), onDelete: () => setMinCaps('') }] : []),
     ...(position !== '' ? [{ key: 'position', label: t(POSITION_SHORT_LABEL_KEYS[position]), onDelete: () => setPosition('') }] : []),
+    ...specialties.map((specialty) => ({
+      key: `specialty-${specialty}`,
+      label: t(`specialties.${SPECIALTY_KEYS[specialty as Exclude<Specialty, 0>]}.name`),
+      onDelete: () => setSpecialties(specialties.filter((s) => s !== specialty)),
+    })),
   ]
 
   const filteredMarketListings = marketListings
@@ -762,6 +784,7 @@ function LoansTab() {
       if (minSkillValue && l.player[skillField] < Number(minSkillValue)) return false
       if (minCaps && l.caps < Number(minCaps)) return false
       if (position !== '' && bestCorePosition(l.player) !== position) return false
+      if (!matchesSpecialtyFilter(l.player, specialties)) return false
       return true
     })
     .sort((a, b) => {
@@ -846,6 +869,7 @@ function LoansTab() {
               ]}
             />
             <PositionFilter value={position} onChange={setPosition} />
+            <SpecialtyFilter value={specialties} onChange={setSpecialties} />
             <RangeFields label={t('transfers.filters.age')} min={minAge} max={maxAge} onMin={setMinAge} onMax={setMaxAge} />
             <FormControl fullWidth>
               <InputLabel id="loan-max-duration-label">{t('transfers.filters.maxDurationLabel')}</InputLabel>
@@ -1124,6 +1148,9 @@ function FreeAgentsTab() {
   const [positionStr, setPositionStr] = usePersistedFilter<string>('faPosition', '')
   const position = positionStr === '' ? '' : Number(positionStr)
   const setPosition = (value: number | '') => setPositionStr(value === '' ? '' : String(value))
+  const [specialtyStr, setSpecialtyStr] = usePersistedFilter<string>('faSpec', '')
+  const specialties = parseSpecialtyFilter(specialtyStr)
+  const setSpecialties = (value: Specialty[]) => setSpecialtyStr(formatSpecialtyFilter(value))
   const [skillFieldStr, setSkillFieldStr] = usePersistedFilter<string>('faSkillField', SKILL_FIELDS[0])
   const skillField = skillFieldStr as (typeof SKILL_FIELDS)[number]
   const [minSkillValue, setMinSkillValue] = usePersistedFilter<string>('faMinSkillValue', '')
@@ -1142,6 +1169,7 @@ function FreeAgentsTab() {
     setMinSkillValue('')
     setMinCaps('')
     setPosition('')
+    setSpecialtyStr('')
   }
 
   const activeFilters: ActiveFilter[] = [
@@ -1166,6 +1194,11 @@ function FreeAgentsTab() {
     ...(minSkillValue ? [{ key: 'skill', label: t('transfers.filters.active.skill', { skill: t(SKILL_LABEL_KEYS[skillField]), value: minSkillValue }), onDelete: () => setMinSkillValue('') }] : []),
     ...(minCaps ? [{ key: 'caps', label: t('transfers.filters.active.caps', { value: minCaps }), onDelete: () => setMinCaps('') }] : []),
     ...(position !== '' ? [{ key: 'position', label: t(POSITION_SHORT_LABEL_KEYS[position]), onDelete: () => setPosition('') }] : []),
+    ...specialties.map((specialty) => ({
+      key: `specialty-${specialty}`,
+      label: t(`specialties.${SPECIALTY_KEYS[specialty as Exclude<Specialty, 0>]}.name`),
+      onDelete: () => setSpecialties(specialties.filter((s) => s !== specialty)),
+    })),
   ]
 
   const filteredFreeAgents = freeAgents
@@ -1177,6 +1210,7 @@ function FreeAgentsTab() {
       if (minSkillValue && p[skillField] < Number(minSkillValue)) return false
       if (minCaps && p.caps < Number(minCaps)) return false
       if (position !== '' && bestCorePosition(p) !== position) return false
+      if (!matchesSpecialtyFilter(p, specialties)) return false
       return true
     })
     .sort((a, b) => {
@@ -1214,6 +1248,7 @@ function FreeAgentsTab() {
               ]}
             />
             <PositionFilter value={position} onChange={setPosition} />
+            <SpecialtyFilter value={specialties} onChange={setSpecialties} />
             <RangeFields label={t('transfers.filters.age')} min={minAge} max={maxAge} onMin={setMinAge} onMax={setMaxAge} />
             <SkillFilter field={skillField} onField={setSkillFieldStr} minValue={minSkillValue} onMinValue={setMinSkillValue} />
             <NumberField label={t('transfers.filters.minCapsLabel')} value={minCaps} onValueChange={setMinCaps} fullWidth />
