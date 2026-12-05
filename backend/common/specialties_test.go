@@ -148,3 +148,15 @@ func TestPlaymakerMentalityFactor(t *testing.T) {
 		t.Fatal("playmaker mentality factors must be 1.25, 1 and 0.5")
 	}
 }
+
+func TestAiSubstitutionGain_ReadsTheSpecialtyFatigue(t *testing.T) {
+	bench := &Player{Stamina: 80, Shot: 55, Dribbling: 55, Pass: 55}
+	plain := &Player{Stamina: 30, Shot: 60, Dribbling: 60, Pass: 60}
+	speedster := &Player{Stamina: 30, Shot: 60, Dribbling: 60, Pass: 60, Specialty: SpecialtySpeedster}
+	ironman := &Player{Stamina: 30, Shot: 60, Dribbling: 60, Pass: 60, Specialty: SpecialtyIronman}
+	gain := func(p *Player) float64 { return aiSubstitutionGain(aiStarter{player: p, position: STRIKER}, bench, 60) }
+	if !(gain(speedster) > gain(plain) && gain(plain) > gain(ironman)) {
+		t.Fatalf("the planner should want to take off a tired Speedster more than a plain player and an Ironman least, gains %.1f / %.1f / %.1f",
+			gain(speedster), gain(plain), gain(ironman))
+	}
+}

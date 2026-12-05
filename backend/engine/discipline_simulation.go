@@ -58,7 +58,11 @@ func (s DisciplineSimulation) Apply(dbCtx *common.DatabaseContext, match *common
 		playersByPosition = match.HomePlayersByPosition
 	}
 
-	player, position := pickOutfieldPlayer(s.r, playersByPosition)
+	players := match.AwayPlayers
+	if isHome {
+		players = match.HomePlayers
+	}
+	player, position := pickOutfieldPlayerWeighted(s.r, playersByPosition, cardWeight(players))
 	if player == -1 {
 		// no eligible outfield player left on this team
 		return
@@ -111,6 +115,16 @@ func (s DisciplineSimulation) Apply(dbCtx *common.DatabaseContext, match *common
 // has someone in it, and returns their id and the position group they were picked from. It
 // returns (-1, 0) if no eligible player is left.
 func pickOutfieldPlayer(r *rand.Rand, playersByPosition *map[int][]int64) (int64, int) {
+	return pickOutfieldPlayerWeighted(r, playersByPosition, nil)
+}
+
+// pickOutfieldPlayerWeighted is pickOutfieldPlayer with a weight per player (weightOf returns 1 for an
+// ordinary player, nil means everyone weighs 1): the position group is still drawn uniformly, then the
+// player within it in proportion to his weight - so a specialty that makes a card likelier (Enforcer)
+// or an injury rarer (Ironman) changes his odds against his own position's players, and no
+// position's share of cards or injuries moves. When every player of the drawn group weighs 1 the draw
+// is the same single r.Intn it always was, so a squad without such specialties is unchanged.
+func pickOutfieldPlayerWeighted(r *rand.Rand, playersByPosition *map[int][]int64, weightOf func(id int64) float64) (int64, int) {
 	eligiblePositions := make([]int, 0, len(common.ALL_OUTFIELD_POSITIONS))
 	for _, position := range common.ALL_OUTFIELD_POSITIONS {
 		if len((*playersByPosition)[position]) > 0 {
@@ -123,7 +137,47 @@ func pickOutfieldPlayer(r *rand.Rand, playersByPosition *map[int][]int64) (int64
 
 	position := eligiblePositions[r.Intn(len(eligiblePositions))]
 	players := (*playersByPosition)[position]
+	if weightOf != nil {
+		total, uniform := 0.0, true
+		for _, id := range players {
+			w := weightOf(id)
+			total += w
+			if w != 1 {
+				uniform = false
+			}
+		}
+		if !uniform && total > 0 {
+			pick := r.Float64() * total
+			for _, id := range players {
+				pick -= weightOf(id)
+				if pick < 0 {
+					return id, position
+				}
+			}
+			return players[len(players)-1], position
+		}
+	}
 	return players[r.Intn(len(players))], position
+}
+
+// cardWeight is a player's weight in the card draw: an Enforcer is 1.6 times as likely as a teammate.
+func cardWeight(players *map[int64]common.Player) func(id int64) float64 {
+	return func(id int64) float64 {
+		if (*players)[id].Specialty == common.SpecialtyEnforcer {
+			return common.EnforcerCardWeight
+		}
+		return 1
+	}
+}
+
+// injuryWeight is a player's weight in the injury draw: an Ironman is 0.3 times as likely as a teammate.
+func injuryWeight(players *map[int64]common.Player) func(id int64) float64 {
+	return func(id int64) float64 {
+		if (*players)[id].Specialty == common.SpecialtyIronman {
+			return common.IronmanInjuryWeight
+		}
+		return 1
+	}
 }
 
 func removePlayerFromPosition(playersByPosition *map[int][]int64, position int, playerId int64) {

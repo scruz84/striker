@@ -29,14 +29,16 @@ func (s StaminaSimulation) Apply(dbCtx *common.DatabaseContext, match *common.Ma
 }
 
 // applyFatigue returns a fresh copy of players with their seven core skills scaled down by each
-// player's own fatigueMultiplier - every other field (traits, name, age, Stamina/Form
-// themselves...) is carried over unchanged, since fatigue only ever diminishes footballing
-// output, not who the player is.
+// player's own fatigue multiplier (a Speedster tires faster and an Ironman slower, see
+// common.FatigueMultiplierForPlayer), then by his specialty's effect on his skills (see
+// applySpecialtySkills) - every other field (traits, name, age, Stamina/Form themselves...) is
+// carried over unchanged, since fatigue only ever diminishes footballing output, not who the
+// player is.
 func applyFatigue(players *map[int64]common.Player, minutesByPosition map[int64]map[int]int, mentality int) *map[int64]common.Player {
 	effective := make(map[int64]common.Player, len(*players))
 	maxPenalty := common.FatigueMaxPenaltyFor(mentality)
 	for id, p := range *players {
-		multiplier := common.FatigueMultiplierWithPenalty(p.Stamina, float64(minutesPlayedSoFar(minutesByPosition[id])), maxPenalty)
+		multiplier := common.FatigueMultiplierForPlayer(p, float64(minutesPlayedSoFar(minutesByPosition[id])), maxPenalty)
 		p.GoalKeeper = scaleSkill(p.GoalKeeper, multiplier)
 		p.Defense = scaleSkill(p.Defense, multiplier)
 		p.Lateral = scaleSkill(p.Lateral, multiplier)
@@ -44,9 +46,27 @@ func applyFatigue(players *map[int64]common.Player, minutesByPosition map[int64]
 		p.Midfield = scaleSkill(p.Midfield, multiplier)
 		p.Dribbling = scaleSkill(p.Dribbling, multiplier)
 		p.Shot = scaleSkill(p.Shot, multiplier)
+		applySpecialtySkills(&p, mentality)
 		effective[id] = p
 	}
 	return &effective
+}
+
+// applySpecialtySkills applies the effects of a specialty that reshape a player's effective
+// skills (openspec player-specialties "Enforcer and Playmaker"): an Enforcer's Defense and
+// Midfield x1.06, and a Playmaker's Pass and Midfield x(1 + 0.08 x the side's mentality factor)
+// with his Defense x0.8. It runs after fatigue, so the bonus is on the tired value.
+func applySpecialtySkills(p *common.Player, mentality int) {
+	switch p.Specialty {
+	case common.SpecialtyEnforcer:
+		p.Defense = scaleSkill(p.Defense, common.EnforcerSkillMultiplier)
+		p.Midfield = scaleSkill(p.Midfield, common.EnforcerSkillMultiplier)
+	case common.SpecialtyPlaymaker:
+		bonus := 1 + common.PlaymakerBonus*common.PlaymakerMentalityFactor(mentality)
+		p.Pass = scaleSkill(p.Pass, bonus)
+		p.Midfield = scaleSkill(p.Midfield, bonus)
+		p.Defense = scaleSkill(p.Defense, common.PlaymakerDefenseFactor)
+	}
 }
 
 func minutesPlayedSoFar(byPosition map[int]int) int {

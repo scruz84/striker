@@ -139,9 +139,14 @@ func processChance(s ScorerSimulation, dbCtx *common.DatabaseContext, match *com
 	var goalKeeperId int64 = -1
 	var attackPlayers *map[int][]int64
 	var players *map[int64]common.Player
+	// The defending side's players on the pitch, whose specialties counter the shooter's.
+	var defendPlayers *map[int][]int64
+	var defendEffective *map[int64]common.Player
 	if teamChance == match.Home {
 		players = match.EffectiveHomePlayers
 		attackPlayers = match.HomePlayersByPosition
+		defendPlayers = match.AwayPlayersByPosition
+		defendEffective = match.EffectiveAwayPlayers
 		otherTeam = match.Away
 		goalKeeperId = (*match.AwayPlayersByPosition)[common.GOALKEEPER][0]
 		goalKeeperValue = (*match.EffectiveAwayPlayers)[goalKeeperId].GoalKeeper
@@ -158,6 +163,8 @@ func processChance(s ScorerSimulation, dbCtx *common.DatabaseContext, match *com
 	} else {
 		players = match.EffectiveAwayPlayers
 		attackPlayers = match.AwayPlayersByPosition
+		defendPlayers = match.HomePlayersByPosition
+		defendEffective = match.EffectiveHomePlayers
 		otherTeam = match.Home
 		goalKeeperId = (*match.HomePlayersByPosition)[common.GOALKEEPER][0]
 		goalKeeperValue = (*match.EffectiveHomePlayers)[goalKeeperId].GoalKeeper
@@ -181,7 +188,20 @@ func processChance(s ScorerSimulation, dbCtx *common.DatabaseContext, match *com
 	attackPlayerValue := getPlayerScorerValue(isLeft || isRight, (*players)[attackPlayer])
 	attackValue := attack + attackPlayerValue
 	defenseValue := defense + float32(goalKeeperValue)
-	quality := chanceQualityMultiplier(s.r, attackValue, defenseValue)
+
+	// Specialties (openspec player-specialties): the shooter's own, and the counters the defending
+	// side has on the pitch. None of this runs, or draws a random number, for a shooter without one.
+	shooter := (*players)[attackPlayer].Specialty
+	if shooter != common.SpecialtyNone {
+		attackValue *= aerialAttackFactor(shooter, isLeft || isRight,
+			shooter == common.SpecialtyAerial && onPitchSpecialty(defendPlayers, defendEffective, common.SpecialtyAerial, centralDefenderPositions))
+		if speedsterBreakaway(s.r, shooter,
+			shooter == common.SpecialtySpeedster && onPitchSpecialty(defendPlayers, defendEffective, common.SpecialtySpeedster, defenderPositions)) {
+			defenseValue = breakawayDefenseValue(defense, float32(goalKeeperValue))
+		}
+	}
+	quality := shotQuality(s.r, attackValue, defenseValue, shooter,
+		dribblerClearCutBonus(shooter, shooter == common.SpecialtyDribbler && onPitchSpecialty(defendPlayers, defendEffective, common.SpecialtySpeedster, centralDefenderPositions)))
 	probSuccess := chanceSuccessProbability(attackValue*quality, defenseValue)
 	//calculates if the chance was a success!
 	successfullyChance := s.r.Float32() < probSuccess
@@ -303,7 +323,13 @@ func clampProbability(v float32, min float32, max float32) float32 {
 // penaltyConversionProbability is the chance a penalty is scored given the taker's Shot and the
 // defending goalkeeper's GoalKeeper skill.
 func penaltyConversionProbability(shot int, goalKeeper int) float32 {
-	p := PenaltyConversionBaseline + PenaltySkillWeight*float32(shot-goalKeeper)/99
+	return penaltyConversionProbabilityWithBonus(shot, goalKeeper, 0)
+}
+
+// penaltyConversionProbabilityWithBonus is penaltyConversionProbability with bonus probability
+// added before the bounds (a Set-piece specialist's, see setPieceBonus).
+func penaltyConversionProbabilityWithBonus(shot int, goalKeeper int, bonus float32) float32 {
+	p := PenaltyConversionBaseline + PenaltySkillWeight*float32(shot-goalKeeper)/99 + bonus
 	return clampProbability(p, PenaltyConversionMin, PenaltyConversionMax)
 }
 
@@ -312,10 +338,46 @@ func freeKickTakerValue(player common.Player) float32 {
 	return FreeKickShotWeight*float32(player.Shot) + FreeKickPassWeight*float32(player.Pass)
 }
 
+// penaltyTakerValue is the score the automatic rule ranks penalty takers by: Shot, and a Set-piece
+// specialist counts SetPieceTakerPickBonus above it (the named taker, when on the pitch, still goes first).
+func penaltyTakerValue(player common.Player) float32 {
+	return float32(player.Shot) + setPiecePickBonus(player)
+}
+
+// freeKickTakerPickValue is freeKickTakerValue plus the same pick bonus, for the automatic rule only.
+func freeKickTakerPickValue(player common.Player) float32 {
+	return freeKickTakerValue(player) + setPiecePickBonus(player)
+}
+
+func setPiecePickBonus(player common.Player) float32 {
+	if player.Specialty == common.SpecialtySetPiece {
+		return common.SetPieceTakerPickBonus
+	}
+	return 0
+}
+
+// setPieceBonus is the probability a Set-piece specialist adds to a penalty (0.05) or a direct free
+// kick (0.04) he takes; nobody else has one.
+func setPieceBonus(taker common.Player, kind int) float32 {
+	if taker.Specialty != common.SpecialtySetPiece {
+		return 0
+	}
+	if kind == common.SET_PIECE_PENALTY {
+		return common.SetPiecePenaltyBonus
+	}
+	return common.SetPieceFreeKickBonus
+}
+
 // freeKickConversionProbability is the chance a direct free kick is scored given the taker's
 // freeKickTakerValue and the defending goalkeeper's GoalKeeper skill.
 func freeKickConversionProbability(value float32, goalKeeper int) float32 {
-	p := FreeKickConversionBaseline + FreeKickSkillWeight*(value-float32(goalKeeper))/99
+	return freeKickConversionProbabilityWithBonus(value, goalKeeper, 0)
+}
+
+// freeKickConversionProbabilityWithBonus is freeKickConversionProbability with bonus probability
+// added before the bounds (a Set-piece specialist's, see setPieceBonus).
+func freeKickConversionProbabilityWithBonus(value float32, goalKeeper int, bonus float32) float32 {
+	p := FreeKickConversionBaseline + FreeKickSkillWeight*(value-float32(goalKeeper))/99 + bonus
 	return clampProbability(p, FreeKickConversionMin, FreeKickConversionMax)
 }
 
@@ -351,21 +413,23 @@ func processSetPiece(s ScorerSimulation, dbCtx *common.DatabaseContext, match *c
 	if kind == common.SET_PIECE_PENALTY {
 		taker = namedOnPitchOutfielder(byPosition, roles.PenaltyTakerId)
 		if taker == -1 {
-			taker = bestOnPitchOutfielder(players, byPosition, func(p common.Player) float32 { return float32(p.Shot) })
+			taker = bestOnPitchOutfielder(players, byPosition, penaltyTakerValue)
 		}
 		if taker == -1 {
 			return
 		}
-		probSuccess = penaltyConversionProbability((*players)[taker].Shot, goalKeeper.GoalKeeper)
+		probSuccess = penaltyConversionProbabilityWithBonus((*players)[taker].Shot, goalKeeper.GoalKeeper,
+			setPieceBonus((*players)[taker], common.SET_PIECE_PENALTY))
 	} else {
 		taker = namedOnPitchOutfielder(byPosition, roles.FreeKickTakerId)
 		if taker == -1 {
-			taker = bestOnPitchOutfielder(players, byPosition, freeKickTakerValue)
+			taker = bestOnPitchOutfielder(players, byPosition, freeKickTakerPickValue)
 		}
 		if taker == -1 {
 			return
 		}
-		probSuccess = freeKickConversionProbability(freeKickTakerValue((*players)[taker]), goalKeeper.GoalKeeper)
+		probSuccess = freeKickConversionProbabilityWithBonus(freeKickTakerValue((*players)[taker]), goalKeeper.GoalKeeper,
+			setPieceBonus((*players)[taker], common.SET_PIECE_DIRECT_FREE_KICK))
 	}
 
 	eventType := common.NO_GOAL
@@ -434,12 +498,18 @@ func chanceSuccessProbability(attackValue float32, defenseValue float32) float32
 // clear-cut, with the clear-cut odds nudged (not dominated) by which side holds the attack/defense
 // edge for this particular chance.
 func chanceQualityMultiplier(r *rand.Rand, attackValue float32, defenseValue float32) float32 {
+	return chanceQualityMultiplierWithBonus(r, attackValue, defenseValue, 0)
+}
+
+// chanceQualityMultiplierWithBonus is chanceQualityMultiplier with clearCutBonus probability points
+// added to the clear-cut probability before its bounds (a Dribbler's bonus, see dribblerClearCutBonus).
+func chanceQualityMultiplierWithBonus(r *rand.Rand, attackValue float32, defenseValue float32, clearCutBonus float32) float32 {
 	total := attackValue + defenseValue
 	edge := float32(0)
 	if total > 0 {
 		edge = (attackValue - defenseValue) / total
 	}
-	clearCutProb := ProbClearCutChance + edge*ProbClearCutEdgeBonus
+	clearCutProb := ProbClearCutChance + edge*ProbClearCutEdgeBonus + clearCutBonus
 	if clearCutProb < 0.05 {
 		clearCutProb = 0.05
 	}
