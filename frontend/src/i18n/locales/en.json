@@ -759,7 +759,8 @@
         "clause": "Clause {{min}}–{{max}}",
         "clauseFrom": "Clause ≥ {{value}}",
         "clauseTo": "Clause ≤ {{value}}"
-      }
+      },
+      "specialty": "Specialty"
     },
     "buy": "Buy",
     "offerLoan": {
@@ -2176,13 +2177,54 @@
       "stamina": "STA",
       "form": "FRM"
     },
-    "traits": {
-      "aerial": "Aerial",
-      "pace": "Pace",
-      "creative": "Creative",
-      "technical": "Technical"
-    },
     "viewProfile": "View full profile"
+  },
+  "specialties": {
+    "lines": {
+      "good": "Good side",
+      "cost": "Cost",
+      "counter": "Counter"
+    },
+    "aerial": {
+      "name": "Aerial",
+      "good": "Finishes crosses: +8% attack on the shots he takes from the flanks.",
+      "cost": "-5% attack on his shots through the middle.",
+      "counter": "The flank bonus halves (+4%) while the rival has an Aerial central defender on the pitch."
+    },
+    "dribbler": {
+      "name": "Dribbler",
+      "good": "Creates clearer chances: +10 points on the chance that his shot is a clear-cut one.",
+      "counter": "The bonus halves while the rival has a Speedster central defender on the pitch."
+    },
+    "speedster": {
+      "name": "Speedster",
+      "good": "1 in 10 of his shots is a breakaway that skips most of the defence line.",
+      "cost": "Tires 25% faster during the match.",
+      "counter": "Breakaways halve against a rival Speedster centre-back or full-back. As a central defender he also halves a Dribbler's bonus."
+    },
+    "enforcer": {
+      "name": "Enforcer",
+      "good": "+6% Defense and Midfield during the match.",
+      "cost": "1.6 times as likely as a teammate in his position to be the one carded."
+    },
+    "maverick": {
+      "name": "Maverick",
+      "good": "1 in 10 of his open-play shots is a clear-cut chance whatever the situation.",
+      "cost": "Another 1 in 10 is a half-chance whatever the situation."
+    },
+    "playmaker": {
+      "name": "Playmaker",
+      "good": "+8% Pass and Midfield (+10% in an attacking side, +4% in a defensive one).",
+      "cost": "-20% Defense."
+    },
+    "ironman": {
+      "name": "Ironman",
+      "good": "Rarely injured (0.3 times the risk), back one match sooner and 40% less tired."
+    },
+    "setPiece": {
+      "name": "Set-piece specialist",
+      "good": "+5 points on penalties and +4 on direct free kicks he takes; the automatic rule prefers him as taker."
+    }
   },
   "playerPage": {
     "freeAgent": "Free agent",
@@ -2631,6 +2673,14 @@
           {
             "q": "When are matches scheduled?",
             "a": "League fixtures are dated on the days and kickoff time configured for your league (set by the admins), one matchday per game week."
+          },
+          {
+            "q": "What does each specialty do?",
+            "a": "Aerial: finishes crosses (a bit more attack from the flanks, a bit less through the middle). Dribbler: his shots are more often clear chances. Speedster: some of his shots are breakaways that skip most of the defence, but he tires faster. Enforcer: a bit stronger in Defense and Midfield, but picks up more cards. Maverick: his shots are more often extreme, either clear chances or half-chances. Playmaker: a stronger Pass and Midfield, above all in an attacking side, but weaker in Defense. Ironman: rarely injured, back sooner and less tired. Set-piece specialist: scores more penalties and direct free kicks, and the automatic rule prefers him as taker."
+          },
+          {
+            "q": "Which specialties counter each other?",
+            "a": "A Dribbler's bonus is halved while the rival has a Speedster central defender on the pitch. A Speedster's breakaways halve against a Speedster centre-back or full-back. An Aerial's bonus from the flanks halves against an Aerial central defender. If the defender is sent off, injured or substituted, the bonus is back in full."
           }
         ]
       },
@@ -2644,6 +2694,10 @@
           {
             "q": "How do I search for specific players on the market?",
             "a": "Besides filtering by age, price, position and overall rating, you can require a minimum in one specific skill (e.g. at least 70 shot) and a minimum number of international caps - available on transfers, loans and free agents alike."
+          },
+          {
+            "q": "Can I search the market by specialty?",
+            "a": "Yes. In the filters of the transfers, loans and free agents tabs, pick one or several specialties and only players with one of them are listed. It combines with the other filters, and each choice shows as a chip you can remove."
           },
           {
             "q": "How do transfer offers work?",
@@ -2693,6 +2747,14 @@
           {
             "q": "Do players age and retire?",
             "a": "Yes - every player ages over time, developing early in their career and declining as they approach retirement, so your squad needs constant refreshing through the academy and transfer market."
+          },
+          {
+            "q": "What are specialties?",
+            "a": "A specialty is a trait that makes a player stand out in one particular way during matches: a header finisher, a runner who breaks in behind the defence, a dead-ball taker... A player has at most one, shown as a chip on his profile, in squad lists, in the lineup and on the transfer market. Hover over it or tap it to read what it gives, what it costs and what counters it."
+          },
+          {
+            "q": "Does every player have a specialty, and can it change?",
+            "a": "No: about 3 players in 10 have one, and goalkeepers never do. It is drawn once, when the player is created, and never changes - it cannot be trained, bought or lost, and it goes with him when he changes club. You can see it on other clubs' players too, even when their skills are hidden."
           }
         ]
       },

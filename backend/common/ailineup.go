@@ -323,11 +323,11 @@ func aiBench(squad []*Player, lineup map[int][]int64, unavailable map[int64]bool
 // slot) with bench (worth W there) at minute m: (90 - m) * (W * benchFactor - V * starterFactor).
 // The starter has already played m minutes and plays on to 90, so his average fatigue factor is
 // the multiplier at the midpoint (m + 90) / 2; the bench player plays 0 to 90 - m, midpoint
-// (90 - m) / 2. Both use FatigueMultiplierAt, the engine's own formula.
+// (90 - m) / 2. Both use FatigueMultiplierForPlayer, the engine's own formula (a Speedster or an Ironman tires at his own rate).
 func aiSubstitutionGain(starter aiStarter, bench *Player, minute int) float64 {
 	remaining := float64(aiMatchLength - minute)
-	starterFactor := FatigueMultiplierAt(starter.player.Stamina, float64(minute+aiMatchLength)/2)
-	benchFactor := FatigueMultiplierAt(bench.Stamina, remaining/2)
+	starterFactor := FatigueMultiplierForPlayer(*starter.player, float64(minute+aiMatchLength)/2, FatigueMaxPenalty)
+	benchFactor := FatigueMultiplierForPlayer(*bench, remaining/2, FatigueMaxPenalty)
 	starterValue := float64(PositionValue(starter.position, *starter.player))
 	benchValue := float64(PositionValue(starter.position, *bench))
 	return remaining * (benchValue*benchFactor - starterValue*starterFactor)

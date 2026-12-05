@@ -13,6 +13,7 @@ import { useTranslation } from 'react-i18next'
 import { POSITION_SHORT_LABEL_KEYS, type LineupRoles, type Player } from '../../api/types'
 import { CartoonAvatar } from '../../components/avatar/CartoonAvatar'
 import { SkillChipsRow } from '../../components/SkillChipsRow'
+import { SpecialtyChip } from '../../components/SpecialtyChip'
 import { bestCorePosition, overallRating, ratingTierColor } from '../../utils/playerRating'
 import { CountryFlag } from '../../components/CountryFlag'
 import { TOUCH } from '../../touchMedia'
@@ -79,6 +80,11 @@ export function SelectedPlayerPanel({
         </IconButton>
       </Stack>
       <SkillChipsRow player={player} />
+      {player.specialty ? (
+        <Box sx={{ mt: 0.75 }}>
+          <SpecialtyChip specialty={player.specialty} />
+        </Box>
+      ) : null}
       <Stack direction="row" spacing={0.5} sx={{ mt: 0.75, alignItems: 'center', flexWrap: 'wrap', rowGap: 0.5 }}>
         {roles && onToggleRole && (
           <Stack direction="row" spacing={0.5} role="group" aria-label={t('lineup.roles.title')}>

@@ -33,6 +33,10 @@ func StartEngine() {
 	// RepairStandingsOnce.
 	RepairStandingsOnce(dbCtx)
 
+	// One-off: rolls the specialty of every player that existed before specialties shipped - see
+	// BackfillPlayerSpecialties.
+	BackfillPlayerSpecialties(dbCtx)
+
 	common.ConfigureWebPushNotifier(dbCtx)
 
 	if err := common.RegisterDBPoolMetrics(dbCtx.Db); err != nil {

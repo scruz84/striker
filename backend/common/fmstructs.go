@@ -214,21 +214,20 @@ type Player struct {
 	// rolled forward by engine.BirthdayCycleDays every time engine.ProcessBirthdays fires their
 	// next birthday (which is also what bumps Age - see that function). The player details page
 	// derives "next birthday in N days" from this field directly.
-	BirthDay   time.Time    `json:"birthDay"`
-	GoalKeeper int          `json:"goalKeeper"`
-	Defense    int          `json:"defense"`
-	Lateral    int          `json:"lateral"`
-	Pass       int          `json:"pass"`
-	Midfield   int          `json:"midfield"`
-	Dribbling  int          `json:"dribbling"`
-	Shot       int          `json:"shot"`
-	Header     bool         `json:"header"`
-	Quick      bool         `json:"quick"`
-	Creative   bool         `json:"creative"`
-	Technical  bool         `json:"technical"`
-	Wage       int          `json:"wage"`
-	Age        int          `json:"age"`
-	Avatar     PlayerAvatar `json:"avatar"`
+	BirthDay   time.Time `json:"birthDay"`
+	GoalKeeper int       `json:"goalKeeper"`
+	Defense    int       `json:"defense"`
+	Lateral    int       `json:"lateral"`
+	Pass       int       `json:"pass"`
+	Midfield   int       `json:"midfield"`
+	Dribbling  int       `json:"dribbling"`
+	Shot       int       `json:"shot"`
+	// Specialty is the player's one permanent specialty (SpecialtyNone for most players). It is
+	// public: RedactSkills leaves it alone (openspec player-specialties "Public visibility").
+	Specialty Specialty    `json:"specialty"`
+	Wage      int          `json:"wage"`
+	Age       int          `json:"age"`
+	Avatar    PlayerAvatar `json:"avatar"`
 	// ContractYearsRemaining counts down by one every season (see AdvancePlayerContract) - once
 	// it hits zero the player is released to free agency (TeamId becomes unset - see
 	// GetFreeAgents) rather than staying with their club forever.
@@ -311,10 +310,6 @@ func (p *Player) RedactSkills(transferListed bool) {
 	p.Midfield = 0
 	p.Dribbling = 0
 	p.Shot = 0
-	p.Header = false
-	p.Quick = false
-	p.Creative = false
-	p.Technical = false
 	p.Stamina = 0
 	p.Form = 0
 }
@@ -693,4 +688,18 @@ type WeekMatch struct {
 	// Rivalry is the match's rivalry level (RIVALRY_*): the one it was played at, or the pair's
 	// current one before kickoff - see GetFixtureRivalry. Only WeekMatchById fills it.
 	Rivalry int `json:"rivalry"`
+}
+
+// normalizeSpecialty maps the "not rolled yet" marker (SpecialtyUnrolled, stored for a player that
+// existed before the specialties shipped) to SpecialtyNone, so it never reaches the engine or a client.
+func (p *Player) normalizeSpecialty() {
+	p.Specialty = normalizedSpecialty(p.Specialty)
+}
+
+// normalizedSpecialty is s, or SpecialtyNone when s is not a specialty (see normalizeSpecialty).
+func normalizedSpecialty(s Specialty) Specialty {
+	if !s.Valid() {
+		return SpecialtyNone
+	}
+	return s
 }

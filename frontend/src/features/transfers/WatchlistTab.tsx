@@ -11,6 +11,7 @@ import { useAcceptLoan, useBuyListing, useMe, useUserTeam, useWatchlist } from '
 import { MAX_WATCHLIST_SIZE, type WatchlistEntry } from '../../api/types'
 import { CartoonAvatar } from '../../components/avatar/CartoonAvatar'
 import { useConfirm } from '../../components/confirmDialogContext'
+import { SpecialtyChip } from '../../components/SpecialtyChip'
 import { CountryFlag } from '../../components/CountryFlag'
 import { FreeAgentSigningDialog } from '../../components/FreeAgentSigningDialog'
 import { PlayerNameLink } from '../../components/PlayerNameLink'
@@ -133,6 +134,7 @@ function WatchlistRow({ entry }: { entry: WatchlistEntry }) {
           <Typography variant="body2" sx={{ mt: 0.25 }}>
             {status}
           </Typography>
+          <SpecialtyChip specialty={player.specialty} dense />
         </Box>
         <WatchToggle player={player} />
       </Stack>
