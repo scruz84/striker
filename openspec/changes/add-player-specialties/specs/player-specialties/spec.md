@@ -1,0 +1,141 @@
+# Spec Delta
+
+## Purpose
+Gives some players one permanent specialty that nudges how they act in a match, so players with
+equal skills are no longer interchangeable. Defines who gets one, what each of the eight does,
+and where it is shown.
+
+## ADDED Requirements
+
+### Requirement: At most one permanent specialty
+A player SHALL have no specialty or exactly one of eight: Aerial (1), Dribbler (2), Speedster (3), Enforcer (4), Maverick (5), Playmaker (6), Ironman (7), Set-piece specialist (8). It MUST NOT change after it is rolled, whatever the player's age, club, loan, skills or form.
+
+#### Scenario: Transfer and ageing
+- **WHEN** a Speedster is sold, loaned, ages a year and his skills drift
+- **THEN** he is still a Speedster
+
+#### Scenario: Most players have none
+- **WHEN** a squad of 18 is generated
+- **THEN** each outfield player has a specialty with probability 20% and the goalkeeper position never does, so a squad averages 3 to 4
+
+### Requirement: Rolling a specialty
+A new player (senior squad, academy prospect or free-agent injection) SHALL roll once: 20% of players whose best slot is not goalkeeper get a specialty, chosen with the weights below by that best slot. The best slot is the one with the highest slot value, ties going to the earlier slot in the order goalkeeper, central defender, full-back, central midfielder, wide midfielder, striker, wide striker.
+
+#### Scenario: Weights by best slot
+- **WHEN** the specialty is chosen for a central defender, full-back, central midfielder, wide midfielder, striker or wide striker
+- **THEN** the weights are, in that order: Aerial 3/1/1/0/3/1, Dribbler 0/1/3/2/2/3, Speedster 1/3/0/3/2/3, Enforcer 3/3/3/1/1/0, Maverick 0/0/2/2/3/3, Playmaker 0/0/4/1/0/0, Ironman 1/1/1/1/1/1, Set-piece 0/1/2/2/2/1
+
+#### Scenario: Goalkeeper
+- **WHEN** a new player's best slot is goalkeeper
+- **THEN** he gets no specialty
+
+#### Scenario: Academy promotion
+- **WHEN** an academy prospect with a specialty is promoted
+- **THEN** he keeps it
+
+### Requirement: Backfill of existing players
+A one-time job SHALL give every player created before this change the same roll, once, however many engine replicas start at the same time. Players already holding a specialty and players it has run for MUST NOT be re-rolled.
+
+#### Scenario: Two replicas start together
+- **WHEN** two engine replicas run the backfill at the same instant
+- **THEN** each player is rolled exactly once and the share with a specialty stays near 20%
+
+#### Scenario: Second start
+- **WHEN** the engine restarts after the backfill ran
+- **THEN** no player's specialty changes
+
+### Requirement: Public visibility
+A player's specialty SHALL be returned and shown for every player in every view that shows the player, including another club's players and free agents, and MUST NOT be hidden by the skill redaction. Transfer comparables stay free of it.
+
+#### Scenario: Rival's player
+- **WHEN** a manager opens another club's non-listed player who has a specialty
+- **THEN** the specialty is shown while his skills stay hidden
+
+#### Scenario: Comparable sale
+- **WHEN** a manager reads the comparables of a transfer
+- **THEN** no specialty appears in them
+
+### Requirement: Aerial and Dribbler
+On an open-play chance, an Aerial shooter SHALL have his attack value multiplied by 1.08 on a left or right chance and by 0.95 on a central one. A Dribbler shooter SHALL add 10 points to the clear-cut probability before its 5% to 50% bounds. When the defending side has an Aerial central defender on the pitch, the Dribbler's 10 points are 5.
+
+#### Scenario: Aerial on the flank
+- **WHEN** an Aerial striker shoots a left-flank chance with attack value 100
+- **THEN** the value used is 108
+
+#### Scenario: Dribbler against an Aerial centre-back
+- **WHEN** a Dribbler shoots and the opponent has an Aerial central defender on the pitch
+- **THEN** his clear-cut probability rises by 5 points instead of 10
+
+#### Scenario: Aerial defender sent off
+- **WHEN** the only Aerial central defender has been sent off
+- **THEN** the Dribbler's full 10 points apply again
+
+### Requirement: Speedster
+When a Speedster takes an open-play shot, the chance SHALL be a breakaway with probability 10% (5% if the defending side has a Speedster central defender or full-back on the pitch), and the defending line's contribution to the defense value is then multiplied by 0.4, the goalkeeper unchanged. His fatigue penalty MUST be multiplied by 1.25.
+
+#### Scenario: Breakaway
+- **WHEN** a breakaway happens against a line rated 50 and a goalkeeper rated 50
+- **THEN** the defense value is 70 instead of 100
+
+#### Scenario: Tired legs
+- **WHEN** a Speedster of Stamina 0 has played 90 minutes in a Balanced side
+- **THEN** his skills are reduced by 37.5% instead of 30%
+
+### Requirement: Enforcer and Playmaker
+An Enforcer's effective Defense and Midfield SHALL be multiplied by 1.06 and he MUST be 1.6 times as likely as a teammate to be the player carded. A Playmaker's effective Pass and Midfield SHALL be multiplied by 1 + 0.08 × m (m is 1.25 for an Attacking side, 1 Balanced, 0.5 Defensive) and his Defense by 0.8.
+
+#### Scenario: Card draw
+- **WHEN** a card is rolled and one on-pitch outfield player is an Enforcer
+- **THEN** he is picked with weight 1.6 against 1 for each other outfield player
+
+#### Scenario: Playmaker in an Attacking side
+- **WHEN** a Playmaker of an Attacking side has Pass 60
+- **THEN** his effective Pass is 66 before fatigue
+
+### Requirement: Maverick
+When a Maverick takes an open-play shot, the chance quality SHALL be forced clear-cut with probability 10%, forced half-chance with probability 10%, and rolled as usual otherwise. Penalties and free kicks are unaffected.
+
+#### Scenario: Inspired shot
+- **WHEN** the 10% forced clear-cut outcome is drawn for a Maverick
+- **THEN** the attack value is multiplied by 1.6 whatever the attack-vs-defense edge
+
+### Requirement: Ironman
+An Ironman SHALL be 0.3 times as likely as a teammate to be the injured player, his injury MUST last 1 match less than rolled (never below 1), and his fatigue penalty is multiplied by 0.6.
+
+#### Scenario: Short injury
+- **WHEN** an Ironman is injured and 3 matches are rolled
+- **THEN** he is out for 2 matches
+
+#### Scenario: Minimum
+- **WHEN** an Ironman is injured and 1 match is rolled
+- **THEN** he is out for 1 match
+
+### Requirement: Set-piece specialist
+A Set-piece specialist SHALL add 5 points to the scoring probability of a penalty and 4 points to a direct free kick he takes, before the existing bounds, and the automatic taker rule MUST score him as 10 above his base value. A named taker still takes it whenever he is on the pitch.
+
+#### Scenario: Automatic penalty taker
+- **WHEN** no taker is named and a specialist has Shot 60 while a teammate has Shot 65
+- **THEN** the specialist takes it, his score being 70
+
+#### Scenario: Named taker
+- **WHEN** a teammate is the named penalty taker and is on the pitch
+- **THEN** the teammate takes it and no bonus applies
+
+### Requirement: Specialties keep goals per match stable
+Specialties MUST NOT move the average goals per match of a simulated league by more than 0.05 against the same league without them.
+
+#### Scenario: Calibration run
+- **WHEN** a large sample of even matches is simulated with 20% of players holding a specialty and again with none
+- **THEN** the averages differ by no more than 0.05 goals per match
+
+### Requirement: Specialty display
+Every place that shows a player's profile or a squad, lineup, market or free-agent row MUST show a specialty chip with its name and, on hover or tap, its good side and its cost, in the viewer's language. A player without one shows nothing.
+
+#### Scenario: Player page
+- **WHEN** a manager opens a Playmaker's page in Spanish
+- **THEN** the chip reads "Organizador" and its tooltip lists both sides
+
+#### Scenario: No specialty
+- **WHEN** a player has none
+- **THEN** no chip and no empty placeholder appear
+
