@@ -57,6 +57,8 @@ export interface DevUser {
   isAdmin: boolean
 }
 
+export type Specialty = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8
+
 export interface Player {
   id: number
   teamId: number
@@ -70,10 +72,10 @@ export interface Player {
   midfield: number
   dribbling: number
   shot: number
-  header: boolean
-  quick: boolean
-  creative: boolean
-  technical: boolean
+  // The player's one permanent specialty, 0 for none (backend common.Specialty): 1 Aerial,
+  // 2 Dribbler, 3 Speedster, 4 Enforcer, 5 Maverick, 6 Playmaker, 7 Ironman, 8 Set-piece
+  // specialist. Public: shown for every player, other clubs' included.
+  specialty: Specialty
   // Stamina (0-99) fatigues this player's in-match skills minute by minute - unlike the seven
   // core skills it's deliberately left out of SKILL_FIELDS/overallRating (see playerRating.ts),
   // since it measures physical conditioning rather than footballing quality. See backend

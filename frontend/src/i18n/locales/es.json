@@ -2170,13 +2170,54 @@
       "stamina": "RES",
       "form": "FOR"
     },
-    "traits": {
-      "aerial": "Aéreo",
-      "pace": "Velocidad",
-      "creative": "Creativo",
-      "technical": "Técnico"
-    },
     "viewProfile": "Ver perfil completo"
+  },
+  "specialties": {
+    "lines": {
+      "good": "Lado bueno",
+      "cost": "Coste",
+      "counter": "Contrarresto"
+    },
+    "aerial": {
+      "name": "Aéreo",
+      "good": "Remata centros: +8% de ataque en los tiros que hace por las bandas.",
+      "cost": "-5% de ataque en sus tiros por el centro.",
+      "counter": "El bonus de banda se reduce a la mitad (+4%) mientras el rival tenga un central Aéreo en el campo."
+    },
+    "dribbler": {
+      "name": "Regateador",
+      "good": "Crea ocasiones más claras: +10 puntos de probabilidad de que su tiro sea ocasión clara.",
+      "counter": "El bonus se reduce a la mitad mientras el rival tenga un central Velocista en el campo."
+    },
+    "speedster": {
+      "name": "Velocista",
+      "good": "1 de cada 10 de sus tiros es un contraataque que se salta casi toda la línea defensiva.",
+      "cost": "Se cansa un 25% más rápido durante el partido.",
+      "counter": "Los contraataques se reducen a la mitad contra un central o lateral Velocista rival. Como central, también reduce a la mitad el bonus de un Regateador."
+    },
+    "enforcer": {
+      "name": "Guerrero",
+      "good": "+6% de Defensa y Medio durante el partido.",
+      "cost": "Tiene 1,6 veces más probabilidad que un compañero de su posición de ver tarjeta."
+    },
+    "maverick": {
+      "name": "Fantasista",
+      "good": "1 de cada 10 de sus tiros en juego abierto es ocasión clara pase lo que pase.",
+      "cost": "Otro de cada 10 es ocasión floja pase lo que pase."
+    },
+    "playmaker": {
+      "name": "Organizador",
+      "good": "+8% de Pase y Medio (+10% en un equipo atacante, +4% en uno defensivo).",
+      "cost": "-20% de Defensa."
+    },
+    "ironman": {
+      "name": "Incombustible",
+      "good": "Se lesiona poco (0,3 veces el riesgo), vuelve un partido antes y se cansa un 40% menos."
+    },
+    "setPiece": {
+      "name": "Especialista a balón parado",
+      "good": "+5 puntos en penaltis y +4 en faltas directas que lanza; la regla automática lo prefiere como lanzador."
+    }
   },
   "playerPage": {
     "freeAgent": "Agente libre",

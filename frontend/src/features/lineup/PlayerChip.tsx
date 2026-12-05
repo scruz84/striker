@@ -16,6 +16,7 @@ import { useTranslation } from 'react-i18next'
 import { POSITION_SHORT_LABEL_KEYS, type Player, type PlayerUnavailability } from '../../api/types'
 import { CartoonAvatar } from '../../components/avatar/CartoonAvatar'
 import { SkillChipsRow } from '../../components/SkillChipsRow'
+import { SpecialtyChip } from '../../components/SpecialtyChip'
 import { bestCorePosition, overallRating, ratingTierColor } from '../../utils/playerRating'
 import { TransferListedBadge } from './TransferListedBadge'
 import { UnavailabilityBadge } from './UnavailabilityBadge'
@@ -262,6 +263,11 @@ export function PlayerChip({
       <Collapse in={expanded} unmountOnExit>
         <Box sx={{ px: 1, pb: 1 }}>
           <SkillChipsRow player={player} />
+          {player.specialty ? (
+            <Box sx={{ mt: 0.5 }}>
+              <SpecialtyChip specialty={player.specialty} />
+            </Box>
+          ) : null}
           <Link component={RouterLink} to={`/player/${player.id}`} underline="hover" variant="body2" sx={{ display: 'inline-flex', alignItems: 'center', minHeight: 44 }}>
             {t('playerCard.viewProfile')}
           </Link>

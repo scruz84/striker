@@ -17,13 +17,13 @@
 - [x] 3.2 `processChance`: Aerial flank/centre factor, Aerial bonus halved by an Aerial central defender, Dribbler clear-cut bonus halved by a Speedster central defender, Speedster breakaway halved by a Speedster central defender or full-back, Maverick forced qualities. Verify: table-driven unit tests with a seeded `rand`, including the sent-off counter-defender cases and a Speedster full-back that does not counter a Dribbler.
 - [x] 3.3 `processSetPiece`: specialist bonuses and the +10 automatic taker score; named taker unchanged. Verify: unit tests for both taker scenarios.
 - [x] 3.4 Weighted card pick (Enforcer 1.6) and injury pick/length (Ironman 0.3, one match shorter, minimum 1). Verify: unit tests with a seeded `rand` over 100k draws for the ratios, and the 1 and 3 match scenarios.
-- [ ] 3.5 Calibration test `engine/specialties_calibration_test.go`: goals per match with 30% specialists vs none differ by <= 0.05, plus a per-specialty sweep printed with `-v`. Verify: `go test ./engine -run TestSpecialtyCalibration -v`; retune constants in `specialties.go` until it passes.
+- [x] 3.5 Calibration test `engine/specialties_calibration_test.go`: goals per match with 30% specialists vs none differ by <= 0.05, plus a per-specialty sweep printed with `-v`. Verify: `SPECIALTY_SIM=1 go test ./engine -run TestSpecialtyCalibration -v` (a shorter run without the variable is part of the normal suite); retune constants in `specialties.go` until it passes.
 
 ## 4. API and client
 
-- [ ] 4.1 Confirm the specialty is returned for rival, free-agent and listed players and absent from transfer comparables; update `frontend/src/api/types.ts`. Verify: handler tests for the three player views and the comparables.
-- [ ] 4.2 Add `SpecialtyChip` and use it in `PlayerProfileRail`, `PlayerStatsPopover`, `SquadList` cards and the market/free-agent rows; delete the old trait chips. Verify: component tests (chip shown, nothing shown for none, tooltip text) and a visual check on desktop and mobile widths.
-- [ ] 4.3 Add `specialties.*` strings (name, good side, cost) to `frontend/src/i18n/locales/en.json` and `es.json`, remove `playerCard.traits`. Verify: the locale parity test passes.
+- [x] 4.1 Confirm the specialty is returned for rival, free-agent and listed players and absent from transfer comparables; update `frontend/src/api/types.ts`. Verify: handler tests for the three player views and the comparables.
+- [x] 4.2 Add `SpecialtyChip` and use it in `PlayerProfileRail`, `PlayerStatsPopover`, `SquadList` cards and the market/free-agent rows; delete the old trait chips. Verify: component tests (chip shown, nothing shown for none, tooltip text) and a visual check on desktop and mobile widths.
+- [x] 4.3 Add `specialties.*` strings (name, good side, cost) to `frontend/src/i18n/locales/en.json` and `es.json`, remove `playerCard.traits`. Verify: the locale parity test passes.
 
 ## 5. Market search by specialty (phase 2)
 

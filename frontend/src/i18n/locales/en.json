@@ -2176,13 +2176,54 @@
       "stamina": "STA",
       "form": "FRM"
     },
-    "traits": {
-      "aerial": "Aerial",
-      "pace": "Pace",
-      "creative": "Creative",
-      "technical": "Technical"
-    },
     "viewProfile": "View full profile"
+  },
+  "specialties": {
+    "lines": {
+      "good": "Good side",
+      "cost": "Cost",
+      "counter": "Counter"
+    },
+    "aerial": {
+      "name": "Aerial",
+      "good": "Finishes crosses: +8% attack on the shots he takes from the flanks.",
+      "cost": "-5% attack on his shots through the middle.",
+      "counter": "The flank bonus halves (+4%) while the rival has an Aerial central defender on the pitch."
+    },
+    "dribbler": {
+      "name": "Dribbler",
+      "good": "Creates clearer chances: +10 points on the chance that his shot is a clear-cut one.",
+      "counter": "The bonus halves while the rival has a Speedster central defender on the pitch."
+    },
+    "speedster": {
+      "name": "Speedster",
+      "good": "1 in 10 of his shots is a breakaway that skips most of the defence line.",
+      "cost": "Tires 25% faster during the match.",
+      "counter": "Breakaways halve against a rival Speedster centre-back or full-back. As a central defender he also halves a Dribbler's bonus."
+    },
+    "enforcer": {
+      "name": "Enforcer",
+      "good": "+6% Defense and Midfield during the match.",
+      "cost": "1.6 times as likely as a teammate in his position to be the one carded."
+    },
+    "maverick": {
+      "name": "Maverick",
+      "good": "1 in 10 of his open-play shots is a clear-cut chance whatever the situation.",
+      "cost": "Another 1 in 10 is a half-chance whatever the situation."
+    },
+    "playmaker": {
+      "name": "Playmaker",
+      "good": "+8% Pass and Midfield (+10% in an attacking side, +4% in a defensive one).",
+      "cost": "-20% Defense."
+    },
+    "ironman": {
+      "name": "Ironman",
+      "good": "Rarely injured (0.3 times the risk), back one match sooner and 40% less tired."
+    },
+    "setPiece": {
+      "name": "Set-piece specialist",
+      "good": "+5 points on penalties and +4 on direct free kicks he takes; the automatic rule prefers him as taker."
+    }
   },
   "playerPage": {
     "freeAgent": "Free agent",

@@ -20,6 +20,7 @@ import { formatCurrency } from '../utils/formatCurrency'
 import { useConfirm } from './confirmDialogContext'
 import { CartoonAvatar } from './avatar/CartoonAvatar'
 import { ListPlayerForTransferDialog } from './ListPlayerForTransferDialog'
+import { SpecialtyChip } from './SpecialtyChip'
 import { TeamBadge } from './TeamBadge'
 import { TransferOfferDialog } from './TransferOfferDialog'
 import { PreContractDialog } from './PreContractDialog'
@@ -129,15 +130,6 @@ export function PlayerProfileRail({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [autoOpenOffer, canMakeOffer, player.id])
 
-  const traits: Array<{ key: string; label: string }> = canSeeSkills
-    ? [
-        player.header && { key: 'header', label: t('playerCard.traits.aerial') },
-        player.quick && { key: 'quick', label: t('playerCard.traits.pace') },
-        player.creative && { key: 'creative', label: t('playerCard.traits.creative') },
-        player.technical && { key: 'technical', label: t('playerCard.traits.technical') },
-      ].filter((trait): trait is { key: string; label: string } => !!trait)
-    : []
-
   return (
     <Paper variant="outlined" sx={{ p: { xs: 1.5, sm: 2.5 } }}>
       <Stack spacing={{ xs: 1, sm: 1.5 }} sx={{ alignItems: 'center', textAlign: 'center' }}>
@@ -213,13 +205,7 @@ export function PlayerProfileRail({
 
         {isFreeAgent && <Chip size="small" label={t('playerPage.freeAgent')} />}
 
-        {traits.length > 0 && (
-          <Stack direction="row" spacing={0.5} sx={{ flexWrap: 'wrap', justifyContent: 'center' }}>
-            {traits.map((trait) => (
-              <Chip key={trait.key} label={trait.label} size="small" variant="outlined" />
-            ))}
-          </Stack>
-        )}
+        <SpecialtyChip specialty={player.specialty} />
 
         <PlayerStatusAlerts player={player} />
 

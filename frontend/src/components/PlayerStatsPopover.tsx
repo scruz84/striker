@@ -1,5 +1,4 @@
 import Box from '@mui/material/Box'
-import Chip from '@mui/material/Chip'
 import Divider from '@mui/material/Divider'
 import Link from '@mui/material/Link'
 import Popover from '@mui/material/Popover'
@@ -12,6 +11,7 @@ import type { Player } from '../api/types'
 import { overallRating, SKILL_FIELDS } from '../utils/playerRating'
 import { CartoonAvatar } from './avatar/CartoonAvatar'
 import { SkillBar } from './SkillBar'
+import { SpecialtyChip } from './SpecialtyChip'
 import { CountryFlag } from './CountryFlag'
 
 /** A player's full skill breakdown in a popover - anchored to whatever was clicked to open it
@@ -31,13 +31,6 @@ export function PlayerStatsPopover({
   const overall = overallRating(player)
   const ratingColor =
     overall >= 65 ? theme.palette.success.main : overall >= 45 ? theme.palette.warning.main : theme.palette.error.main
-
-  const traits: Array<{ key: string; label: string }> = [
-    player.header && { key: 'header', label: t('playerCard.traits.aerial') },
-    player.quick && { key: 'quick', label: t('playerCard.traits.pace') },
-    player.creative && { key: 'creative', label: t('playerCard.traits.creative') },
-    player.technical && { key: 'technical', label: t('playerCard.traits.technical') },
-  ].filter((trait): trait is { key: string; label: string } => !!trait)
 
   return (
     <Popover
@@ -78,13 +71,11 @@ export function PlayerStatsPopover({
           {overall}
         </Box>
       </Stack>
-      {traits.length > 0 && (
-        <Stack direction="row" spacing={0.5} sx={{ flexWrap: 'wrap', mb: 1.5 }}>
-          {traits.map((trait) => (
-            <Chip key={trait.key} label={trait.label} size="small" variant="outlined" />
-          ))}
+      {player.specialty ? (
+        <Stack direction="row" sx={{ mb: 1.5 }}>
+          <SpecialtyChip specialty={player.specialty} />
         </Stack>
-      )}
+      ) : null}
       {SKILL_FIELDS.map((field) => (
         <SkillBar
           key={field}

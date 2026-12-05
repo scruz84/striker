@@ -33,6 +33,7 @@ import {
 import { BottomSheet } from '../../components/m3/BottomSheet'
 import { NumberField } from '../../components/NumberField'
 import { SkillChipsRow } from '../../components/SkillChipsRow'
+import { SpecialtyChip } from '../../components/SpecialtyChip'
 import { CountryFlag } from '../../components/CountryFlag'
 import { WatchToggle } from '../../components/WatchToggle'
 import { isLastSeason } from '../../utils/contractTerms'
@@ -177,6 +178,11 @@ export function ListingCard({
         </Box>
       </Stack>
       <SkillChipsRow player={player} />
+      {player.specialty ? (
+        <Box sx={{ mt: 0.75 }}>
+          <SpecialtyChip specialty={player.specialty} />
+        </Box>
+      ) : null}
       {meta && (
         <Stack direction="row" spacing={0.75} sx={{ flexWrap: 'wrap', alignItems: 'center', rowGap: 0.25, mt: 0.75 }}>
           {meta}
