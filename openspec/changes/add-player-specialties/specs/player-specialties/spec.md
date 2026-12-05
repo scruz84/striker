@@ -16,10 +16,10 @@ A player SHALL have no specialty or exactly one of eight: Aerial (1), Dribbler (
 
 #### Scenario: Most players have none
 - **WHEN** a squad of 18 is generated
-- **THEN** each outfield player has a specialty with probability 20% and the goalkeeper position never does, so a squad averages 3 to 4
+- **THEN** each outfield player has a specialty with probability 30% and the goalkeeper position never does, so a squad averages 5
 
 ### Requirement: Rolling a specialty
-A new player (senior squad, academy prospect or free-agent injection) SHALL roll once: 20% of players whose best slot is not goalkeeper get a specialty, chosen with the weights below by that best slot. The best slot is the one with the highest slot value, ties going to the earlier slot in the order goalkeeper, central defender, full-back, central midfielder, wide midfielder, striker, wide striker.
+A new player (senior squad, academy prospect or free-agent injection) SHALL roll once: 30% of players whose best slot is not goalkeeper get a specialty, chosen with the weights below by that best slot. The best slot is the one with the highest slot value, ties going to the earlier slot in the order goalkeeper, central defender, full-back, central midfielder, wide midfielder, striker, wide striker.
 
 #### Scenario: Weights by best slot
 - **WHEN** the specialty is chosen for a central defender, full-back, central midfielder, wide midfielder, striker or wide striker
@@ -38,7 +38,7 @@ A one-time job SHALL give every player created before this change the same roll,
 
 #### Scenario: Two replicas start together
 - **WHEN** two engine replicas run the backfill at the same instant
-- **THEN** each player is rolled exactly once and the share with a specialty stays near 20%
+- **THEN** each player is rolled exactly once and the share with a specialty stays near 30%
 
 #### Scenario: Second start
 - **WHEN** the engine restarts after the backfill ran
@@ -56,18 +56,18 @@ A player's specialty SHALL be returned and shown for every player in every view 
 - **THEN** no specialty appears in them
 
 ### Requirement: Aerial and Dribbler
-On an open-play chance, an Aerial shooter SHALL have his attack value multiplied by 1.08 on a left or right chance and by 0.95 on a central one. A Dribbler shooter SHALL add 10 points to the clear-cut probability before its 5% to 50% bounds. When the defending side has an Aerial central defender on the pitch, the Dribbler's 10 points are 5.
+On an open-play chance, an Aerial shooter SHALL have his attack value multiplied by 1.08 on a left or right chance and by 0.95 on a central one. A Dribbler shooter SHALL add 10 points to the clear-cut probability before its 5% to 50% bounds. When the defending side has an Enforcer central defender or full-back on the pitch, the Dribbler's 10 points are 5.
 
 #### Scenario: Aerial on the flank
 - **WHEN** an Aerial striker shoots a left-flank chance with attack value 100
 - **THEN** the value used is 108
 
-#### Scenario: Dribbler against an Aerial centre-back
-- **WHEN** a Dribbler shoots and the opponent has an Aerial central defender on the pitch
+#### Scenario: Dribbler against an Enforcer
+- **WHEN** a Dribbler shoots and the opponent has an Enforcer central defender or full-back on the pitch
 - **THEN** his clear-cut probability rises by 5 points instead of 10
 
-#### Scenario: Aerial defender sent off
-- **WHEN** the only Aerial central defender has been sent off
+#### Scenario: Enforcer sent off
+- **WHEN** the only Enforcer in the rival's defence has been sent off
 - **THEN** the Dribbler's full 10 points apply again
 
 ### Requirement: Speedster
@@ -125,7 +125,7 @@ A Set-piece specialist SHALL add 5 points to the scoring probability of a penalt
 Specialties MUST NOT move the average goals per match of a simulated league by more than 0.05 against the same league without them.
 
 #### Scenario: Calibration run
-- **WHEN** a large sample of even matches is simulated with 20% of players holding a specialty and again with none
+- **WHEN** a large sample of even matches is simulated with 30% of players holding a specialty and again with none
 - **THEN** the averages differ by no more than 0.05 goals per match
 
 ### Requirement: Specialty display

@@ -50,10 +50,10 @@
 
    | Specialty | CB | FB | CM | WM | ST | WST | Summary |
    |---|---|---|---|---|---|---|---|
-   | Aerial | 3 | 1 | 1 | 0 | 3 | 1 | cross finisher plus defender who blunts Dribblers |
+   | Aerial | 3 | 1 | 1 | 0 | 3 | 1 | cross finisher, weaker in the middle |
    | Dribbler | 0 | 1 | 3 | 2 | 2 | 3 | clear-cut bonus on his shots |
    | Speedster | 1 | 3 | 0 | 3 | 2 | 3 | breakaway skips the line, costs stamina |
-   | Enforcer | 3 | 3 | 3 | 1 | 1 | 0 | line strength traded against cards |
+   | Enforcer | 3 | 3 | 3 | 1 | 1 | 0 | line strength traded against cards; a tackler who blunts Dribblers |
    | Maverick | 0 | 0 | 2 | 2 | 3 | 3 | variance only, no random own goals |
    | Playmaker | 0 | 0 | 4 | 1 | 0 | 0 | midfield engine, tied to mentality |
    | Ironman | 1 | 1 | 1 | 1 | 1 | 1 | injuries and fatigue |
@@ -68,11 +68,11 @@
      x0.8; needs the side's mentality, which it already receives), Speedster and Ironman (scale the
      `maxPenalty` passed to `FatigueMultiplierWithPenalty` by 1.25 and 0.6). Applied after fatigue,
      clamped by `scaleSkill`.
-   - `processChance`: Aerial and Maverick/Speedster adjustments around `attackValue`/`defenseValue`
+   - `processChance`: Aerial, Dribbler, Speedster and Maverick adjustments around `attackValue`/`defenseValue`
      and `chanceQualityMultiplier`, which gains the shooter's specialty and the defending side's
      on-pitch specialties as inputs. The defender lookups scan `*PlayersByPosition` of the defending
-     side (central defender and full-back slots) and are computed only when the shooter has one of
-     the three relevant specialties.
+     side (central defender and full-back slots) and are computed only when the shooter is a Dribbler
+     (Enforcer counter) or a Speedster (Speedster counter).
    - `processSetPiece`: add the probability bonus after `penaltyConversionProbability` /
      `freeKickConversionProbability` clamps, and add 10 to the auto-pick score in
      `bestOnPitchOutfielder` callers.
@@ -118,7 +118,7 @@
   they have `player_id` above the ceiling, so the backfill skips them; they stay without a
   specialty until the old binary is gone, which is acceptable for a short rollout.
 - [Information leak] → specialty is public by decision; skills remain hidden.
-- [Dribbler/Aerial counter makes the third-party view confusing] → tooltip states the counter.
+- [A counter between two specialties is invisible on the page] → the Dribbler and Enforcer tooltips state it.
 
 ## Migration Plan
 

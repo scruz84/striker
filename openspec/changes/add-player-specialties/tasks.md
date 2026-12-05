@@ -3,21 +3,21 @@
 ## 1. Schema and model
 
 - [ ] 1.1 Add `backend/resources/sql/init125_player_specialties.sql` (`ADD COLUMN IF NOT EXISTS specialty smallint NOT NULL DEFAULT 0` with the 0-8 check; record the backfill ceiling `max(player_id)` once). Verify: run it twice against a test database, no error and no second ceiling row.
-- [ ] 1.2 Create `backend/common/specialties.go`: `Specialty` type and constants, weight table, effect constants, `RollSpecialty`, display key helper. Verify: unit tests that the weights give the mix in design.md within 2 points over 100k rolls, that a goalkeeper-best player never rolls, and that the overall share is 20% ± 1.
+- [ ] 1.2 Create `backend/common/specialties.go`: `Specialty` type and constants, weight table, effect constants, `RollSpecialty`, display key helper. Verify: unit tests that the weights give the mix in design.md within 2 points over 100k rolls, that a goalkeeper-best player never rolls, and that the overall share is 30% ± 1.
 - [ ] 1.3 Replace `Header/Quick/Creative/Technical` with `Specialty` in `Player`, `RedactSkills` (left untouched), `playerColumnsSql` and the scans in `database.go`, `academy.go`, `contracts.go`, `nationalteam.go`, `transfers.go`. Verify: `go build ./... && go vet ./...` and the existing scan tests compile and pass.
 
 ## 2. Creation and backfill
 
 - [ ] 2.1 Roll in `doCreatePlayers` and `InjectFreeAgents`; add the column to `InsertNewPlayerStmtSql` and `InsertFreeAgentStmtSql`. Verify: integration test that academy, senior and free-agent players are created with the expected share and that a promoted prospect keeps his specialty.
-- [ ] 2.2 Add `BackfillPlayerSpecialties` (engine job, one-time claim, batches with `FOR UPDATE SKIP LOCKED`, ceiling from 1.1) and call it from engine start. Verify: concurrent integration test with 4 replicas (each player rolled once, share near 20%) and a second start that changes nothing.
+- [ ] 2.2 Add `BackfillPlayerSpecialties` (engine job, one-time claim, batches with `FOR UPDATE SKIP LOCKED`, ceiling from 1.1) and call it from engine start. Verify: concurrent integration test with 4 replicas (each player rolled once, share near 30%) and a second start that changes nothing.
 
 ## 3. Match effects
 
 - [ ] 3.1 `applyFatigue`: Enforcer, Playmaker, Speedster and Ironman multipliers; pass the specialty through `common.FatigueMultiplier` for the CPU planner. Verify: unit tests for each scenario in the spec (Playmaker 66, Speedster 37.5%) and a planner test.
-- [ ] 3.2 `processChance`: Aerial flank/centre factor, Dribbler clear-cut bonus with the Aerial-defender halving, Speedster breakaway with the Speedster-defender halving, Maverick forced qualities. Verify: table-driven unit tests with a seeded `rand`, including the sent-off Aerial defender case.
+- [ ] 3.2 `processChance`: Aerial flank/centre factor, Dribbler clear-cut bonus with the Enforcer-defender halving, Speedster breakaway with the Speedster-defender halving, Maverick forced qualities. Verify: table-driven unit tests with a seeded `rand`, including the sent-off Enforcer case.
 - [ ] 3.3 `processSetPiece`: specialist bonuses and the +10 automatic taker score; named taker unchanged. Verify: unit tests for both taker scenarios.
 - [ ] 3.4 Weighted card pick (Enforcer 1.6) and injury pick/length (Ironman 0.3, one match shorter, minimum 1). Verify: unit tests with a seeded `rand` over 100k draws for the ratios, and the 1 and 3 match scenarios.
-- [ ] 3.5 Calibration test `engine/specialties_calibration_test.go`: goals per match with 20% specialists vs none differ by <= 0.05, plus a per-specialty sweep printed with `-v`. Verify: `go test ./engine -run TestSpecialtyCalibration -v`; retune constants in `specialties.go` until it passes.
+- [ ] 3.5 Calibration test `engine/specialties_calibration_test.go`: goals per match with 30% specialists vs none differ by <= 0.05, plus a per-specialty sweep printed with `-v`. Verify: `go test ./engine -run TestSpecialtyCalibration -v`; retune constants in `specialties.go` until it passes.
 
 ## 4. API and client
 

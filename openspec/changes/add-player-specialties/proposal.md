@@ -13,14 +13,13 @@ exists and is empty.
 
 - **A specialty per player, or none.** A new `players.specialty` column (0 = none, 1-8 = one of
   eight specialties). One specialty at most, permanent for the player's life, never trained or
-  lost. Only about 1 outfield player in 5 has one; goalkeepers never do.
+  lost. Only about 3 outfield players in 10 have one; goalkeepers never do.
 - **Eight specialties**, each with a name and an effect of its own. Each has a
   good side and a cost or counter, and acts only in a narrow moment of the match so the average
   goals per match stay put:
-  - **Aerial**: finishes crosses (+8% attack on flank chances he shoots, -5% on central ones); an
-    Aerial central defender halves a Dribbler's bonus.
-  - **Dribbler**: +10 points of clear-cut chance probability when he shoots; halved against an
-    Aerial central defender on the pitch.
+  - **Aerial**: finishes crosses (+8% attack on flank chances he shoots, -5% on central ones).
+  - **Dribbler**: +10 points of clear-cut chance probability when he shoots; halved while the rival
+    has an Enforcer central defender or full-back on the pitch (a hard tackler).
   - **Speedster**: 10% of the open-play chances he shoots are breakaways that skip the defence
     line (5% if the rival has a Speedster defender); tires 25% faster.
   - **Enforcer**: +6% effective Defense and Midfield; 1.6x as likely to be the player carded.
@@ -76,7 +75,7 @@ exists and is empty.
 
 ## Owner decisions
 
-- **Share of specialists**: 20% proposed (about 3-4 per 18-player squad).
+- **Share of specialists**: 30% proposed (about 5 per 18-player squad).
 - **Public visibility** proposed. The alternative is to hide it on other clubs'
   players unless transfer-listed, like skills.
 - **No wage premium** in v1. A free perk makes specialists cheap for their value; revisit with
