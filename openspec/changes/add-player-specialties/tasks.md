@@ -8,8 +8,8 @@
 
 ## 2. Creation and backfill
 
-- [ ] 2.1 Roll in `doCreatePlayers` and `InjectFreeAgents`; add the column to `InsertNewPlayerStmtSql` and `InsertFreeAgentStmtSql`. Verify: integration test that academy, senior and free-agent players are created with the expected share and that a promoted prospect keeps his specialty.
-- [ ] 2.2 Add `BackfillPlayerSpecialties` (engine job, one-time claim, batches with `FOR UPDATE SKIP LOCKED`, ceiling from 1.1) and call it from engine start. Verify: concurrent integration test with 4 replicas (each player rolled once, share near 30%) and a second start that changes nothing.
+- [x] 2.1 Roll in `doCreatePlayers` and `InjectFreeAgents`; add the column to `InsertNewPlayerStmtSql` and `InsertFreeAgentStmtSql`. Verify: integration test that academy, senior and free-agent players are created with the expected share and that a promoted prospect keeps his specialty.
+- [x] 2.2 Add `BackfillPlayerSpecialties` (engine job, one-time claim, batches with `FOR UPDATE SKIP LOCKED`, ceiling from 1.1) and call it from engine start. Verify: concurrent integration test with 4 replicas (each player rolled once, share near 30%) and a second start that changes nothing.
 
 ## 3. Match effects
 

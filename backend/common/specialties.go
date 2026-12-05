@@ -221,3 +221,65 @@ func RollSpecialty(r SpecialtyRand, p Player) Specialty {
 	}
 	return SpecialtyNone
 }
+
+// rollSpecialtyForSkills rolls the specialty of a player about to be inserted, from his seven
+// skills, with the shared generator the player generators already use.
+func rollSpecialtyForSkills(goalKeeper, defense, lateral, pass, midfield, dribbling, shot int) Specialty {
+	return RollSpecialty(GlobalSpecialtyRand, Player{
+		GoalKeeper: goalKeeper, Defense: defense, Lateral: lateral, Pass: pass,
+		Midfield: midfield, Dribbling: dribbling, Shot: shot,
+	})
+}
+
+// SpecialtyBackfillBatchSize is how many unrolled players one BackfillPlayerSpecialtiesBatch rolls.
+const SpecialtyBackfillBatchSize = 500
+
+// GetUnrolledPlayersForUpdateStmtSql locks a batch of players still marked unrolled; a replica that
+// meets rows another one holds skips them, so no player is rolled twice.
+const GetUnrolledPlayersForUpdateStmtSql = "SELECT player_id, goal_keeper, defense, \"lateral\", pass, midfield, dribbling, shot " +
+	"FROM players WHERE specialty = -1 ORDER BY player_id LIMIT $1 FOR UPDATE SKIP LOCKED"
+
+const SetRolledSpecialtyStmtSql = "UPDATE players SET specialty = $1 WHERE player_id = $2 AND specialty = -1"
+
+// BackfillPlayerSpecialtiesBatch rolls up to limit players that existed before specialties shipped
+// (specialty -1), in one transaction, and returns how many it rolled. It returns 0 once none are
+// left, or when every remaining one is locked by another replica's batch.
+func BackfillPlayerSpecialtiesBatch(dbCtx *DatabaseContext, r SpecialtyRand, limit int) (int, error) {
+	tx, err := dbCtx.Db.Begin()
+	if err != nil {
+		return 0, err
+	}
+	defer tx.Rollback()
+
+	rows, err := tx.Query(GetUnrolledPlayersForUpdateStmtSql, limit)
+	if err != nil {
+		return 0, err
+	}
+	type unrolled struct {
+		id int64
+		p  Player
+	}
+	var batch []unrolled
+	for rows.Next() {
+		var u unrolled
+		if err := rows.Scan(&u.id, &u.p.GoalKeeper, &u.p.Defense, &u.p.Lateral, &u.p.Pass, &u.p.Midfield, &u.p.Dribbling, &u.p.Shot); err != nil {
+			rows.Close()
+			return 0, err
+		}
+		batch = append(batch, u)
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return 0, err
+	}
+
+	for _, u := range batch {
+		if _, err := tx.Exec(SetRolledSpecialtyStmtSql, int(RollSpecialty(r, u.p)), u.id); err != nil {
+			return 0, err
+		}
+	}
+	if err := tx.Commit(); err != nil {
+		return 0, err
+	}
+	return len(batch), nil
+}
