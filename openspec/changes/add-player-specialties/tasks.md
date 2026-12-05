@@ -2,9 +2,9 @@
 
 ## 1. Schema and model
 
-- [ ] 1.1 Add `backend/resources/sql/init125_player_specialties.sql` (`ADD COLUMN IF NOT EXISTS specialty smallint NOT NULL DEFAULT 0` with the 0-8 check; record the backfill ceiling `max(player_id)` once). Verify: run it twice against a test database, no error and no second ceiling row.
-- [ ] 1.2 Create `backend/common/specialties.go`: `Specialty` type and constants, weight table, effect constants, `RollSpecialty`, display key helper. Verify: unit tests that the weights give the mix in design.md within 2 points over 100k rolls, that a goalkeeper-best player never rolls, and that the overall share is 30% ± 1.
-- [ ] 1.3 Replace `Header/Quick/Creative/Technical` with `Specialty` in `Player`, `RedactSkills` (left untouched), `playerColumnsSql` and the scans in `database.go`, `academy.go`, `contracts.go`, `nationalteam.go`, `transfers.go`. Verify: `go build ./... && go vet ./...` and the existing scan tests compile and pass.
+- [x] 1.1 Add `backend/resources/sql/init125_player_specialties.sql` (`ADD COLUMN IF NOT EXISTS specialty smallint NOT NULL DEFAULT 0` with the 0-8 check; record the backfill ceiling `max(player_id)` once). Verify: run it twice against a test database, no error and no second ceiling row.
+- [x] 1.2 Create `backend/common/specialties.go`: `Specialty` type and constants, weight table, effect constants, `RollSpecialty`, display key helper. Verify: unit tests that the weights give the mix in design.md within 2 points over 100k rolls, that a goalkeeper-best player never rolls, and that the overall share is 30% ± 1.
+- [x] 1.3 Replace `Header/Quick/Creative/Technical` with `Specialty` in `Player`, `RedactSkills` (left untouched), `playerColumnsSql` and the scans in `database.go`, `academy.go`, `contracts.go`, `nationalteam.go`, `transfers.go`. Verify: `go build ./... && go vet ./...` and the existing scan tests compile and pass.
 
 ## 2. Creation and backfill
 

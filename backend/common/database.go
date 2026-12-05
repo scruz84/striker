@@ -107,7 +107,7 @@ const GetPlayerFullNameStmtSql = "SELECT first_name, last_name FROM players WHER
 // players; a prospect only joins this list once actually promoted (see PromoteFromAcademy). See
 // GetCantera for the separate query that lists a team's current academy pool instead.
 const GetPlayersFromTeamStmtSql = "SELECT player_id, p.team_id, first_name, last_name, birth_day, goal_keeper, defense, \"lateral\", pass, midfield, " +
-	"dribbling, shot, \"header\", quick, creative, technical, wage, age, avatar, contract_years_remaining, birth_country, " +
+	"dribbling, shot, specialty, wage, age, avatar, contract_years_remaining, birth_country, " +
 	"COALESCE(shirt_number, 0), stamina, form " +
 	"FROM teams t JOIN players p ON t.team_id = p.team_id " +
 	"WHERE t.team_id = $1 AND p.in_academy = false"
@@ -2307,10 +2307,7 @@ func GetPlayersFromTeamId(dbCtx *DatabaseContext, teamId int64) (*[]*Player, err
 	var midfield int
 	var dribbling int
 	var shot int
-	var header bool
-	var quick bool
-	var creative bool
-	var technical bool
+	var specialty Specialty
 	var wage int
 	var age int
 	var avatar string
@@ -2321,7 +2318,7 @@ func GetPlayersFromTeamId(dbCtx *DatabaseContext, teamId int64) (*[]*Player, err
 	var form int
 	for rows.Next() {
 		err := rows.Scan(&playerId, &teamId, &firstName, &lastName, &birthDay, &goalKeeper, &defense, &lateral, &pass,
-			&midfield, &dribbling, &shot, &header, &quick, &creative, &technical, &wage, &age, &avatar, &contractYearsRemaining, &birthCountry, &shirtNumber, &stamina, &form)
+			&midfield, &dribbling, &shot, &specialty, &wage, &age, &avatar, &contractYearsRemaining, &birthCountry, &shirtNumber, &stamina, &form)
 		if err != nil {
 			log.Errorf("error scanning player row: %s", err)
 		} else {
@@ -2338,10 +2335,7 @@ func GetPlayersFromTeamId(dbCtx *DatabaseContext, teamId int64) (*[]*Player, err
 				Midfield:               midfield,
 				Dribbling:              dribbling,
 				Shot:                   shot,
-				Header:                 header,
-				Quick:                  quick,
-				Creative:               creative,
-				Technical:              technical,
+				Specialty:              normalizedSpecialty(specialty),
 				Wage:                   wage,
 				Age:                    age,
 				Avatar:                 GetAvatarFromString(avatar),
@@ -2357,7 +2351,7 @@ func GetPlayersFromTeamId(dbCtx *DatabaseContext, teamId int64) (*[]*Player, err
 }
 
 const GetPlayersByIdsStmtSql = "SELECT player_id, COALESCE(team_id, 0), first_name, last_name, birth_day, goal_keeper, defense, \"lateral\", pass, midfield, " +
-	"dribbling, shot, \"header\", quick, creative, technical, wage, age, avatar, contract_years_remaining, birth_country, " +
+	"dribbling, shot, specialty, wage, age, avatar, contract_years_remaining, birth_country, " +
 	"COALESCE(shirt_number, 0), stamina, form " +
 	"FROM players WHERE player_id = ANY($1)"
 
@@ -2383,7 +2377,7 @@ func GetPlayersByIds(dbCtx *DatabaseContext, playerIds []int64) (*[]*Player, err
 	var firstName, lastName string
 	var birthDay int64
 	var goalKeeper, defense, lateral, pass, midfield, dribbling, shot int
-	var header, quick, creative, technical bool
+	var specialty Specialty
 	var wage, age int
 	var avatar string
 	var contractYearsRemaining int
@@ -2391,7 +2385,7 @@ func GetPlayersByIds(dbCtx *DatabaseContext, playerIds []int64) (*[]*Player, err
 	var shirtNumber, stamina, form int
 	for rows.Next() {
 		if err := rows.Scan(&playerId, &teamId, &firstName, &lastName, &birthDay, &goalKeeper, &defense, &lateral, &pass,
-			&midfield, &dribbling, &shot, &header, &quick, &creative, &technical, &wage, &age, &avatar,
+			&midfield, &dribbling, &shot, &specialty, &wage, &age, &avatar,
 			&contractYearsRemaining, &birthCountry, &shirtNumber, &stamina, &form); err != nil {
 			return nil, err
 		}
@@ -2408,10 +2402,7 @@ func GetPlayersByIds(dbCtx *DatabaseContext, playerIds []int64) (*[]*Player, err
 			Midfield:               midfield,
 			Dribbling:              dribbling,
 			Shot:                   shot,
-			Header:                 header,
-			Quick:                  quick,
-			Creative:               creative,
-			Technical:              technical,
+			Specialty:              normalizedSpecialty(specialty),
 			Wage:                   wage,
 			Age:                    age,
 			Avatar:                 GetAvatarFromString(avatar),

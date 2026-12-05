@@ -21,7 +21,7 @@ const FreeAgentInjectionAgeMin, FreeAgentInjectionAgeMax = 20, 30
 // contract (contract_years_remaining = 0, same as a just-released player - see
 // ReleaseFromTeamStmtSql).
 const InsertFreeAgentStmtSql = "INSERT INTO players (first_name, last_name, birth_day, " +
-	"goal_keeper, defense, \"lateral\", pass, midfield, dribbling, shot, \"header\", quick, creative, technical, " +
+	"goal_keeper, defense, \"lateral\", pass, midfield, dribbling, shot, specialty, " +
 	"avatar, wage, age, contract_years_remaining, birth_country, stamina, form, " +
 	"goal_keeper_max, defense_max, lateral_max, pass_max, midfield_max, dribbling_max, shot_max, intelligence) " +
 	"VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, " +

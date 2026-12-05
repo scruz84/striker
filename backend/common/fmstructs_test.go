@@ -21,16 +21,19 @@ func TestRedactFinancials_LeavesFreeAgentUntouched(t *testing.T) {
 func fullSkillPlayer(teamId int64) Player {
 	return Player{
 		TeamId: teamId, GoalKeeper: 80, Defense: 70, Lateral: 60, Pass: 90, Midfield: 55,
-		Dribbling: 65, Shot: 75, Header: true, Quick: true, Creative: true, Technical: true,
+		Dribbling: 65, Shot: 75, Specialty: SpecialtyPlaymaker,
 	}
 }
 
-func TestRedactSkills_ZeroesRosteredUnlistedPlayer(t *testing.T) {
+func TestRedactSkills_ZeroesRosteredUnlistedPlayerButKeepsSpecialty(t *testing.T) {
 	p := fullSkillPlayer(42)
 	p.RedactSkills(false)
 	if p.GoalKeeper != 0 || p.Defense != 0 || p.Lateral != 0 || p.Pass != 0 || p.Midfield != 0 ||
-		p.Dribbling != 0 || p.Shot != 0 || p.Header || p.Quick || p.Creative || p.Technical {
-		t.Fatalf("expected every skill/trait to be zeroed, got %+v", p)
+		p.Dribbling != 0 || p.Shot != 0 {
+		t.Fatalf("expected every skill to be zeroed, got %+v", p)
+	}
+	if p.Specialty != SpecialtyPlaymaker {
+		t.Fatalf("expected the specialty to stay public, got %d", p.Specialty)
 	}
 }
 
