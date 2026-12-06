@@ -28,8 +28,8 @@
 
 ## 6. Market search (phase 2)
 
-- [ ] 6.1 Add a minimum experience and a minimum leadership filter to `TransfersTab`, `LoansTab` and `FreeAgentsTab` beside `SkillFilter`, with URL keys `tMinExp`, `tMinLead`, `lMinExp`, `lMinLead`, `faMinExp`, `faMinLead`, removable chips and `hasActiveFilters`. Verify: page tests like the specialty filter's, on each tab, including that a hidden leadership (0) never passes a minimum above 0.
-- [ ] 6.2 Add `transfers.filters.minExperience/minLeadership` and their chip texts to the locale files. Verify: the locale parity test passes.
+- [x] 6.1 Add a minimum experience and a minimum leadership filter to `TransfersTab`, `LoansTab` and `FreeAgentsTab` beside `SkillFilter`, with URL keys `tMinExp`, `tMinLead`, `lMinExp`, `lMinLead`, `faMinExp`, `faMinLead`, removable chips and `hasActiveFilters`. Verify: page tests like the specialty filter's, on each tab, including that a hidden leadership (0) never passes a minimum above 0.
+- [x] 6.2 Add `transfers.filters.minExperience/minLeadership` and their chip texts to the locale files. Verify: the locale parity test passes.
 
 ## 7. In-app help and docs
 

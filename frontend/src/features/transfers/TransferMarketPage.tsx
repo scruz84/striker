@@ -58,6 +58,7 @@ import { LastSeasonTab } from './LastSeasonTab'
 import { formatCurrency } from '../../utils/formatCurrency'
 import { formatShortDate } from '../../utils/formatDate'
 import { SKILL_FIELDS, SKILL_LABEL_KEYS, bestCorePosition, overallRating } from '../../utils/playerRating'
+import { matchesExperienceLeadership } from '../../utils/experienceFilter'
 import { SPECIALTY_KEYS, formatSpecialtyFilter, matchesSpecialtyFilter, parseSpecialtyFilter } from '../../utils/specialties'
 import {
   ActiveFilterChips,
@@ -68,6 +69,7 @@ import {
   MetaItem,
   PositionFilter,
   RangeFields,
+  ExperienceLeadershipFilter,
   SkillFilter,
   SortControl,
   SpecialtyFilter,
@@ -237,6 +239,8 @@ function TransfersTab() {
   const skillField = skillFieldStr as (typeof SKILL_FIELDS)[number]
   const [minSkillValue, setMinSkillValue] = usePersistedFilter<string>('tMinSkillValue', '')
   const [minCaps, setMinCaps] = usePersistedFilter<string>('tMinCaps', '')
+  const [minExperience, setMinExperience] = usePersistedFilter<string>('tMinExp', '')
+  const [minLeadership, setMinLeadership] = usePersistedFilter<string>('tMinLead', '')
   const [positionStr, setPositionStr] = usePersistedFilter<string>('tPosition', '')
   const position = positionStr === '' ? '' : Number(positionStr)
   const setPosition = (value: number | '') => setPositionStr(value === '' ? '' : String(value))
@@ -266,6 +270,8 @@ function TransfersTab() {
     setMaxSkill('')
     setMinSkillValue('')
     setMinCaps('')
+    setMinExperience('')
+    setMinLeadership('')
     setPosition('')
     setSpecialtyStr('')
   }
@@ -302,6 +308,8 @@ function TransfersTab() {
     }),
     ...(minSkillValue ? [{ key: 'skill', label: t('transfers.filters.active.skill', { skill: t(SKILL_LABEL_KEYS[skillField]), value: minSkillValue }), onDelete: () => setMinSkillValue('') }] : []),
     ...(minCaps ? [{ key: 'caps', label: t('transfers.filters.active.caps', { value: minCaps }), onDelete: () => setMinCaps('') }] : []),
+    ...(minExperience ? [{ key: 'experience', label: t('transfers.filters.active.experience', { value: minExperience }), onDelete: () => setMinExperience('') }] : []),
+    ...(minLeadership ? [{ key: 'leadership', label: t('transfers.filters.active.leadership', { value: minLeadership }), onDelete: () => setMinLeadership('') }] : []),
     ...(position !== '' ? [{ key: 'position', label: t(POSITION_SHORT_LABEL_KEYS[position]), onDelete: () => setPosition('') }] : []),
     ...specialties.map((specialty) => ({
       key: `specialty-${specialty}`,
@@ -322,6 +330,7 @@ function TransfersTab() {
       if (maxSkill && overallRating(l.player) > Number(maxSkill)) return false
       if (minSkillValue && l.player[skillField] < Number(minSkillValue)) return false
       if (minCaps && l.caps < Number(minCaps)) return false
+      if (!matchesExperienceLeadership(l.player, minExperience, minLeadership)) return false
       if (position !== '' && bestCorePosition(l.player) !== position) return false
       if (!matchesSpecialtyFilter(l.player, specialties)) return false
       return true
@@ -436,13 +445,14 @@ function TransfersTab() {
             <RangeFields label={t('transfers.filters.rating')} min={minSkill} max={maxSkill} onMin={setMinSkill} onMax={setMaxSkill} />
             <SkillFilter field={skillField} onField={setSkillFieldStr} minValue={minSkillValue} onMinValue={setMinSkillValue} />
             <NumberField label={t('transfers.filters.minCapsLabel')} value={minCaps} onValueChange={setMinCaps} fullWidth />
+            <ExperienceLeadershipFilter minExperience={minExperience} onMinExperience={setMinExperience} minLeadership={minLeadership} onMinLeadership={setMinLeadership} />
           </FilterSheet>
           {filteredMarketListings.length === 0 ? (
             <EmptyState compact title={t('transfers.filters.noResults')} />
           ) : (
             <Paginated
               rows={filteredMarketListings}
-              resetKey={JSON.stringify([search, minAge, maxAge, minPrice, maxPrice, minSkill, maxSkill, skillField, minSkillValue, minCaps, position, sortField, sortDir])}
+              resetKey={JSON.stringify([search, minAge, maxAge, minPrice, maxPrice, minSkill, maxSkill, skillField, minSkillValue, minCaps, minExperience, minLeadership, position, sortField, sortDir])}
             >
               {(pageListings) => (
                 <Stack spacing={1}>
@@ -714,6 +724,8 @@ function LoansTab() {
   const skillField = skillFieldStr as (typeof SKILL_FIELDS)[number]
   const [minSkillValue, setMinSkillValue] = usePersistedFilter<string>('lMinSkillValue', '')
   const [minCaps, setMinCaps] = usePersistedFilter<string>('lMinCaps', '')
+  const [minExperience, setMinExperience] = usePersistedFilter<string>('lMinExp', '')
+  const [minLeadership, setMinLeadership] = usePersistedFilter<string>('lMinLead', '')
   const [positionStr, setPositionStr] = usePersistedFilter<string>('lPosition', '')
   const position = positionStr === '' ? '' : Number(positionStr)
   const setPosition = (value: number | '') => setPositionStr(value === '' ? '' : String(value))
@@ -740,6 +752,8 @@ function LoansTab() {
     setMaxDuration('')
     setMinSkillValue('')
     setMinCaps('')
+    setMinExperience('')
+    setMinLeadership('')
     setPosition('')
     setSpecialtyStr('')
   }
@@ -766,6 +780,8 @@ function LoansTab() {
     ...(maxDuration ? [{ key: 'duration', label: t('transfers.filters.active.duration', { count: maxDuration }), onDelete: () => setMaxDuration('') }] : []),
     ...(minSkillValue ? [{ key: 'skill', label: t('transfers.filters.active.skill', { skill: t(SKILL_LABEL_KEYS[skillField]), value: minSkillValue }), onDelete: () => setMinSkillValue('') }] : []),
     ...(minCaps ? [{ key: 'caps', label: t('transfers.filters.active.caps', { value: minCaps }), onDelete: () => setMinCaps('') }] : []),
+    ...(minExperience ? [{ key: 'experience', label: t('transfers.filters.active.experience', { value: minExperience }), onDelete: () => setMinExperience('') }] : []),
+    ...(minLeadership ? [{ key: 'leadership', label: t('transfers.filters.active.leadership', { value: minLeadership }), onDelete: () => setMinLeadership('') }] : []),
     ...(position !== '' ? [{ key: 'position', label: t(POSITION_SHORT_LABEL_KEYS[position]), onDelete: () => setPosition('') }] : []),
     ...specialties.map((specialty) => ({
       key: `specialty-${specialty}`,
@@ -783,6 +799,7 @@ function LoansTab() {
       if (maxDuration && l.durationSeasons > Number(maxDuration)) return false
       if (minSkillValue && l.player[skillField] < Number(minSkillValue)) return false
       if (minCaps && l.caps < Number(minCaps)) return false
+      if (!matchesExperienceLeadership(l.player, minExperience, minLeadership)) return false
       if (position !== '' && bestCorePosition(l.player) !== position) return false
       if (!matchesSpecialtyFilter(l.player, specialties)) return false
       return true
@@ -891,13 +908,14 @@ function LoansTab() {
             </FormControl>
             <SkillFilter field={skillField} onField={setSkillFieldStr} minValue={minSkillValue} onMinValue={setMinSkillValue} />
             <NumberField label={t('transfers.filters.minCapsLabel')} value={minCaps} onValueChange={setMinCaps} fullWidth />
+            <ExperienceLeadershipFilter minExperience={minExperience} onMinExperience={setMinExperience} minLeadership={minLeadership} onMinLeadership={setMinLeadership} />
           </FilterSheet>
           {filteredMarketListings.length === 0 ? (
             <EmptyState compact title={t('transfers.filters.noResults')} />
           ) : (
             <Paginated
               rows={filteredMarketListings}
-              resetKey={JSON.stringify([search, minAge, maxAge, maxDuration, skillField, minSkillValue, minCaps, position, sortField, sortDir])}
+              resetKey={JSON.stringify([search, minAge, maxAge, maxDuration, skillField, minSkillValue, minCaps, minExperience, minLeadership, position, sortField, sortDir])}
             >
               {(pageListings) => (
                 <Stack spacing={1}>
@@ -1155,6 +1173,8 @@ function FreeAgentsTab() {
   const skillField = skillFieldStr as (typeof SKILL_FIELDS)[number]
   const [minSkillValue, setMinSkillValue] = usePersistedFilter<string>('faMinSkillValue', '')
   const [minCaps, setMinCaps] = usePersistedFilter<string>('faMinCaps', '')
+  const [minExperience, setMinExperience] = usePersistedFilter<string>('faMinExp', '')
+  const [minLeadership, setMinLeadership] = usePersistedFilter<string>('faMinLead', '')
   const [sortField, setSortField] = usePersistedFilter<FreeAgentSortField>('faSort', 'wage')
   const [sortDir, setSortDir] = usePersistedFilter<SortDirection>('faDir', 'desc')
 
@@ -1168,6 +1188,8 @@ function FreeAgentsTab() {
     setMaxAge('')
     setMinSkillValue('')
     setMinCaps('')
+    setMinExperience('')
+    setMinLeadership('')
     setPosition('')
     setSpecialtyStr('')
   }
@@ -1193,6 +1215,8 @@ function FreeAgentsTab() {
       : []),
     ...(minSkillValue ? [{ key: 'skill', label: t('transfers.filters.active.skill', { skill: t(SKILL_LABEL_KEYS[skillField]), value: minSkillValue }), onDelete: () => setMinSkillValue('') }] : []),
     ...(minCaps ? [{ key: 'caps', label: t('transfers.filters.active.caps', { value: minCaps }), onDelete: () => setMinCaps('') }] : []),
+    ...(minExperience ? [{ key: 'experience', label: t('transfers.filters.active.experience', { value: minExperience }), onDelete: () => setMinExperience('') }] : []),
+    ...(minLeadership ? [{ key: 'leadership', label: t('transfers.filters.active.leadership', { value: minLeadership }), onDelete: () => setMinLeadership('') }] : []),
     ...(position !== '' ? [{ key: 'position', label: t(POSITION_SHORT_LABEL_KEYS[position]), onDelete: () => setPosition('') }] : []),
     ...specialties.map((specialty) => ({
       key: `specialty-${specialty}`,
@@ -1209,6 +1233,7 @@ function FreeAgentsTab() {
       if (maxAge && p.age > Number(maxAge)) return false
       if (minSkillValue && p[skillField] < Number(minSkillValue)) return false
       if (minCaps && p.caps < Number(minCaps)) return false
+      if (!matchesExperienceLeadership(p, minExperience, minLeadership)) return false
       if (position !== '' && bestCorePosition(p) !== position) return false
       if (!matchesSpecialtyFilter(p, specialties)) return false
       return true
@@ -1252,13 +1277,14 @@ function FreeAgentsTab() {
             <RangeFields label={t('transfers.filters.age')} min={minAge} max={maxAge} onMin={setMinAge} onMax={setMaxAge} />
             <SkillFilter field={skillField} onField={setSkillFieldStr} minValue={minSkillValue} onMinValue={setMinSkillValue} />
             <NumberField label={t('transfers.filters.minCapsLabel')} value={minCaps} onValueChange={setMinCaps} fullWidth />
+            <ExperienceLeadershipFilter minExperience={minExperience} onMinExperience={setMinExperience} minLeadership={minLeadership} onMinLeadership={setMinLeadership} />
           </FilterSheet>
           {filteredFreeAgents.length === 0 ? (
             <EmptyState compact title={t('transfers.filters.noResults')} />
           ) : (
             <Paginated
               rows={filteredFreeAgents}
-              resetKey={JSON.stringify([search, minAge, maxAge, skillField, minSkillValue, minCaps, position, sortField, sortDir])}
+              resetKey={JSON.stringify([search, minAge, maxAge, skillField, minSkillValue, minCaps, minExperience, minLeadership, position, sortField, sortDir])}
             >
               {(pageFreeAgents) => (
                 <Stack spacing={1}>
