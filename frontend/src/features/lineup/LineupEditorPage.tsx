@@ -112,6 +112,7 @@ function FriendlyDefaultLineupForm({ team, players, lineup }: { team: Team; play
         isFriendly
         isDefaultLineup
         embedded
+        ratingContext={{ kind: 'friendlyDefault' }}
       />
     </Box>
   )
@@ -137,6 +138,7 @@ function LineupForm({ team, players, lineup }: { team: Team; players: Player[]; 
       ordersEnabled
       isDefaultLineup
       embedded
+      ratingContext={{ kind: 'default' }}
     />
   )
 }

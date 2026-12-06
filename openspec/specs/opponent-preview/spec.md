@@ -65,13 +65,15 @@ The lineup editor SHALL show, above the pitch and collapsed on phones, the previ
   `GetCupTieLineup` (kickoff snapshots), `GetMatchPlayerRatings` and `LiveBroadcastCutoff` (the filter that
   keeps a replaying match out).
 - Projection: `backend/engine/zoneduel.go` (`ProjectZoneDuel`, `ZoneDuelProjection`, `ExpectedHomeAdvantage`) running
-  `StaminaSimulation` and `InitialSimulation` at minute 1; the owner's refilled XI comes from
+  `StaminaSimulation` and `InitialSimulation` at minute 1 through `projectZones`, the core it shares with
+  lineup-rating; the owner's refilled XI comes from
   `common.ProjectKickoffReplacements` + `common.ApplyProjectedReplacements` (`common/kickoffrefill.go`).
 - Endpoint: `backend/handlers/previewHandlers.go` (`OpponentPreviewHandler`, 403 / 409 rules), routed as
   `GET /v1/teams/preview/:kind/:id` in `backend/service/fmservice.go`.
 - Frontend: `frontend/src/features/lineup/OpponentPreviewCard.tsx` and `opponentPreviewLines.ts` (likely XI
   lines), `useOpponentPreview` / `queryKeys.opponentPreviews` in `api/hooks.ts` (invalidated by every lineup
   save), the zone duel drawn by `features/match/ZoneComparisonRows.tsx`.
+- The live team rating card the editors show beside it is lineup-rating's (`LineupRatingCard`).
 - Placement: `features/lineup/LineupEditorPage.tsx` (next fixture whose lock has not started,
   `hasLineupLockStarted` in `api/useLiveMatch.ts`) and the `previewSection` slot of
   `features/match/MatchViewer.tsx`, filled by the three route adapters.

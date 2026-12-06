@@ -613,6 +613,9 @@ A formation SHALL pay off when the squad has the players it needs, and no format
   `AwayLineup` hold that kickoff XI too.
 - Player specialties change the effective skills built each minute (`applyFatigue`), the open-play and
   set-piece resolution, the card and injury draws: see player-specialties.
+- Pure projections of the zone ratings (opponent preview, CPU formation choice, lineup rating) run this
+  pipeline's `StaminaSimulation` and `InitialSimulation` through `engine/zoneduel.go` (`projectZones`)
+  and `engine/expectedgoals.go` (`expectedGoalsFromZones`): see lineup-rating.
 - Stages: `engine/stamina_simulation.go`, `engine/initial_simulation.go` (`calculateQua`,
   `centralLines` with `LineCoverWeight`, `LateralStrikerCentralWeight`, `LateralMidfieldCentralWeight`,
   `BackThreeWingBackCentralWeight`; `midfieldValue`/`attackValue` with `MidfieldPassWeight`/
