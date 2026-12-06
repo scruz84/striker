@@ -635,6 +635,27 @@ matches with and without specialists and requires the goals per match to differ 
 (`SPECIALTY_SIM=sweep` prints each specialty alone; `SPECIALTY_SIM_MATCHES` sets the sample size).
 Retune the constants and update the Help entries when it fails.
 
+### Lineup rating
+
+`POST /v1/user/team/lineup/rating` rates a draft lineup of the caller's own squad without saving
+anything (behavior in `openspec/specs/lineup-rating`). Body:
+
+```json
+{ "formation": 0, "mentality": 0,
+  "positions": [{ "playerId": 12, "position": 3 }],
+  "context": { "kind": "league", "id": 812 } }
+```
+
+`context.kind` is `league`, `cup` or `friendly` with the fixture id, or `default` /
+`friendlyDefault` (no id) for the two standing lineups. The draft may be incomplete; it is refused
+with 400 for an invalid formation or mentality, more players at a position than the formation has
+slots, a player twice or one outside the squad, 403 for another club's fixture and 404 without a
+club. The answer is every rating on the 0-99 scale with one decimal - `overall`, `goalkeeper`,
+`defense`, `midfield`, `attack` and the nine `zones` (null where the formation's reference rates 0)
+- plus `replaced` (starters the kickoff refill swapped) and `homeAdvantage` (1 on neutral ground or
+away). `engine.RateLineup` does the rating with the match's own `StaminaSimulation` and
+`InitialSimulation` at 45 minutes played.
+
 ### OpenTelemetry metrics
 
 Both `svc` and `engine` can export runtime metrics via OpenTelemetry - **off by default**, so
