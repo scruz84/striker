@@ -1,4 +1,4 @@
-import { render as baseRender, screen } from '@testing-library/react'
+import { fireEvent, render as baseRender, screen } from '@testing-library/react'
 import { createTheme, ThemeProvider } from '@mui/material/styles'
 import type { ReactElement } from 'react'
 import { describe, expect, it } from 'vitest'
@@ -81,6 +81,30 @@ describe('PlayerChip specialty icon', () => {
 
     expect(screen.queryByTestId('specialty-icon')).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'P Plain (25)' })).toBeInTheDocument()
+  })
+})
+
+describe('PlayerChip specialty tooltip', () => {
+  const maker = { ...player(1, 'Maker'), specialty: 6 as const }
+
+  it.each([['field'], ['bench']] as const)('opens the specialty details when the icon is hovered (%s)', async (variant) => {
+    render(<PlayerChip player={maker} variant={variant} />)
+
+    fireEvent.mouseOver(screen.getByTestId('specialty-icon'))
+
+    const tooltip = await screen.findByRole('tooltip')
+    expect(tooltip).toHaveTextContent('Playmaker')
+    expect(tooltip).toHaveTextContent('Good side: +8% Pass and Midfield')
+    expect(tooltip).toHaveTextContent('Cost: -20% Defense.')
+  })
+
+  it('does not select the player just by hovering the icon', () => {
+    let selected = 0
+    render(<PlayerChip player={maker} variant="field" onSelect={() => selected++} />)
+
+    fireEvent.mouseOver(screen.getByTestId('specialty-icon'))
+
+    expect(selected).toBe(0)
   })
 })
 

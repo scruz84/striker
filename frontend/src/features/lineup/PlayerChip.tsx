@@ -198,7 +198,7 @@ export function PlayerChip({
         >
           {player.specialty ? (
             <Box component="span" sx={{ mr: '2px' }}>
-              <SpecialtyIcon specialty={player.specialty} size={11} color="#ffd54f" tooltip={false} />
+              <SpecialtyIcon specialty={player.specialty} size={11} color="#ffd54f" />
             </Box>
           ) : null}
           {player.lastName}
@@ -254,7 +254,7 @@ export function PlayerChip({
               {player.firstName} {player.lastName}
               {player.specialty ? (
                 <Box component="span" sx={{ ml: 0.5 }}>
-                  <SpecialtyIcon specialty={player.specialty} size={15} tooltip={false} />
+                  <SpecialtyIcon specialty={player.specialty} size={15} />
                 </Box>
               ) : null}
             </Typography>

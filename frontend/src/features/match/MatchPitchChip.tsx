@@ -5,7 +5,8 @@ import { useTheme } from '@mui/material/styles'
 import { Link as RouterLink } from 'react-router-dom'
 import type { Lineup, Player } from '../../api/types'
 import { useTranslation } from 'react-i18next'
-import { SpecialtyIcon } from '../../components/SpecialtyIcon'
+import Stack from '@mui/material/Stack'
+import { SpecialtyDetails, SpecialtyIcon } from '../../components/SpecialtyIcon'
 import { matchRatingColor } from '../../utils/matchRating'
 import { specialtyKey } from '../../utils/specialties'
 import { CaptainArmband } from './CaptainArmband'
@@ -32,18 +33,34 @@ export function MatchPitchChip({ player, rating, captain = false, nameMaxWidth }
   const theme = useTheme()
   const { t } = useTranslation()
   const specialtyName = specialtyKey(player.specialty)
-  const name = `${player.firstName} ${player.lastName} (${player.age})${specialtyName ? ` · ${t(`specialties.${specialtyName}.name`)}` : ''}`
+  const name = `${player.firstName} ${player.lastName} (${player.age})`
   const label = rating === undefined ? name : `${name} - ${rating.toFixed(1)}`
+  // The link's accessible name; a tooltip with a node title does not provide one.
+  const accessibleLabel = specialtyName ? `${label}, ${t(`specialties.${specialtyName}.name`)}` : label
   const ratingColor = rating === undefined ? undefined : matchRatingColor(rating)
   const ringColor =
     ratingColor === undefined ? 'rgba(255,255,255,0.5)' : ratingColor === 'default' ? theme.palette.grey[300] : theme.palette[ratingColor].main
   const fillPct = rating === undefined ? 0 : Math.max(0, Math.min(100, (rating / 10) * 100))
 
   return (
-    <Tooltip title={label}>
+    <Tooltip
+      title={
+        specialtyName ? (
+          <Stack spacing={0.5}>
+            <Typography variant="caption" sx={{ display: 'block' }}>
+              {label}
+            </Typography>
+            <SpecialtyDetails specialtyKey={specialtyName} showName />
+          </Stack>
+        ) : (
+          label
+        )
+      }
+    >
       <Box
         component={RouterLink}
         to={`/player/${player.id}`}
+        aria-label={accessibleLabel}
         sx={{
           display: 'flex',
           flexDirection: 'column',

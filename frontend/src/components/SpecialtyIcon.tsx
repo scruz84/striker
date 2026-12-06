@@ -1,4 +1,4 @@
-import type { ComponentType } from 'react'
+import { useCallback, useEffect, useRef, useState, type ComponentType, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent } from 'react'
 import AutoFixHighOutlinedIcon from '@mui/icons-material/AutoFixHighOutlined'
 import BoltOutlinedIcon from '@mui/icons-material/BoltOutlined'
 import Box from '@mui/material/Box'
@@ -58,11 +58,18 @@ export function SpecialtyDetails({ specialtyKey: key, showName = false }: { spec
   )
 }
 
+/** How long (ms) a tapped icon keeps its tooltip open. */
+const PINNED_MS = 5000
+
 /** A player's specialty as a bare icon, to sit beside his face or name where a labelled chip would
  * not fit (the lineup editor, the match lineup, the ratings). It carries the specialty's name as its
- * accessible label and, unless `tooltip` is off, the same details as the chip on hover or tap.
- * Nothing for a player without one. `tooltip={false}` is for an icon inside another tap target (a
- * pitch slot that selects the player), where a second hover/tap behaviour would get in the way. */
+ * accessible label and, unless `tooltip` is off, the details of the chip's tooltip: on hover or focus
+ * with a mouse, and on a touch by tapping it, which keeps them open for a few seconds or until a tap
+ * elsewhere. (MUI's own touch handling is off: inside a button a tap is followed by the browser's mouse
+ * events, which closed the tooltip again at once. A tap on the icon does not reach the button, so it
+ * does not select the player.) Nothing for a player without one. `tooltip={false}` is for an icon that
+ * already sits under a tooltip of its parent (the match pitch chip), where a second one would open on
+ * top of it. */
 export function SpecialtyIcon({
   specialty,
   size = 16,
@@ -75,9 +82,37 @@ export function SpecialtyIcon({
   tooltip?: boolean
 }) {
   const { t } = useTranslation()
+  const [open, setOpen] = useState(false)
+  const [pinned, setPinned] = useState(false)
+  const unpinTimer = useRef<number | undefined>(undefined)
   const key = specialtyKey(specialty)
+
+  const close = useCallback(() => {
+    window.clearTimeout(unpinTimer.current)
+    setPinned(false)
+    setOpen(false)
+  }, [])
+
+  // A tap anywhere else closes a pinned tooltip.
+  useEffect(() => {
+    if (!pinned) return
+    const away = (event: PointerEvent) => {
+      if (!(event.target as Element | null)?.closest?.('[data-testid="specialty-icon"]')) close()
+    }
+    document.addEventListener('pointerdown', away, true)
+    return () => document.removeEventListener('pointerdown', away, true)
+  }, [pinned, close])
+  useEffect(() => () => window.clearTimeout(unpinTimer.current), [])
+
   if (!key) {
     return null
+  }
+  const pin = (event: ReactPointerEvent<HTMLElement>) => {
+    if (event.pointerType !== 'touch') return
+    window.clearTimeout(unpinTimer.current)
+    setPinned(true)
+    setOpen(true)
+    unpinTimer.current = window.setTimeout(close, PINNED_MS)
   }
   const icon = (
     <Box
@@ -85,6 +120,9 @@ export function SpecialtyIcon({
       role="img"
       aria-label={t(`specialties.${key}.name`)}
       data-testid="specialty-icon"
+      onPointerUp={tooltip ? pin : undefined}
+      // The tap that pinned the tooltip is not a tap on the button around the icon.
+      onClick={tooltip ? (event: ReactMouseEvent<HTMLElement>) => pinned && event.stopPropagation() : undefined}
       sx={{ display: 'inline-flex', flexShrink: 0, lineHeight: 0, verticalAlign: 'middle', fontSize: size, color: color ?? 'primary.main' }}
     >
       <SpecialtyGlyph specialtyKey={key} fontSize="inherit" />
@@ -94,7 +132,14 @@ export function SpecialtyIcon({
     return icon
   }
   return (
-    <Tooltip title={<SpecialtyDetails specialtyKey={key} showName />} enterTouchDelay={0} leaveTouchDelay={6000} arrow>
+    <Tooltip
+      title={<SpecialtyDetails specialtyKey={key} showName />}
+      open={open}
+      onOpen={() => setOpen(true)}
+      onClose={() => !pinned && setOpen(false)}
+      disableTouchListener
+      arrow
+    >
       {icon}
     </Tooltip>
   )
