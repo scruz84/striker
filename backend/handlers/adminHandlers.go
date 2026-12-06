@@ -18,19 +18,19 @@ func AdminOverviewHandler(dbCtx *common.DatabaseContext) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		activeCountries, err := common.GetActiveCountries(dbCtx)
 		if err != nil {
-			c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+			respondInternalError(c, err)
 			return
 		}
 		seasons := make([]common.CountrySeason, 0, len(activeCountries))
 		for _, country := range activeCountries {
 			season, err := engine.GetCurrentSeason(dbCtx, country)
 			if err != nil {
-				c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+				respondInternalError(c, err)
 				return
 			}
 			matchesTotal, matchesUnplayed, err := common.GetSeasonMatchCounts(dbCtx, country, season)
 			if err != nil {
-				c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+				respondInternalError(c, err)
 				return
 			}
 			seasons = append(seasons, common.CountrySeason{
@@ -42,65 +42,65 @@ func AdminOverviewHandler(dbCtx *common.DatabaseContext) gin.HandlerFunc {
 		}
 		simulation, err := common.GetSimulationHealth(dbCtx)
 		if err != nil {
-			c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+			respondInternalError(c, err)
 			return
 		}
 		userCount, err := common.CountUsers(dbCtx)
 		if err != nil {
-			c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+			respondInternalError(c, err)
 			return
 		}
 		teamCount, err := common.CountTeams(dbCtx)
 		if err != nil {
-			c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+			respondInternalError(c, err)
 			return
 		}
 		leagueCount, err := common.CountLeagues(dbCtx)
 		if err != nil {
-			c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+			respondInternalError(c, err)
 			return
 		}
 		activeCups, err := common.GetActiveCups(dbCtx)
 		if err != nil {
-			c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+			respondInternalError(c, err)
 			return
 		}
 
 		schedule := common.GetMatchSchedule(dbCtx)
 		maxFriendliesPerWeek, err := common.GetMaxFriendliesPerWeek(dbCtx)
 		if err != nil {
-			c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+			respondInternalError(c, err)
 			return
 		}
 		friendlyScheduleWeekdays := common.GetFriendlyScheduleWeekdays(dbCtx)
 		freeAgentInjectionsPerWeek, err := common.GetFreeAgentInjectionsPerWeek(dbCtx)
 		if err != nil {
-			c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+			respondInternalError(c, err)
 			return
 		}
 		offerNegotiationWindowMinutes, err := common.GetOfferNegotiationWindowMinutes(dbCtx)
 		if err != nil {
-			c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+			respondInternalError(c, err)
 			return
 		}
 		instantArchive, err := common.GetInstantArchiveSettings(dbCtx)
 		if err != nil {
-			c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+			respondInternalError(c, err)
 			return
 		}
 		friendlyInstantKeepDays, err := common.GetFriendlyInstantKeepDays(dbCtx)
 		if err != nil {
-			c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+			respondInternalError(c, err)
 			return
 		}
 		aiLevels, err := common.GetAiLevelStats(dbCtx)
 		if err != nil {
-			c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+			respondInternalError(c, err)
 			return
 		}
 		ownStructures, err := common.GetCountryStructures(dbCtx)
 		if err != nil {
-			c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+			respondInternalError(c, err)
 			return
 		}
 		countryStructures := make([]string, 0, len(ownStructures))
@@ -110,7 +110,7 @@ func AdminOverviewHandler(dbCtx *common.DatabaseContext) gin.HandlerFunc {
 		sort.Strings(countryStructures)
 		pendingRestructureDetails, err := common.GetPendingRestructureCountries(dbCtx)
 		if err != nil {
-			c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+			respondInternalError(c, err)
 			return
 		}
 		pendingRestructure := make([]string, 0, len(pendingRestructureDetails))
@@ -148,7 +148,7 @@ func AdminListUsersHandler(dbCtx *common.DatabaseContext) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		users, err := common.GetAllUsersWithTeams(dbCtx)
 		if err != nil {
-			c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+			respondInternalError(c, err)
 			return
 		}
 		c.JSON(http.StatusOK, users)
@@ -218,7 +218,7 @@ func AdminFinishStuckMatchesHandler(dbCtx *common.DatabaseContext) gin.HandlerFu
 		defaulted := engine.SettleDefaultResults(dbCtx)
 		health, err := common.GetSimulationHealth(dbCtx)
 		if err != nil {
-			c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+			respondInternalError(c, err)
 			return
 		}
 		c.JSON(http.StatusOK, buildFinishStuckMatchesResponse(released, defaulted, resimulated, health))
@@ -258,13 +258,13 @@ func AdminInjectFreeAgentsNowHandler(dbCtx *common.DatabaseContext) gin.HandlerF
 	return func(c *gin.Context) {
 		count, err := common.GetFreeAgentInjectionsPerWeek(dbCtx)
 		if err != nil {
-			c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+			respondInternalError(c, err)
 			return
 		}
 		log.Infof("admin-triggered manual free agent injection (%d players)", count)
 		if err := common.InjectFreeAgents(dbCtx, count); err != nil {
 			log.Errorf("error injecting free agents: %s", err)
-			c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+			respondInternalError(c, err)
 			return
 		}
 		c.JSON(http.StatusOK, common.HttpResponse{Message: "free agents injected"})
@@ -292,7 +292,7 @@ func AdminSetFreeAgentInjectionsPerWeekHandler(dbCtx *common.DatabaseContext) gi
 				return
 			}
 			log.Errorf("error setting free agent injections per week: %s", err)
-			c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+			respondInternalError(c, err)
 			return
 		}
 
@@ -322,7 +322,7 @@ func AdminSetInstantArchiveHandler(dbCtx *common.DatabaseContext) gin.HandlerFun
 				return
 			}
 			log.Errorf("error setting the instant archive: %s", err)
-			c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+			respondInternalError(c, err)
 			return
 		}
 		c.JSON(http.StatusOK, common.HttpResponse{Message: "instant archive updated"})
@@ -350,7 +350,7 @@ func AdminSetOfferNegotiationWindowHandler(dbCtx *common.DatabaseContext) gin.Ha
 				return
 			}
 			log.Errorf("error setting offer negotiation window: %s", err)
-			c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+			respondInternalError(c, err)
 			return
 		}
 
@@ -382,7 +382,7 @@ func AdminAdjustBudgetHandler(dbCtx *common.DatabaseContext) gin.HandlerFunc {
 
 		if err := common.AdjustTeamBudget(dbCtx, teamId, req.Amount, common.TRANSACTION_ADMIN_ADJUSTMENT, req.Description); err != nil {
 			log.Errorf("error applying admin budget adjustment to team %d: %s", teamId, err)
-			c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+			respondInternalError(c, err)
 			return
 		}
 
@@ -414,7 +414,7 @@ func AdminInjectAllTeamsBudgetHandler(dbCtx *common.DatabaseContext) gin.Handler
 		affected, err := common.AdjustAllTeamsBudget(dbCtx, req.Amount, common.TRANSACTION_ADMIN_MASS_INJECTION, req.Description)
 		if err != nil {
 			log.Errorf("error applying mass budget injection to all teams: %s", err)
-			c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+			respondInternalError(c, err)
 			return
 		}
 
@@ -448,7 +448,7 @@ func AdminSetTeamAiLevelHandler(dbCtx *common.DatabaseContext) gin.HandlerFunc {
 
 		if err := common.SetTeamAiLevel(dbCtx, teamId, req.AiLevel); err != nil {
 			log.Errorf("error setting AI level for team %d: %s", teamId, err)
-			c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+			respondInternalError(c, err)
 			return
 		}
 		engine.InvalidateTeamDetailsCache(dbCtx, teamId)
@@ -473,7 +473,7 @@ func AdminSetTransferWindowHandler(dbCtx *common.DatabaseContext) gin.HandlerFun
 
 		if err := common.SetTransferWindowOpen(dbCtx, req.Open); err != nil {
 			log.Errorf("error setting transfer window open=%v: %s", req.Open, err)
-			c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+			respondInternalError(c, err)
 			return
 		}
 
@@ -508,7 +508,7 @@ func AdminSetMatchScheduleHandler(dbCtx *common.DatabaseContext) gin.HandlerFunc
 				return
 			}
 			log.Errorf("error setting match schedule: %s", err)
-			c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+			respondInternalError(c, err)
 			return
 		}
 
@@ -556,7 +556,7 @@ func AdminSetFriendlyInstantRetentionHandler(dbCtx *common.DatabaseContext) gin.
 				return
 			}
 			log.Errorf("error setting the friendly instant retention: %s", err)
-			c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+			respondInternalError(c, err)
 			return
 		}
 		c.JSON(http.StatusOK, common.HttpResponse{Message: "friendly instant retention updated"})

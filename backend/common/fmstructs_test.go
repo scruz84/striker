@@ -1,6 +1,10 @@
 package common
 
-import "testing"
+import (
+	"encoding/json"
+	"strings"
+	"testing"
+)
 
 func TestRedactFinancials_ZeroesRosteredPlayer(t *testing.T) {
 	p := Player{TeamId: 42, Wage: 500, ContractYearsRemaining: 2}
@@ -21,16 +25,19 @@ func TestRedactFinancials_LeavesFreeAgentUntouched(t *testing.T) {
 func fullSkillPlayer(teamId int64) Player {
 	return Player{
 		TeamId: teamId, GoalKeeper: 80, Defense: 70, Lateral: 60, Pass: 90, Midfield: 55,
-		Dribbling: 65, Shot: 75, Header: true, Quick: true, Creative: true, Technical: true,
+		Dribbling: 65, Shot: 75, Specialty: SpecialtyPlaymaker,
 	}
 }
 
-func TestRedactSkills_ZeroesRosteredUnlistedPlayer(t *testing.T) {
+func TestRedactSkills_ZeroesRosteredUnlistedPlayerButKeepsSpecialty(t *testing.T) {
 	p := fullSkillPlayer(42)
 	p.RedactSkills(false)
 	if p.GoalKeeper != 0 || p.Defense != 0 || p.Lateral != 0 || p.Pass != 0 || p.Midfield != 0 ||
-		p.Dribbling != 0 || p.Shot != 0 || p.Header || p.Quick || p.Creative || p.Technical {
-		t.Fatalf("expected every skill/trait to be zeroed, got %+v", p)
+		p.Dribbling != 0 || p.Shot != 0 {
+		t.Fatalf("expected every skill to be zeroed, got %+v", p)
+	}
+	if p.Specialty != SpecialtyPlaymaker {
+		t.Fatalf("expected the specialty to stay public, got %d", p.Specialty)
 	}
 }
 
@@ -56,5 +63,35 @@ func TestAverageSkill_RoundsToNearestPoint(t *testing.T) {
 	p := fullSkillPlayer(42) // 80+70+60+90+55+65+75 = 495, 495/7 = 70.71...
 	if got := AverageSkill(p); got != 71 {
 		t.Fatalf("expected average skill 71, got %d", got)
+	}
+}
+
+func TestPlayerJSON_CarriesTheSpecialtyAndNoLegacyTraits(t *testing.T) {
+	raw, err := json.Marshal(fullSkillPlayer(42))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var fields map[string]any
+	if err := json.Unmarshal(raw, &fields); err != nil {
+		t.Fatal(err)
+	}
+	if got := fields["specialty"]; got != float64(SpecialtyPlaymaker) {
+		t.Errorf("specialty = %v, want %d", got, SpecialtyPlaymaker)
+	}
+	for _, legacy := range []string{"header", "quick", "creative", "technical"} {
+		if _, ok := fields[legacy]; ok {
+			t.Errorf("the legacy trait %q is still sent", legacy)
+		}
+	}
+}
+
+// Transfer comparables stay free of traits (openspec transfer-comparables): no specialty either.
+func TestTransferComparableJSON_HasNoSpecialty(t *testing.T) {
+	raw, err := json.Marshal(TransferComparable{PlayerId: 1})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(string(raw), "pecialty") {
+		t.Errorf("a transfer comparable exposes a specialty: %s", raw)
 	}
 }

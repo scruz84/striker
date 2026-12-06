@@ -10,6 +10,7 @@ import { useTranslation } from 'react-i18next'
 import { useMe, usePreContractMarket, useUserTeam } from '../../api/hooks'
 import { POSITION_SHORT_LABEL_KEYS, type PreContractMarketEntry } from '../../api/types'
 import { CartoonAvatar } from '../../components/avatar/CartoonAvatar'
+import { SpecialtyChip } from '../../components/SpecialtyChip'
 import { PlayerNameLink } from '../../components/PlayerNameLink'
 import { PreContractDialog } from '../../components/PreContractDialog'
 import { TeamNameLink } from '../../components/TeamNameLink'
@@ -232,6 +233,7 @@ export function LastSeasonRow({ entry }: { entry: PreContractMarketEntry }) {
             {t('transfers.salaryPerMatch', { amount: formatCurrency(player.wage) })}
           </Typography>
           <ContractMeta player={player} />
+          <SpecialtyChip specialty={player.specialty} dense />
           {!entry.open && (
             <Typography variant="caption" color="text.secondary" component="div">
               {t('transfers.lastSeason.notOpen')}

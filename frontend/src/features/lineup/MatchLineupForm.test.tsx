@@ -110,7 +110,7 @@ describe('MatchLineupForm mentality', () => {
       // class-only selectors), then the later rule.
       .map((rule, index) => ({ value: rule.style.getPropertyValue('min-height'), classes: rule.selectorText.split('.').length, index }))
       .sort((a, b) => a.classes - b.classes || a.index - b.index)
-    expect(touchMinHeights.at(-1)?.value).toBe('36px')
+    expect(touchMinHeights.at(-1)?.value).toBe('44px')
   })
 
   it('shows a lineup saved as Defensive as Defensive', () => {

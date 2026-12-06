@@ -29,6 +29,18 @@ beforeEach(async () => {
 afterEach(cleanup)
 
 // pre-contracts "Pre-contract market" and release-clauses "Clause visibility and notifications".
+describe('LastSeasonRow specialty', () => {
+  it("shows the player's specialty but the tab has no specialty filter", () => {
+    render(
+      <MemoryRouter>
+        <LastSeasonRow entry={{ ...entry, player: { ...entry.player, specialty: 4 } }} />
+      </MemoryRouter>,
+    )
+    expect(screen.getByTestId('specialty-chip').textContent).toBe('Enforcer')
+    expect(screen.queryByText('Specialty')).toBeNull()
+  })
+})
+
 describe('LastSeasonRow', () => {
   it('shows the player, his clause and an open pre-contract action', () => {
     render(

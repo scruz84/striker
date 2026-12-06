@@ -16,9 +16,26 @@ var liveMatchUpgrader = websocket.Upgrader{
 	ReadBufferSize:  1024,
 	WriteBufferSize: 1024,
 	// The frontend is served from a different origin than the API in dev and in the Docker
-	// Compose setup (nginx vs the API container), same as the REST API's CORS configuration -
-	// this mirrors that rather than restricting the handshake to a single origin.
-	CheckOrigin: func(r *http.Request) bool { return true },
+	// Compose setup (nginx vs the API container), same as the REST API's CORS configuration - so
+	// the handshake accepts exactly the origins CORS does. A browser always sends Origin on a
+	// WebSocket handshake and the session cookie rides along, so without this check any page the
+	// victim visits could open the stream with their credentials (cross-site WebSocket hijacking).
+	CheckOrigin: liveMatchOriginAllowed,
+}
+
+// liveMatchOriginAllowed accepts a handshake with no Origin header (not a browser, so not a
+// cross-site attack - it can't ride a victim's cookie) or one from common.CorsAllowedOrigins.
+func liveMatchOriginAllowed(r *http.Request) bool {
+	origin := r.Header.Get("Origin")
+	if origin == "" {
+		return true
+	}
+	for _, allowed := range common.CorsAllowedOrigins() {
+		if origin == allowed {
+			return true
+		}
+	}
+	return false
 }
 
 const liveMatchWriteTimeout = 10 * time.Second
@@ -51,7 +68,7 @@ func LiveMatchHandler(dbCtx *common.DatabaseContext) gin.HandlerFunc {
 				c.JSON(http.StatusNotFound, GetError(0, "match not found"))
 				return
 			}
-			c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+			respondInternalError(c, err)
 			return
 		}
 
@@ -75,7 +92,7 @@ func LiveCupTieHandler(dbCtx *common.DatabaseContext) gin.HandlerFunc {
 				c.JSON(http.StatusNotFound, GetError(0, "cup tie not found"))
 				return
 			}
-			c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+			respondInternalError(c, err)
 			return
 		}
 
@@ -99,7 +116,7 @@ func LiveFriendlyHandler(dbCtx *common.DatabaseContext) gin.HandlerFunc {
 				c.JSON(http.StatusNotFound, GetError(0, "friendly not found"))
 				return
 			}
-			c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+			respondInternalError(c, err)
 			return
 		}
 

@@ -60,7 +60,7 @@ func ListPlayerHandler(dbCtx *common.DatabaseContext) gin.HandlerFunc {
 				return
 			}
 			log.Errorf("error listing player %d for transfer: %s", playerId, err)
-			c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+			respondInternalError(c, err)
 			return
 		}
 
@@ -95,7 +95,7 @@ func UnlistPlayerHandler(dbCtx *common.DatabaseContext) gin.HandlerFunc {
 				return
 			}
 			log.Errorf("error unlisting player %d: %s", playerId, err)
-			c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+			respondInternalError(c, err)
 			return
 		}
 
@@ -109,7 +109,7 @@ func BrowseTransfersHandler(dbCtx *common.DatabaseContext) gin.HandlerFunc {
 		listings, err := common.GetActiveTransferListings(dbCtx)
 		if err != nil {
 			log.Errorf("error getting transfer listings: %s", err)
-			c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+			respondInternalError(c, err)
 			return
 		}
 		c.JSON(http.StatusOK, listings)
@@ -124,7 +124,7 @@ func TransferMarketStatsHandler(dbCtx *common.DatabaseContext) gin.HandlerFunc {
 		stats, err := common.GetTransferMarketStats(dbCtx)
 		if err != nil {
 			log.Errorf("error computing transfer market stats: %s", err)
-			c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+			respondInternalError(c, err)
 			return
 		}
 		c.JSON(http.StatusOK, stats)
@@ -176,7 +176,7 @@ func BuyTransferHandler(dbCtx *common.DatabaseContext) gin.HandlerFunc {
 			c.JSON(http.StatusConflict, GetError(0, err.Error()))
 		default:
 			log.Errorf("error executing transfer of listing %d to team %d: %s", listingId, team.Id, err)
-			c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+			respondInternalError(c, err)
 		}
 	}
 }

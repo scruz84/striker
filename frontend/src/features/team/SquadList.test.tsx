@@ -120,3 +120,23 @@ describe('SquadList contract sort', () => {
     expect(screen.queryByRole('option', { name: 'Contract' })).toBeNull()
   })
 })
+
+describe('SquadList specialty chip', () => {
+  it("shows another club's player's specialty while his skills stay hidden, and nothing for one without", () => {
+    render(
+      <MemoryRouter>
+        <SquadList
+          players={[{ ...player(1, 'Quick'), specialty: 3 } as Player, { ...player(2, 'Plain'), specialty: 0 } as Player]}
+          isOwnTeam={false}
+          unavailability={new Map()}
+          transferListed={new Set()}
+          loanedIn={[]}
+        />
+      </MemoryRouter>,
+    )
+    const chips = screen.getAllByTestId('specialty-chip')
+    expect(chips).toHaveLength(1)
+    expect(screen.getByRole('button', { name: 'Leo Quick' }).textContent).toContain('Speedster')
+    expect(screen.getByRole('button', { name: 'Leo Plain' }).textContent).not.toContain('Speedster')
+  })
+})

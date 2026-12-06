@@ -63,7 +63,7 @@ func MakeOfferHandler(dbCtx *common.DatabaseContext) gin.HandlerFunc {
 			return
 		}
 		log.Errorf("error making offer on player %d: %s", req.PlayerId, err)
-		c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+		respondInternalError(c, err)
 	}
 }
 
@@ -83,7 +83,7 @@ func OffersReceivedHandler(dbCtx *common.DatabaseContext) gin.HandlerFunc {
 		offers, err := common.GetOffersReceived(dbCtx, team.Id)
 		if err != nil {
 			log.Errorf("error getting offers received for team %d: %s", team.Id, err)
-			c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+			respondInternalError(c, err)
 			return
 		}
 		c.JSON(http.StatusOK, offers)
@@ -106,7 +106,7 @@ func OffersSentHandler(dbCtx *common.DatabaseContext) gin.HandlerFunc {
 		offers, err := common.GetOffersSent(dbCtx, team.Id)
 		if err != nil {
 			log.Errorf("error getting offers sent for team %d: %s", team.Id, err)
-			c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+			respondInternalError(c, err)
 			return
 		}
 		c.JSON(http.StatusOK, offers)
@@ -140,7 +140,7 @@ func WithdrawOfferHandler(dbCtx *common.DatabaseContext) gin.HandlerFunc {
 				c.JSON(http.StatusForbidden, GetError(0, err.Error()))
 			default:
 				log.Errorf("error withdrawing offer %d: %s", offerId, err)
-				c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+				respondInternalError(c, err)
 			}
 			return
 		}
@@ -176,7 +176,7 @@ func RejectOfferHandler(dbCtx *common.DatabaseContext) gin.HandlerFunc {
 				c.JSON(http.StatusForbidden, GetError(0, err.Error()))
 			default:
 				log.Errorf("error rejecting offer %d: %s", offerId, err)
-				c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+				respondInternalError(c, err)
 			}
 			return
 		}
@@ -221,7 +221,7 @@ func AcceptOfferHandler(dbCtx *common.DatabaseContext) gin.HandlerFunc {
 			c.JSON(http.StatusConflict, GetError(0, err.Error()))
 		default:
 			log.Errorf("error accepting offer %d for team %d: %s", offerId, team.Id, err)
-			c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+			respondInternalError(c, err)
 		}
 	}
 }
@@ -270,7 +270,7 @@ func writeCounterOfferError(c *gin.Context, err error, what string, offerId int6
 		c.JSON(http.StatusConflict, GetError(0, err.Error()))
 	default:
 		log.Errorf("error %s offer %d: %s", what, offerId, err)
-		c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+		respondInternalError(c, err)
 	}
 }
 

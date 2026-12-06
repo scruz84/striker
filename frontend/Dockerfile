@@ -20,6 +20,7 @@ COPY --from=builder /app/dist /usr/share/nginx/html
 COPY --from=builder /app/set-env.sh /usr/share/nginx/html/set-env.sh
 RUN chmod +x /usr/share/nginx/html/set-env.sh
 COPY nginx.conf /etc/nginx/nginx.conf
+COPY security-headers.conf /etc/nginx/security-headers.conf
 
 EXPOSE 80
 

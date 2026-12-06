@@ -79,6 +79,8 @@ import { PULSING_LIVE_SX } from '../../utils/liveChip'
 import { liveMatchPath, matchKindColor, matchKindLabelKey, matchSummaryLink } from '../../utils/matchSummary'
 import { matchMinuteText } from '../../utils/matchMinute'
 import { hideStillLiveResults } from '../division/DivisionDetailsPage'
+import { MiniStandingsCard } from './MiniStandingsCard'
+import { SquadStatusCard } from './SquadStatusCard'
 import { RecentLeagueTransfers } from '../leagues/RecentLeagueTransfers'
 import { PendingPanel } from './PendingPanel'
 import { SeasonRecap } from './SeasonRecap'
@@ -172,6 +174,9 @@ export function DashboardPage() {
   const { t } = useTranslation()
   const theme = useTheme()
   const isDesktop = useMediaQuery(theme.breakpoints.up('md'))
+  // From 1200px the page is a main column (match, pending, loans, live) beside a side column
+  // (KPIs, last result, league glance) instead of one long stack.
+  const isWide = useMediaQuery(theme.breakpoints.up('lg'))
   const { data: loggedUser } = useMe()
   const { data: userTeam, isLoading } = useUserTeam(!!loggedUser)
   const { data: finances } = useFinances(!!userTeam)
@@ -201,6 +206,18 @@ export function DashboardPage() {
   const recentForm = playedMatches && selectRecentForm(playedMatches, 5)
   const standing = currentStanding(division, team.id)
 
+  const kpis = (
+    <KpiGrid
+      budget={finances?.budget}
+      squadSize={players.length}
+      teamId={team.id}
+      standing={standing}
+      divisionId={team.divisionId}
+      fanbase={userTeam.fanbase}
+    />
+  )
+  const standings = <MiniStandingsCard division={division} teamId={team.id} />
+  const squadStatus = <SquadStatusCard players={players} unavailability={userTeam.unavailability ?? []} teamId={team.id} />
   const secondary = (
     <Grid container spacing={2}>
       <Grid size={{ xs: 12, sm: 6, md: 4 }}>
@@ -217,6 +234,53 @@ export function DashboardPage() {
       </Grid>
     </Grid>
   )
+  const hero = liveMatch ? (
+    <LiveMatchHero match={liveMatch} live={live} team={team} divisionId={team.divisionId} />
+  ) : (
+    <NextMatchHero match={nextMatch} teamId={team.id} />
+  )
+  const pending = <PendingPanel teamId={team.id} players={players} finances={finances} nextMatch={nextMatch} />
+
+  // Wide desktop: the identity header on top, then the actionable column (the next match, what
+  // needs an answer, loans, live matches) beside a glanceable one (KPIs, last result, league
+  // snapshot), and the transfer feed across the bottom.
+  if (isWide) {
+    return (
+      <Box>
+        <SeasonRecap enabled={!!loggedUser} />
+        {/* The next-match card carries the lineup button already. */}
+        <TeamHeaderCard team={team} standing={standing} recentForm={recentForm} showLineupButton={!nextMatch || !!liveMatch} />
+        <Grid container spacing={2} sx={{ alignItems: 'flex-start' }}>
+          <Grid size={8}>
+            {hero}
+            {pending}
+            <Box sx={{ mb: 2 }}>{squadStatus}</Box>
+            <Grid container spacing={2} sx={{ mb: 2 }}>
+              <Grid size={6}>
+                <TopScorerCard leagueId={String(team.divisionId)} />
+              </Grid>
+              <Grid size={6}>
+                <GroupSnapshotCard teamId={team.id} />
+              </Grid>
+            </Grid>
+            <LoanedOutCard teamId={team.id} loanedOut={userTeam.loanedOut ?? []} />
+            <LiveMatchesCard />
+          </Grid>
+          <Grid size={4}>
+            <Box sx={{ mb: 2 }}>{kpis}</Box>
+            <Stack spacing={2}>
+              {standings}
+              <LastResultCard match={lastMatch} />
+              <SponsorDealCard finances={finances} />
+            </Stack>
+          </Grid>
+          <Grid size={12}>
+            <RecentLeagueTransfers leagueId={String(team.divisionId)} />
+          </Grid>
+        </Grid>
+      </Box>
+    )
+  }
 
   // Phone order is by urgency: next match (countdown, rival record, lineup CTA) -> things that need
   // an answer -> last result -> the four KPIs -> everything else folded away. Desktop keeps the
@@ -225,29 +289,24 @@ export function DashboardPage() {
     <Box>
       <SeasonRecap enabled={!!loggedUser} />
       {isDesktop && <TeamHeaderCard team={team} standing={standing} recentForm={recentForm} />}
-      {liveMatch ? <LiveMatchHero match={liveMatch} live={live} team={team} divisionId={team.divisionId} /> : <NextMatchHero match={nextMatch} teamId={team.id} />}
-      <PendingPanel teamId={team.id} players={players} finances={finances} nextMatch={nextMatch} />
+      {hero}
+      {pending}
       <Grid container spacing={2} sx={{ mb: 2 }}>
         <Grid size={{ xs: 12, md: 6 }}>
           <LastResultCard match={lastMatch} recentForm={isDesktop ? undefined : recentForm} />
         </Grid>
-        <Grid size={{ xs: 12, md: 6 }}>
-          <KpiGrid
-            budget={finances?.budget}
-            squadSize={players.length}
-            teamId={team.id}
-            standing={standing}
-            divisionId={team.divisionId}
-            fanbase={userTeam.fanbase}
-          />
-        </Grid>
+        <Grid size={{ xs: 12, md: 6 }}>{kpis}</Grid>
       </Grid>
+      <Box sx={{ mb: 2 }}>{standings}</Box>
+      <Box sx={{ mb: 2 }}>{squadStatus}</Box>
       <LoanedOutCard teamId={team.id} loanedOut={userTeam.loanedOut ?? []} />
       <LiveMatchesCard />
       {isDesktop ? (
         secondary
       ) : (
         <>
+          {/* The club identity first, then the folded extras - not buried under them. */}
+          <TeamHeaderCard team={team} standing={standing} recentForm={undefined} compact />
           <Accordion variant="outlined" disableGutters sx={{ mb: 2 }}>
             <AccordionSummary expandIcon={<ExpandMoreIcon />}>
               <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>
@@ -256,7 +315,6 @@ export function DashboardPage() {
             </AccordionSummary>
             <AccordionDetails>{secondary}</AccordionDetails>
           </Accordion>
-          <TeamHeaderCard team={team} standing={standing} recentForm={undefined} compact />
         </>
       )}
     </Box>
@@ -369,12 +427,15 @@ function TeamHeaderCard({
   standing,
   recentForm,
   compact = false,
+  showLineupButton = true,
 }: {
   team: Team
   standing: ClassificationPosition | undefined
   recentForm: TeamMatchSummary[] | undefined
   /** Phone variant: no lineup button (the next-match card carries it) and a smaller crest. */
   compact?: boolean
+  /** Whether the card offers its own "Edit lineup" button (never in the compact variant). */
+  showLineupButton?: boolean
 }) {
   const { t } = useTranslation()
   return (
@@ -410,7 +471,7 @@ function TeamHeaderCard({
               {recentForm && recentForm.length > 0 && <FormStrip matches={recentForm} />}
             </Box>
           </Stack>
-          {!compact && (
+          {!compact && showLineupButton && (
             <Button component={RouterLink} to="/dashboard/lineup" variant="contained" size="small">
               {t('dashboard.editLineup')}
             </Button>
@@ -559,47 +620,56 @@ function NextMatchHero({ match, teamId }: { match: TeamMatchSummary | undefined;
   return (
     <Card sx={{ mb: 2, bgcolor: 'primaryContainer', color: 'onPrimaryContainer' }}>
       <CardContent>
-        <Stack direction="row" spacing={1} sx={{ alignItems: 'center', mb: 1, flexWrap: 'wrap', rowGap: 0.5 }}>
-          <CalendarTodayOutlinedIcon fontSize="small" />
-          <Typography variant="overline" sx={{ lineHeight: 1 }}>
-            {t('dashboard.nextMatch')}
-          </Typography>
-          <MatchKindChip kind={match.kind} competition={match.competition} onContainer />
-          <RivalryChip level={match.rivalry} />
-        </Stack>
-        <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
-          <TeamBadge teamId={match.opponentId} teamName={match.opponentName} size={48} />
+        <Stack direction={{ xs: 'column', md: 'row' }} spacing={{ xs: 0, md: 3 }} sx={{ alignItems: { md: 'center' }, justifyContent: 'space-between' }}>
           <Box sx={{ minWidth: 0 }}>
-            <Typography variant="h6" component="div" sx={{ fontWeight: 700, overflowWrap: 'anywhere', lineHeight: 1.25 }}>
-              <TeamNameLink teamId={match.opponentId}>{match.opponentName}</TeamNameLink>
-            </Typography>
-            <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center' }}>
-              <HomeAwayIcon isHome={match.isHome} />
-              <Typography variant="body2">{match.isHome ? t('dashboard.home') : t('dashboard.away')}</Typography>
+            <Stack direction="row" spacing={1} sx={{ alignItems: 'center', mb: 1, flexWrap: 'wrap', rowGap: 0.5 }}>
+              <CalendarTodayOutlinedIcon fontSize="small" />
+              <Typography variant="overline" sx={{ lineHeight: 1 }}>
+                {t('dashboard.nextMatch')}
+              </Typography>
+              <MatchKindChip kind={match.kind} competition={match.competition} onContainer />
+              <RivalryChip level={match.rivalry} />
             </Stack>
+            <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
+              <TeamBadge teamId={match.opponentId} teamName={match.opponentName} size={56} />
+              <Box sx={{ minWidth: 0 }}>
+                <Typography variant="h6" component="div" sx={{ fontWeight: 700, overflowWrap: 'anywhere', lineHeight: 1.25 }}>
+                  <TeamNameLink teamId={match.opponentId}>{match.opponentName}</TeamNameLink>
+                </Typography>
+                <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center' }}>
+                  <HomeAwayIcon isHome={match.isHome} />
+                  <Typography variant="body2">{match.isHome ? t('dashboard.home') : t('dashboard.away')}</Typography>
+                </Stack>
+              </Box>
+            </Stack>
+            <Typography variant="body2" sx={{ mt: 1.5 }}>
+              {formatDateTime(match.matchDate)}
+              {parts && ` · ${t(`dashboard.countdown.${parts.key}`, parts.params)}`}
+            </Typography>
+            {h2h && h2h.totalMatches > 0 && (
+              <Typography variant="body2" sx={{ mt: 0.5, fontWeight: 600 }}>
+                {t('dashboard.headToHeadRecord', { w: h2h.teamAWins, d: h2h.draws, l: h2h.teamBWins })}
+              </Typography>
+            )}
+            {h2h && h2h.totalMatches === 0 && (
+              <Typography variant="body2" sx={{ mt: 0.5 }}>
+                {t('dashboard.headToHeadFirstMeeting', { opponent: match.opponentName })}
+              </Typography>
+            )}
           </Box>
-        </Stack>
-        <Typography variant="body2" sx={{ mt: 1.5 }}>
-          {formatDateTime(match.matchDate)}
-          {parts && ` · ${t(`dashboard.countdown.${parts.key}`, parts.params)}`}
-        </Typography>
-        {h2h && h2h.totalMatches > 0 && (
-          <Typography variant="body2" sx={{ mt: 0.5, fontWeight: 600 }}>
-            {t('dashboard.headToHeadRecord', { w: h2h.teamAWins, d: h2h.draws, l: h2h.teamBWins })}
-          </Typography>
-        )}
-        {h2h && h2h.totalMatches === 0 && (
-          <Typography variant="body2" sx={{ mt: 0.5 }}>
-            {t('dashboard.headToHeadFirstMeeting', { opponent: match.opponentName })}
-          </Typography>
-        )}
-        <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1} sx={{ mt: 2 }}>
-          <Button component={RouterLink} to="/dashboard/lineup" variant="contained" fullWidth sx={{ maxWidth: { sm: 260 } }}>
-            {t('dashboard.editLineup')}
-          </Button>
-          <Button component={RouterLink} to={matchSummaryLink(match)} color="inherit" sx={{ maxWidth: { sm: 200 } }}>
-            {t('dashboard.viewMatch')}
-          </Button>
+          {/* Side by side on a phone-sized row, stacked in a column beside the info from md up. */}
+          <Stack
+            direction={{ xs: 'column', sm: 'row', md: 'column' }}
+            spacing={1}
+            sx={{ pt: { xs: 2, md: 0 }, flexShrink: 0, width: { md: 220 } }}
+          >
+            <Button component={RouterLink} to="/dashboard/lineup" variant="contained" fullWidth sx={{ maxWidth: { sm: 260, md: 'none' } }}>
+              {t('dashboard.editLineup')}
+            </Button>
+            <Button component={RouterLink} to={matchSummaryLink(match)} color="inherit" sx={{ maxWidth: { sm: 200, md: 'none' } }}>
+              {t('dashboard.viewMatch')}
+            </Button>
+          </Stack>
         </Stack>
       </CardContent>
     </Card>
@@ -875,34 +945,63 @@ function GroupSnapshotCard({ teamId }: { teamId: number }) {
   )
 }
 
-// The manager's players currently out on loan (count, the three returning soonest) with a link to
-// the full list on his squad tab. Not rendered at all when nobody is out.
+// The manager's players currently out on loan: a header with the total and a "see all" link to his
+// squad tab, then the three returning soonest as compact rows (player; borrowing club with its
+// country's flag and its division; and the return season - which counts in that country's seasons,
+// spelled out in the tooltip). Not rendered at all when nobody is out.
 function LoanedOutCard({ teamId, loanedOut }: { teamId: number; loanedOut: LoanedOutPlayer[] }) {
   const { t } = useTranslation()
   if (loanedOut.length === 0) return null
   return (
-    <Box sx={{ mb: 2 }} data-testid="dashboard-loaned-out">
-      <StatCard
-        icon={<OutboundOutlinedIcon color="primary" fontSize="small" />}
-        title={t('dashboard.loanedOut.title')}
-        action={
-          <Button size="small" component={RouterLink} to={`/team/${teamId}?tab=squad`}>
-            {t('dashboard.loanedOut.seeAll')}
-          </Button>
-        }
-      >
-        <Typography variant="h6" sx={{ fontWeight: 700, mb: 0.5 }}>
-          {t('dashboard.loanedOut.count', { count: loanedOut.length })}
+    <Card sx={{ mb: 2 }} data-testid="dashboard-loaned-out">
+      <Stack direction="row" spacing={1} sx={{ alignItems: 'center', pl: 2, pr: 1, pt: 1.5, pb: 0.5 }}>
+        <OutboundOutlinedIcon color="primary" fontSize="small" />
+        <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>
+          {t('dashboard.loanedOut.title')}
         </Typography>
-        <Stack spacing={0.25}>
-          {soonestLoanReturns(loanedOut, 3).map((loan) => (
-            <Typography key={loan.player.id} variant="body2" color="text.secondary">
-              {loan.player.firstName} {loan.player.lastName} · {loan.borrowingTeamName} · {t('dashboard.loanedOut.returns', { season: loan.returnSeason, country: localizedCountryName(t, loan.borrowingCountry) })}
-            </Typography>
-          ))}
-        </Stack>
-      </StatCard>
-    </Box>
+        <Chip size="small" label={loanedOut.length} sx={{ height: 20, fontWeight: 700 }} />
+        <Box sx={{ flexGrow: 1 }} />
+        <Button size="small" component={RouterLink} to={`/team/${teamId}?tab=squad`}>
+          {t('dashboard.loanedOut.seeAll')}
+        </Button>
+      </Stack>
+      <Stack divider={<Box sx={{ borderBottom: '1px solid', borderColor: 'divider' }} />} sx={{ pb: 0.5 }}>
+        {soonestLoanReturns(loanedOut, 3).map((loan) => (
+          <Stack key={loan.player.id} direction="row" spacing={1.5} sx={{ alignItems: 'center', px: 2, py: 1 }}>
+            <Box sx={{ flexGrow: 1, minWidth: 0 }}>
+              <Typography variant="body2" noWrap sx={{ fontWeight: 600 }}>
+                <PlayerNameLink playerId={loan.player.id}>
+                  {loan.player.firstName} {loan.player.lastName}
+                </PlayerNameLink>
+              </Typography>
+              <Typography variant="caption" color="text.secondary" noWrap sx={{ display: 'block' }}>
+                <CountryFlag code={loan.borrowingCountry} height={12} marginRight={0.5} />
+                <TeamNameLink teamId={loan.borrowingTeamId}>{loan.borrowingTeamName}</TeamNameLink>
+                {' · '}
+                <Link component={RouterLink} to={`/division/${loan.borrowingDivisionId}`} underline="hover" color="inherit">
+                  {formatDivisionName(t, loan.borrowingDivisionName)}
+                </Link>
+              </Typography>
+            </Box>
+            <Tooltip
+              title={t('dashboard.loanedOut.returns', {
+                season: loan.returnSeason,
+                country: localizedCountryName(t, loan.borrowingCountry),
+              })}
+            >
+              <Box sx={{ textAlign: 'right', flexShrink: 0 }}>
+                <Typography variant="caption" color="text.secondary" sx={{ display: 'block', lineHeight: 1.2 }}>
+                  {t('dashboard.loanedOut.returnsLabel')}
+                </Typography>
+                <Typography variant="body2" sx={{ fontWeight: 700 }}>
+                  {t('dashboard.loanedOut.returnSeason', { season: loan.returnSeason })}
+                </Typography>
+              </Box>
+            </Tooltip>
+          </Stack>
+        ))}
+      </Stack>
+    </Card>
   )
 }
 

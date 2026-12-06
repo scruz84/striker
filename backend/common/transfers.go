@@ -18,7 +18,7 @@ import (
 // queries that join players in (GetActiveTransferListings, GetActiveLoanListings) - scanPlayer
 // reads them back in this order.
 const playerColumnsSql = "p.player_id, COALESCE(p.team_id, 0), p.first_name, p.last_name, p.birth_day, p.goal_keeper, p.defense, p.\"lateral\", p.pass, p.midfield, " +
-	"p.dribbling, p.shot, p.\"header\", p.quick, p.creative, p.technical, p.wage, p.age, p.avatar, p.contract_years_remaining, p.birth_country, " +
+	"p.dribbling, p.shot, p.specialty, p.wage, p.age, p.avatar, p.contract_years_remaining, p.birth_country, " +
 	"p.free_agent_seasons, COALESCE(p.last_team_id, 0), COALESCE(p.shirt_number, 0), p.stamina, p.form, " +
 	"p.release_clause, p.release_clause_set_at"
 
@@ -100,7 +100,7 @@ func scanPlayer(row rowScanner, extra ...any) (*Player, error) {
 	var clauseSetAt sql.NullTime
 	dest := append([]any{&p.Id, &p.TeamId, &p.FirstName, &p.LastName, &birthDay,
 		&p.GoalKeeper, &p.Defense, &p.Lateral, &p.Pass, &p.Midfield, &p.Dribbling, &p.Shot,
-		&p.Header, &p.Quick, &p.Creative, &p.Technical, &p.Wage, &p.Age, &avatar, &p.ContractYearsRemaining, &birthCountry,
+		&p.Specialty, &p.Wage, &p.Age, &avatar, &p.ContractYearsRemaining, &birthCountry,
 		&p.FreeAgentSeasons, &p.LastTeamId, &p.ShirtNumber, &p.Stamina, &p.Form, &clause, &clauseSetAt}, extra...)
 	if err := row.Scan(dest...); err != nil {
 		return nil, err
@@ -109,6 +109,7 @@ func scanPlayer(row rowScanner, extra ...any) (*Player, error) {
 	p.BirthDay = time.UnixMilli(birthDay)
 	p.Avatar = GetAvatarFromString(avatar)
 	p.BirthCountry = birthCountry.String
+	p.normalizeSpecialty()
 	return &p, nil
 }
 

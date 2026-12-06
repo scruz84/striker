@@ -5,20 +5,26 @@ import (
 	"strings"
 )
 
-// defaultCorsAllowedOrigins are always allowed, regardless of CORS_ALLOWED_ORIGINS - the two
-// ports the frontend actually runs on locally: 5173 for `npm run dev` (Vite's default) and 3000
-// for the Dockerized/nginx-served build (the frontend service of the root docker-compose.yml). A
-// deployment adds its own public frontend origin(s) through CORS_ALLOWED_ORIGINS.
-var defaultCorsAllowedOrigins = []string{
+// devCorsAllowedOrigins are the two ports the frontend actually runs on locally: 5173 for
+// `npm run dev` (Vite's default) and 3000 for the Dockerized/nginx-served build (the frontend
+// service of the root docker-compose.yml). They are only allowed when DEV_LOGIN_ENABLED is on (a
+// local/CI backend): any page served from a visitor's own localhost could otherwise make
+// credentialed requests to a production API on that visitor's behalf. A deployment adds its own
+// public frontend origin(s) through CORS_ALLOWED_ORIGINS.
+var devCorsAllowedOrigins = []string{
 	"http://localhost:3000",
 	"http://localhost:5173",
 }
 
 // CorsAllowedOrigins returns the origins the API accepts cross-origin requests from -
-// defaultCorsAllowedOrigins plus any extra origins listed in the comma-separated
-// CORS_ALLOWED_ORIGINS environment variable (a custom local port, a staging domain, ...).
+// the local dev origins when DEV_LOGIN_ENABLED is set, plus the origins listed in the
+// comma-separated CORS_ALLOWED_ORIGINS environment variable (the deployed frontend, a custom
+// local port, a staging domain, ...).
 func CorsAllowedOrigins() []string {
-	origins := append([]string{}, defaultCorsAllowedOrigins...)
+	origins := []string{}
+	if DevLoginEnabled() {
+		origins = append(origins, devCorsAllowedOrigins...)
+	}
 	configured := os.Getenv("CORS_ALLOWED_ORIGINS")
 	if configured == "" {
 		return origins

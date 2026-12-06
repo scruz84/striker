@@ -30,7 +30,7 @@ func CupDetailsHandler(dbCtx *common.DatabaseContext) gin.HandlerFunc {
 		ties, err := common.GetCupTies(dbCtx, cupId)
 		if err != nil {
 			log.Errorf("error getting ties for cup %d: %s", cupId, err)
-			c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+			respondInternalError(c, err)
 			return
 		}
 
@@ -83,7 +83,7 @@ func CupTieEventsHandler(dbCtx *common.DatabaseContext) gin.HandlerFunc {
 		events, err := common.GetCupTieEvents(dbCtx, tieId)
 		if err != nil {
 			log.Errorf("error getting events for cup tie %d: %s", tieId, err)
-			c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+			respondInternalError(c, err)
 			return
 		}
 

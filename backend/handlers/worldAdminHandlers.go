@@ -59,7 +59,7 @@ func countryTeamCounts(c *gin.Context, dbCtx *common.DatabaseContext, keep func(
 	all, err := common.CountTeamsPerActiveCountry(dbCtx)
 	if err != nil {
 		log.Errorf("error counting teams per country for a structure check: %s", err)
-		c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+		respondInternalError(c, err)
 		return nil, false
 	}
 	counts := make(map[string]common.CountryTeams, len(all))
@@ -90,7 +90,7 @@ func AdminSetWorldConfigHandler(dbCtx *common.DatabaseContext) gin.HandlerFunc {
 		}
 		own, err := common.GetCountryStructures(dbCtx)
 		if err != nil {
-			c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+			respondInternalError(c, err)
 			return
 		}
 		counts, ok := countryTeamCounts(c, dbCtx, func(country string) bool { return own[country] == nil })
@@ -99,7 +99,7 @@ func AdminSetWorldConfigHandler(dbCtx *common.DatabaseContext) gin.HandlerFunc {
 		}
 		if err := common.SetWorldConfig(dbCtx, req.Tiers); err != nil {
 			log.Errorf("error saving world config: %s", err)
-			c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+			respondInternalError(c, err)
 			return
 		}
 		c.JSON(http.StatusOK, common.HttpResponse{Message: "world structure saved"})
@@ -111,7 +111,7 @@ func activeCountryParam(c *gin.Context, dbCtx *common.DatabaseContext) (string, 
 	code := strings.ToLower(c.Param("code"))
 	active, err := common.GetActiveCountries(dbCtx)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+		respondInternalError(c, err)
 		return "", false
 	}
 	for _, a := range active {
@@ -133,7 +133,7 @@ func AdminGetCountryStructureHandler(dbCtx *common.DatabaseContext) gin.HandlerF
 		}
 		tiers, err := common.GetCountryStructure(dbCtx, code)
 		if err != nil {
-			c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+			respondInternalError(c, err)
 			return
 		}
 		c.JSON(http.StatusOK, gin.H{"tiers": tiers})
@@ -164,7 +164,7 @@ func AdminSetCountryStructureHandler(dbCtx *common.DatabaseContext) gin.HandlerF
 		}
 		if err := common.SetCountryStructure(dbCtx, code, req.Tiers); err != nil {
 			log.Errorf("error saving %s's own structure: %s", code, err)
-			c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+			respondInternalError(c, err)
 			return
 		}
 		c.JSON(http.StatusOK, common.HttpResponse{Message: "country structure saved"})
@@ -185,7 +185,7 @@ func AdminClearCountryStructureHandler(dbCtx *common.DatabaseContext) gin.Handle
 		}
 		if err := common.SetCountryStructure(dbCtx, code, nil); err != nil {
 			log.Errorf("error clearing %s's own structure: %s", code, err)
-			c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+			respondInternalError(c, err)
 			return
 		}
 		c.JSON(http.StatusOK, common.HttpResponse{Message: "country back on the global structure"})
@@ -199,7 +199,7 @@ func AdminRecreateLeaguesHandler(dbCtx *common.DatabaseContext) gin.HandlerFunc 
 		log.Warnf("admin-triggered leagues recreate (keeping user accounts)")
 		if err := RecreateLeaguesKeepingUsers(dbCtx); err != nil {
 			log.Errorf("error recreating leagues: %s", err)
-			c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+			respondInternalError(c, err)
 			return
 		}
 		c.JSON(http.StatusOK, common.HttpResponse{Message: "leagues recreated"})
@@ -213,7 +213,7 @@ func AdminListCountriesHandler(dbCtx *common.DatabaseContext) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		active, err := common.GetActiveCountries(dbCtx)
 		if err != nil {
-			c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+			respondInternalError(c, err)
 			return
 		}
 		activeSet := make(map[string]bool, len(active))
@@ -233,7 +233,7 @@ func AdminListCountriesHandler(dbCtx *common.DatabaseContext) gin.HandlerFunc {
 		}
 		own, err := common.GetCountryStructures(dbCtx)
 		if err != nil {
-			c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+			respondInternalError(c, err)
 			return
 		}
 		countries := make([]countryStatus, 0, len(common.KnownCountries))
@@ -295,7 +295,7 @@ func AdminAddCountryHandler(dbCtx *common.DatabaseContext) gin.HandlerFunc {
 
 		active, err := common.GetActiveCountries(dbCtx)
 		if err != nil {
-			c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+			respondInternalError(c, err)
 			return
 		}
 		for _, existing := range active {
@@ -307,7 +307,7 @@ func AdminAddCountryHandler(dbCtx *common.DatabaseContext) gin.HandlerFunc {
 
 		if err := common.InsertCountry(dbCtx, code); err != nil {
 			log.Errorf("error activating country %s: %s", code, err)
-			c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+			respondInternalError(c, err)
 			return
 		}
 
@@ -322,7 +322,7 @@ func AdminAddCountryHandler(dbCtx *common.DatabaseContext) gin.HandlerFunc {
 		leagueIds, err := common.GetLeagueIdsForCountry(dbCtx, code)
 		if err != nil {
 			log.Errorf("error listing leagues for newly added country %s: %s", code, err)
-			c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+			respondInternalError(c, err)
 			return
 		}
 
@@ -372,7 +372,7 @@ func AdminSetCountryKickoffHandler(dbCtx *common.DatabaseContext) gin.HandlerFun
 		}
 		shape, err := common.GetCountryPyramidShape(dbCtx, code)
 		if err != nil {
-			c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+			respondInternalError(c, err)
 			return
 		}
 		tierCount := max(shape.TierCount(), len(common.EffectiveStructure(dbCtx, code)))
@@ -382,7 +382,7 @@ func AdminSetCountryKickoffHandler(dbCtx *common.DatabaseContext) gin.HandlerFun
 				return
 			}
 			log.Errorf("error setting %s's league kickoff: %s", code, err)
-			c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+			respondInternalError(c, err)
 			return
 		}
 		if _, err := engine.RescheduleUnplayedMatchesForCountry(dbCtx, code); err != nil {
@@ -417,7 +417,7 @@ func AdminRescheduleCountryHandler(dbCtx *common.DatabaseContext) gin.HandlerFun
 
 		active, err := common.GetActiveCountries(dbCtx)
 		if err != nil {
-			c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+			respondInternalError(c, err)
 			return
 		}
 		isActive := false
@@ -435,7 +435,7 @@ func AdminRescheduleCountryHandler(dbCtx *common.DatabaseContext) gin.HandlerFun
 		leagues, err := engine.RescheduleUnplayedMatchesForCountry(dbCtx, code)
 		if err != nil {
 			log.Errorf("error rescheduling unplayed matches for country %s: %s", code, err)
-			c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+			respondInternalError(c, err)
 			return
 		}
 		log.Infof("admin-triggered reschedule of %s's unplayed matches (%d leagues)", code, leagues)
@@ -482,7 +482,7 @@ func AdminAddDivisionHandler(dbCtx *common.DatabaseContext) gin.HandlerFunc {
 
 		active, err := common.GetActiveCountries(dbCtx)
 		if err != nil {
-			c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+			respondInternalError(c, err)
 			return
 		}
 		isActive := false
@@ -512,7 +512,7 @@ func AdminAddDivisionHandler(dbCtx *common.DatabaseContext) gin.HandlerFunc {
 
 		existingLeagues, err := common.GetLeagueIdsForCountryTier(dbCtx, code, req.Tier)
 		if err != nil {
-			c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+			respondInternalError(c, err)
 			return
 		}
 		if len(existingLeagues) > 0 {
@@ -571,7 +571,7 @@ func AdminListLeaguesHandler(dbCtx *common.DatabaseContext) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		leagues, err := common.ListLeaguesForAdmin(dbCtx)
 		if err != nil {
-			c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+			respondInternalError(c, err)
 			return
 		}
 		c.JSON(http.StatusOK, leagues)
@@ -609,7 +609,7 @@ func AdminSetLeagueScheduleHandler(dbCtx *common.DatabaseContext) gin.HandlerFun
 		}
 		if err := common.SetLeagueSchedule(dbCtx, leagueId, schedule); err != nil {
 			log.Errorf("error setting schedule for league %d: %s", leagueId, err)
-			c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+			respondInternalError(c, err)
 			return
 		}
 		if err := engine.RescheduleUnplayedMatches(dbCtx, leagueId, schedule); err != nil {
@@ -631,7 +631,7 @@ func AdminClearLeagueScheduleHandler(dbCtx *common.DatabaseContext) gin.HandlerF
 		}
 		if err := common.ClearLeagueSchedule(dbCtx, leagueId); err != nil {
 			log.Errorf("error clearing schedule for league %d: %s", leagueId, err)
-			c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+			respondInternalError(c, err)
 			return
 		}
 		if err := engine.RescheduleUnplayedMatchesForLeagues(dbCtx, []int64{leagueId}); err != nil {
@@ -668,7 +668,7 @@ func AdminSetUserAdminHandler(dbCtx *common.DatabaseContext) gin.HandlerFunc {
 
 		if err := common.SetUserAdmin(dbCtx, userId, req.IsAdmin); err != nil {
 			log.Errorf("error setting admin=%v for user %d: %s", req.IsAdmin, userId, err)
-			c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+			respondInternalError(c, err)
 			return
 		}
 		c.JSON(http.StatusOK, common.HttpResponse{Message: "user updated"})

@@ -3,7 +3,7 @@
 ## Purpose
 The regional (international) club cups - European Cup, Copa America, Asian Cup, African Cup:
 when a region starts a new edition from its countries' new league champions, who enters (each
-country's top two), how the first round is drawn, how editions are numbered, and how the start
+country's top two plus 3rd-place wildcards towards a power of two), how the first round is drawn, how editions are numbered, who is told when one starts, and how the start
 stays safe on several engine replicas.
 
 ## Requirements
@@ -54,6 +54,56 @@ Each fresh country SHALL enter once, with the champion and the runner-up (final 
 - **WHEN** the migration runs on a database whose last European Cup had Spain's season-3 champion
 - **THEN** that entry is kept as Spain's 1st place and Spain is fresh only after finishing season 4
 
+### Requirement: Regional cup wildcards
+When the champions and runners-up are not a power of two, the engine SHALL add wildcards to fill it up towards the next power of two. A wildcard is the team that finished 3rd in a fresh country's latest tier-1 season, one per country at most, taken by current league points (ties at random). With fewer 3rd places than places, it adds all of them and the draw gives the byes left. Each is recorded with its position and its country's champion season, so it never makes a country fresh.
+
+#### Scenario: Three countries
+- **WHEN** Spain, France and Italy are fresh with 6 champions and runners-up
+- **THEN** the two 3rd places with the most points join, the field is 8 and round 1 has 4 ties and no bye
+
+#### Scenario: Five countries
+- **WHEN** five countries are fresh with 10 champions and runners-up
+- **THEN** their five 3rd places join, the field is 15 and round 1 has 7 ties and 1 bye
+
+#### Scenario: Nine countries
+- **WHEN** nine countries are fresh with 18 champions and runners-up
+- **THEN** their nine 3rd places join, the field is 27 and round 1 has 11 ties and 5 byes
+
+#### Scenario: Only 3rd places
+- **WHEN** a country's 4th place has more points than another country's 3rd place and places are left
+- **THEN** only the 3rd places join
+
+#### Scenario: Field already a power of two
+- **WHEN** four countries are fresh with 8 champions and runners-up
+- **THEN** no wildcard joins
+
+#### Scenario: Not enough candidates
+- **WHEN** a field of 6 has no 3rd place recorded in any country
+- **THEN** no wildcard joins and round 1 gives 2 byes
+
+#### Scenario: Wildcards do not make a country fresh
+- **WHEN** a country's 3rd place played as a wildcard and it has no newer champion
+- **THEN** the country is not fresh for the next edition
+
+### Requirement: Regional cup entry notification
+When an edition starts, the owner of every entrant team (champion, runner-up or wildcard) SHALL get one cup notification saying the team is in, who it plays in round 1 or that it has a bye, and linking to `/international-cup?region=<region>&cup=<cup>`. A wildcard's text says so. A team without an owner gets nothing, and a failure to notify MUST NOT undo the edition.
+
+#### Scenario: Qualified team with an owner
+- **WHEN** a European Cup edition starts and a Spanish champion has an owner
+- **THEN** the owner gets "qualified for the international cup (edition N) and plays X in round 1" with a link to that edition
+
+#### Scenario: Wildcard
+- **WHEN** a team enters as a 3rd-place wildcard
+- **THEN** its owner's notification says it got a wildcard
+
+#### Scenario: Bye
+- **WHEN** an entrant has a bye in round 1
+- **THEN** its owner's notification says it has a bye instead of naming an opponent
+
+#### Scenario: CPU team
+- **WHEN** an entrant has no owner
+- **THEN** no notification is created for it
+
 ### Requirement: Regional cup editions
 An edition SHALL be created with its entries and first round in one transaction, numbered 1, 2, 3... within its region, and run as a single-elimination cup, one round a day, each tie kicking off at 20:45 in its home side's country (see match-scheduling). The cups are European Cup, Copa America, Asian Cup and African Cup.
 
@@ -102,22 +152,26 @@ The International Cup page SHALL read `region` and `cup` from its URL. With a va
 - **THEN** the page shows the latest Copa America edition
 
 ### Requirement: Regional cup draw
-With N entrants and P the largest power of two ≤ N, round 1 SHALL give 2P − N byes when N ≠ P. Byes go to champions first, then runners-up, each by current league points (ties at random), unless moving a bye to a team of the same position avoids a same-country tie. The other teams are paired champion vs a runner-up of another country where possible, and never two teams of one country when another pairing exists. Byes alternate with real ties so two byes never meet in round 2.
+Round 1 SHALL pair each team, best final position first, with the weakest team left of another country; two teams of one country never meet when another pairing exists. If the field is still not a power of two (too few wildcard candidates), with P the largest power of two ≤ N, round 1 gives 2P − N byes to the best positions first, then by current league points (ties at random), unless moving a bye to a team of the same position avoids a same-country tie. Byes alternate with real ties so two byes never meet in round 2.
 
 #### Scenario: Two countries
 - **WHEN** Spain (A1, A2) and France (B1, B2) enter
 - **THEN** round 1 is A1 vs B2 and B1 vs A2, with no byes
 
-#### Scenario: Three countries
-- **WHEN** Spain, France and Italy enter with 6 teams and Spain's and France's champions have the most points among the champions
-- **THEN** A1 and B1 get byes, C1 plays A2 or B2, and the other two runners-up play each other
-
 #### Scenario: Four countries
 - **WHEN** four countries enter with 8 teams
 - **THEN** there are no byes and every round-1 tie is a champion against another country's runner-up
 
+#### Scenario: Champions meet the lowest positions
+- **WHEN** a field of 8 is three countries' top two plus two 3rd-place wildcards
+- **THEN** each champion plays a runner-up or wildcard of another country and no two champions meet
+
+#### Scenario: Byes when wildcards run out
+- **WHEN** Spain, France and Italy enter with 6 teams, no wildcard candidate exists and Spain's and France's champions have the most points among the champions
+- **THEN** A1 and B1 get byes, C1 plays A2 or B2, and the other two runners-up play each other
+
 #### Scenario: Bye that avoids a same-country tie
-- **WHEN** Spain (A1, A2) and France (B1, no runner-up) enter and B1 has more points than A1
+- **WHEN** Spain (A1, A2) and France (B1, no runner-up) enter with no wildcard candidate and B1 has more points than A1
 - **THEN** A1 gets the bye and B1 plays A2, instead of A1 playing A2
 
 #### Scenario: Round 2 after byes
@@ -127,13 +181,13 @@ With N entrants and P the largest power of two ≤ N, round 1 SHALL give 2P − 
 ## Code map
 
 - Engine: `backend/engine/cups.go` (`StartRegionalCupsIfDue`, `regionalCupEntrants`,
-  `regionalCupTeams`, `RegionalCupEntrantsPerCountry`, `MinRegionalCupCountries`,
+  `regionalCupTeams`, `regionalCupWildcards`, `notifyRegionalCupEntrants`, `regionalCupEntryMessage`, `RegionalCupEntrantsPerCountry`, `MinRegionalCupCountries`,
   `RegionalCupMaxUnusedChampions`, `internationalCupNames`, `cupTieKickoff`), the draw in
   `engine/regionalcupdraw.go` (`regionalCupFirstRound`), run by `RegionalCupJob`
   (`engine/tasks.go`, `StartRegionalCupScheduler` in `engine/scheduler.go`). Rounds advance through `AdvanceCups` like a domestic cup; a completed
   edition is recorded in its champion's history by `recordCupTitle` (see team-history).
 - Data: `backend/common/regionalcups.go` (`GetRegionalCupCountryStates`, `RegionalCupEntrant`,
-  `HasActiveRegionalCup`, `CreateRegionalCup`, `GetInternationalCupEntries`), `common/cups.go`
+  `GetRegionalCupWildcardCandidates`, `HasActiveRegionalCup`, `CreateRegionalCup`, `GetInternationalCupEntries`), `common/cups.go`
   (`GetLatestCupForRegion`); regions in `common/regions.go` (`RegionForCountry`); lock `LockNamespaceRegionalCupStart` (`common/enginelocks.go`).
 - Schema: `resources/sql/history/init103_international_cup_entries.sql`
   (`international_cup_entries`), `init112_international_cup_runners_up.sql` (`final_position`,
@@ -141,5 +195,5 @@ With N entrants and P the largest power of two ≤ N, round 1 SHALL give 2P − 
 - API: `LatestInternationalCupHandler` (`handlers/cupHandlers.go`).
 - Frontend: `features/cup/InternationalCupPage.tsx` (`INTERNATIONAL_CUP_REGIONS`, one tab per
   region, `?region=` / `?cup=` URL parameters); test `features/cup/InternationalCupPage.test.tsx`.
-- Tests: `engine/cups_test.go` (`regionalCupEntrants`), `engine/regionalcupdraw_test.go`,
+- Tests: `engine/cups_test.go` (`regionalCupEntrants`), `engine/regionalcupwildcards_test.go`, `engine/regionalcupdraw_test.go`,
   `engine/cups_integration_test.go`, `engine/engine_replicas_integration_test.go`.

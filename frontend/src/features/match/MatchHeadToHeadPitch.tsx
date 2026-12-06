@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next'
 import type { Lineup, Player } from '../../api/types'
 import { FORMATION_POSITION_COUNTS, FORMATION_BALANCED, POSITION_LABEL_KEYS } from '../../api/types'
 import { PitchField, PitchSlotPosition } from '../../components/pitch/PitchField'
-import { layoutHeadToHeadSlots, PITCH_HEIGHT_HEAD_TO_HEAD, type PitchSlot } from '../../components/pitch/pitchLayout'
+import { layoutHeadToHeadSlots, PITCH_HEIGHT_HEAD_TO_HEAD, labelMaxWidth, type PitchSlot } from '../../components/pitch/pitchLayout'
 import { MatchPitchChip, slotIndexWithinPosition } from './MatchPitchChip'
 
 interface MatchHeadToHeadPitchProps {
@@ -66,7 +66,12 @@ function renderTeamSlots(
         pitchHeight={PITCH_HEIGHT_HEAD_TO_HEAD}
       >
         {player ? (
-          <MatchPitchChip player={player} rating={rating} captain={lineup.captainId !== undefined && lineup.captainId === playerId} />
+          <MatchPitchChip
+            player={player}
+            rating={rating}
+            captain={lineup.captainId !== undefined && lineup.captainId === playerId}
+            nameMaxWidth={labelMaxWidth(slots, slot, 68, 84)}
+          />
         ) : (
           <Box
             sx={{

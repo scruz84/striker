@@ -34,14 +34,14 @@ func (s InjurySimulation) Apply(dbCtx *common.DatabaseContext, match *common.Mat
 	isHome := s.r.Float32() < 0.5
 	side := sideOf(match, isHome)
 
-	player, position := pickOutfieldPlayer(s.r, side.playersByPosition)
+	player, position := pickOutfieldPlayerWeighted(s.r, side.playersByPosition, injuryWeight(side.players))
 	if player == -1 {
 		// no eligible outfield player left on this team
 		return
 	}
 
 	removePlayerFromPosition(side.playersByPosition, position, player)
-	matches := MinInjuryMatches + s.r.Intn(MaxInjuryMatches-MinInjuryMatches+1)
+	matches := injuryMatches(MinInjuryMatches+s.r.Intn(MaxInjuryMatches-MinInjuryMatches+1), (*side.players)[player].Specialty)
 	match.PendingUnavailabilities = append(match.PendingUnavailabilities, common.PendingUnavailability{
 		PlayerId: player,
 		Reason:   common.UNAVAILABLE_INJURY,
@@ -97,4 +97,16 @@ func bringOnInjuryReplacement(match *common.MatchSimulation, side teamSide, posi
 		HomeGoals:             match.HomeGoals,
 		AwayGoals:             match.AwayGoals,
 	})
+}
+
+// injuryMatches is how long an injury sidelines a player: the rolled matches, one fewer for an
+// Ironman but never below MinInjuryMatches.
+func injuryMatches(rolled int, specialty common.Specialty) int {
+	if specialty != common.SpecialtyIronman {
+		return rolled
+	}
+	if rolled-common.IronmanInjuryReduction < MinInjuryMatches {
+		return MinInjuryMatches
+	}
+	return rolled - common.IronmanInjuryReduction
 }

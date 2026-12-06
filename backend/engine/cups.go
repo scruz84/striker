@@ -6,6 +6,7 @@ import (
 	"github.com/scruz84/striker/common"
 	log "github.com/sirupsen/logrus"
 	"math/rand"
+	"sort"
 	"sync"
 	"time"
 )
@@ -192,6 +193,45 @@ func regionalCupTeams(entrants []common.RegionalCupCountryState) []common.Region
 	return teams
 }
 
+// regionalCupWildcards fills teams (the guaranteed entrants, see regionalCupTeams) up towards the
+// next power of two with wildcards taken from candidates, so fewer teams skip round 1 for a bye
+// (openspec/specs/international-cup "Regional cup wildcards"). Only a country's 3rd place
+// (common.RegionalCupWildcardPosition) can be a wildcard, and a country sends one at most, so the
+// candidates are ranked by points alone (current league points, see
+// classificationPointsForSeeding), ties in random order. With fewer candidates than places it
+// returns all of them and the draw gives the byes that remain. Pure, so it is unit-tested without a
+// database.
+func regionalCupWildcards(teams, candidates []common.RegionalCupEntrant, points map[int64]int, r *rand.Rand) []common.RegionalCupEntrant {
+	need := smallestPowerOfTwoAtLeast(len(teams)) - len(teams)
+	if need <= 0 || len(candidates) == 0 {
+		return nil
+	}
+	entered := make(map[int64]bool, len(teams))
+	sent := make(map[string]bool, len(teams))
+	for _, t := range teams {
+		entered[t.TeamId] = true
+	}
+	pool := make([]common.RegionalCupEntrant, 0, len(candidates))
+	for _, c := range candidates {
+		if c.FinalPosition == common.RegionalCupWildcardPosition && !entered[c.TeamId] {
+			pool = append(pool, c)
+		}
+	}
+	r.Shuffle(len(pool), func(i, j int) { pool[i], pool[j] = pool[j], pool[i] })
+	sort.SliceStable(pool, func(i, j int) bool { return points[pool[i].TeamId] > points[pool[j].TeamId] })
+	wildcards := make([]common.RegionalCupEntrant, 0, need)
+	for _, c := range pool {
+		if len(wildcards) == need {
+			break
+		}
+		if !sent[c.Country] {
+			sent[c.Country] = true
+			wildcards = append(wildcards, c)
+		}
+	}
+	return wildcards
+}
+
 // StartRegionalCupsIfDue starts a new edition of every region's international club cup that is
 // due (see regionalCupEntrants and openspec/specs/international-cup). Runs every few minutes (see
 // StartRegionalCupScheduler) under one global advisory lock taken without waiting: a replica that
@@ -249,16 +289,38 @@ func startRegionalCupIfDue(dbCtx *common.DatabaseContext, region string, countri
 	}
 
 	teams := regionalCupTeams(entrants)
-	teamIds := make([]int64, len(teams))
+	now := time.Now()
+	r := rand.New(rand.NewSource(now.UnixNano()))
+
+	// Fill the field up to a power of two with wildcards so nobody gets a bye (see
+	// regionalCupWildcards). The candidates are only read, and ranked, when the field needs them.
+	var candidates []common.RegionalCupEntrant
+	if smallestPowerOfTwoAtLeast(len(teams)) != len(teams) {
+		countries := make([]string, len(entrants))
+		for i, e := range entrants {
+			countries[i] = e.Country
+		}
+		if candidates, err = common.GetRegionalCupWildcardCandidates(dbCtx, InternationalCupTier, countries); err != nil {
+			return err
+		}
+	}
+	teamIds := make([]int64, 0, len(teams)+len(candidates))
+	for _, e := range teams {
+		teamIds = append(teamIds, e.TeamId)
+	}
+	for _, e := range candidates {
+		teamIds = append(teamIds, e.TeamId)
+	}
+	points := classificationPointsForSeeding(dbCtx, teamIds)
+	guaranteed := len(teams)
+	teams = append(teams, regionalCupWildcards(teams, candidates, points, r)...)
 	teamCountry := make(map[int64]string, len(teams))
-	for i, e := range teams {
-		teamIds[i] = e.TeamId
+	for _, e := range teams {
 		teamCountry[e.TeamId] = e.Country
 	}
-	now := time.Now()
+
 	regionalCup := &common.Cup{Region: region}
-	r := rand.New(rand.NewSource(now.UnixNano()))
-	pairs := regionalCupFirstRound(teams, classificationPointsForSeeding(dbCtx, teamIds), r)
+	pairs := regionalCupFirstRound(teams, points, r)
 	ties := make([]common.RegionalCupTieSeed, 0, len(pairs))
 	for _, pair := range pairs {
 		// A bye is always the second side (see regionalCupFirstRound).
@@ -273,8 +335,79 @@ func startRegionalCupIfDue(dbCtx *common.DatabaseContext, region string, countri
 	if err != nil {
 		return err
 	}
-	log.Infof("%s edition %d (cup %d) started with %d teams from %d countries", internationalCupName(region), edition, cupId, len(teams), len(entrants))
+	log.Infof("%s edition %d (cup %d) started with %d teams (%d wildcards) from %d countries", internationalCupName(region), edition, cupId, len(teams), len(teams)-guaranteed, len(entrants))
+	notifyRegionalCupEntrants(dbCtx, region, cupId, edition, teams, pairs)
 	return nil
+}
+
+// regionalCupEntryMessage is the notification a regional cup entrant's owner gets when its edition
+// starts: it says the team is in (as a wildcard when it is one), and who it plays in round 1 - or
+// that it has a bye. opponent is "" for a bye. Pure, so the four wordings are unit-tested.
+func regionalCupEntryMessage(team string, edition int, wildcard bool, opponent string) common.NotificationMessage {
+	params := map[string]any{"team": team, "edition": edition}
+	var text, key string
+	switch {
+	case wildcard && opponent == "":
+		text = fmt.Sprintf("%s got a wildcard for international cup edition %d and has a bye in round 1.", team, edition)
+		key = "notifications.messages.regionalCupWildcardBye"
+	case wildcard:
+		text = fmt.Sprintf("%s got a wildcard for international cup edition %d and plays %s in round 1.", team, edition, opponent)
+		key = "notifications.messages.regionalCupWildcard"
+	case opponent == "":
+		text = fmt.Sprintf("%s qualified for international cup edition %d and has a bye in round 1.", team, edition)
+		key = "notifications.messages.regionalCupQualifiedBye"
+	default:
+		text = fmt.Sprintf("%s qualified for international cup edition %d and plays %s in round 1.", team, edition, opponent)
+		key = "notifications.messages.regionalCupQualified"
+	}
+	if opponent != "" {
+		params["opponent"] = opponent
+	}
+	return common.NotificationMessage{Text: text, Key: key, Params: params}
+}
+
+// notifyRegionalCupEntrants tells the owner of every entrant of a freshly created edition that its
+// team is in, linking to that edition's page. Best-effort and run once, by the replica that created
+// the edition under the regional cup start lock: a CPU team has no owner and gets nothing, and a
+// failure is only logged - the edition already exists.
+func notifyRegionalCupEntrants(dbCtx *common.DatabaseContext, region string, cupId int64, edition int, teams []common.RegionalCupEntrant, pairs [][2]int64) {
+	opponent := make(map[int64]int64, len(pairs)*2)
+	for _, pair := range pairs {
+		opponent[pair[0]] = pair[1]
+		if pair[1] != ByeTeamId {
+			opponent[pair[1]] = pair[0]
+		}
+	}
+	names := make(map[int64]string, len(teams))
+	teamName := func(teamId int64) string {
+		if name, ok := names[teamId]; ok {
+			return name
+		}
+		team, err := common.GetTeamById(teamId, dbCtx)
+		if err != nil {
+			log.Errorf("error getting team %d for its international cup notification: %s", teamId, err)
+			return ""
+		}
+		names[teamId] = team.TeamName
+		return team.TeamName
+	}
+	link := fmt.Sprintf("/international-cup?region=%s&cup=%d", region, cupId)
+	for _, e := range teams {
+		name := teamName(e.TeamId)
+		if name == "" {
+			continue
+		}
+		rival := ""
+		if opponentId := opponent[e.TeamId]; opponentId != ByeTeamId {
+			if rival = teamName(opponentId); rival == "" {
+				continue
+			}
+		}
+		msg := regionalCupEntryMessage(name, edition, e.FinalPosition >= common.RegionalCupWildcardPosition, rival)
+		if err := common.NotifyTeamOwnerWithLink(dbCtx, e.TeamId, common.NOTIFICATION_CUP, msg, link); err != nil {
+			log.Errorf("error notifying team %d of international cup %d: %s", e.TeamId, cupId, err)
+		}
+	}
 }
 
 // cupRoundGap is how far ahead of "now" a World Cup knockout round's ties are scheduled - for a

@@ -26,14 +26,14 @@ func GetNotificationsHandler(dbCtx *common.DatabaseContext) gin.HandlerFunc {
 		notifications, err := common.GetNotifications(dbCtx, *userId, RecentNotificationsLimit)
 		if err != nil {
 			log.Errorf("error getting notifications for user %d: %s", *userId, err)
-			c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+			respondInternalError(c, err)
 			return
 		}
 
 		unread, err := common.GetUnreadNotificationCount(dbCtx, *userId)
 		if err != nil {
 			log.Errorf("error getting unread notification count for user %d: %s", *userId, err)
-			c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+			respondInternalError(c, err)
 			return
 		}
 
@@ -58,7 +58,7 @@ func MarkNotificationReadHandler(dbCtx *common.DatabaseContext) gin.HandlerFunc 
 
 		if err := common.MarkNotificationRead(dbCtx, notificationId, *userId); err != nil {
 			log.Errorf("error marking notification %d read: %s", notificationId, err)
-			c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+			respondInternalError(c, err)
 			return
 		}
 
@@ -77,7 +77,7 @@ func MarkAllNotificationsReadHandler(dbCtx *common.DatabaseContext) gin.HandlerF
 
 		if err := common.MarkAllNotificationsRead(dbCtx, *userId); err != nil {
 			log.Errorf("error marking all notifications read for user %d: %s", *userId, err)
-			c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+			respondInternalError(c, err)
 			return
 		}
 
@@ -102,7 +102,7 @@ func DeleteNotificationHandler(dbCtx *common.DatabaseContext) gin.HandlerFunc {
 
 		if err := common.DeleteNotification(dbCtx, notificationId, *userId); err != nil {
 			log.Errorf("error deleting notification %d: %s", notificationId, err)
-			c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+			respondInternalError(c, err)
 			return
 		}
 
@@ -121,7 +121,7 @@ func DeleteAllNotificationsHandler(dbCtx *common.DatabaseContext) gin.HandlerFun
 
 		if err := common.DeleteAllNotifications(dbCtx, *userId); err != nil {
 			log.Errorf("error deleting all notifications for user %d: %s", *userId, err)
-			c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+			respondInternalError(c, err)
 			return
 		}
 
@@ -142,7 +142,7 @@ func GetNotificationPreferencesHandler(dbCtx *common.DatabaseContext) gin.Handle
 		prefs, err := common.GetNotificationPreferences(dbCtx, *userId)
 		if err != nil {
 			log.Errorf("error getting notification preferences for user %d: %s", *userId, err)
-			c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+			respondInternalError(c, err)
 			return
 		}
 
@@ -167,7 +167,7 @@ func SetNotificationPreferencesHandler(dbCtx *common.DatabaseContext) gin.Handle
 
 		if err := common.SetNotificationPreferences(dbCtx, *userId, prefs); err != nil {
 			log.Errorf("error setting notification preferences for user %d: %s", *userId, err)
-			c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+			respondInternalError(c, err)
 			return
 		}
 
@@ -200,7 +200,7 @@ func SetUserLanguageHandler(dbCtx *common.DatabaseContext) gin.HandlerFunc {
 
 		if err := common.SetUserLanguage(dbCtx, *userId, req.Language); err != nil {
 			log.Errorf("error setting language for user %d: %s", *userId, err)
-			c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+			respondInternalError(c, err)
 			return
 		}
 
@@ -233,10 +233,16 @@ func SubscribeToPushHandler(dbCtx *common.DatabaseContext) gin.HandlerFunc {
 			c.JSON(http.StatusBadRequest, GetError(0, "invalid push subscription payload"))
 			return
 		}
+		// The server later POSTs to this URL, so it must be a real browser push service - see
+		// common.ValidatePushEndpoint.
+		if err := common.ValidatePushEndpoint(req.Endpoint); err != nil {
+			c.JSON(http.StatusBadRequest, GetError(0, "invalid push subscription endpoint"))
+			return
+		}
 
 		if err := common.SavePushSubscription(dbCtx, *userId, req.Endpoint, req.Keys.P256dh, req.Keys.Auth); err != nil {
 			log.Errorf("error saving push subscription for user %d: %s", *userId, err)
-			c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+			respondInternalError(c, err)
 			return
 		}
 
@@ -264,7 +270,7 @@ func UnsubscribeFromPushHandler(dbCtx *common.DatabaseContext) gin.HandlerFunc {
 
 		if err := common.DeletePushSubscriptionByEndpoint(dbCtx, *userId, req.Endpoint); err != nil {
 			log.Errorf("error deleting push subscription for user %d: %s", *userId, err)
-			c.JSON(http.StatusInternalServerError, GetError(0, err.Error()))
+			respondInternalError(c, err)
 			return
 		}
 

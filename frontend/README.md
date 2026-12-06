@@ -17,6 +17,10 @@ Requires the backend running locally (see `../backend/README.md`, or `docker com
 postgres redis` from the repository root) on `http://localhost:1984` by default (configurable via
 `VITE_API_ENDPOINT`).
 
+Open the app at `http://localhost:5173` (not `127.0.0.1`). The backend only trusts that origin when
+it runs with `DEV_LOGIN_ENABLED=true`; with real Google sign-in, start it with
+`CORS_ALLOWED_ORIGINS=http://localhost:5173`. See `../HOWTO_RUN.md`, "Development environment".
+
 ## Checks
 
 ```bash

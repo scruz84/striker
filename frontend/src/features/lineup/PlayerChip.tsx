@@ -16,7 +16,10 @@ import { useTranslation } from 'react-i18next'
 import { POSITION_SHORT_LABEL_KEYS, type Player, type PlayerUnavailability } from '../../api/types'
 import { CartoonAvatar } from '../../components/avatar/CartoonAvatar'
 import { SkillChipsRow } from '../../components/SkillChipsRow'
+import { SpecialtyChip } from '../../components/SpecialtyChip'
+import { SpecialtyIcon } from '../../components/SpecialtyIcon'
 import { bestCorePosition, overallRating, ratingTierColor } from '../../utils/playerRating'
+import { specialtyKey } from '../../utils/specialties'
 import { TransferListedBadge } from './TransferListedBadge'
 import { UnavailabilityBadge } from './UnavailabilityBadge'
 import { CountryFlag } from '../../components/CountryFlag'
@@ -47,6 +50,9 @@ interface PlayerChipProps {
   /** The player's lineup role label(s) ("C", "P", "FK" - see MatchLineupForm), shown under the
    * name on the pitch. */
   roleBadge?: string
+  /** A CSS max-width for the name label, wider than the 60px chip where its row has room (see
+   * pitchLayout.labelMaxWidth): a long surname is then cut short later. Undefined keeps the label inside the chip. */
+  nameMaxWidth?: string
 }
 
 // The ring drawn around a selected/highlighted player's avatar - a plain colored ring for the one
@@ -86,6 +92,7 @@ export function PlayerChip({
   forSale,
   replacedBy,
   roleBadge,
+  nameMaxWidth,
 }: PlayerChipProps) {
   const { t } = useTranslation()
   const theme = useTheme()
@@ -94,7 +101,8 @@ export function PlayerChip({
 
   const rating = overallRating(player)
   const position = bestCorePosition(player)
-  const label = `${player.firstName} ${player.lastName} (${player.age})`
+  const specialtyName = specialtyKey(player.specialty)
+  const label = `${player.firstName} ${player.lastName} (${player.age})${specialtyName ? `, ${t(`specialties.${specialtyName}.name`)}` : ''}`
   const ratingColor = ratingTierColor(rating, theme.palette)
 
   // Field chips: ONE tap target - the avatar and the name under it select/move the player. The
@@ -174,8 +182,25 @@ export function PlayerChip({
         <Typography
           noWrap
           variant="chipLabel"
-          sx={{ mt: 0.5, px: 0.5, maxWidth: '100%', borderRadius: 1, bgcolor: 'rgba(0,0,0,0.65)', color: '#fff', textAlign: 'center' }}
+          sx={{
+            mt: 0.5,
+            px: 0.5,
+            // 'max-content' lets the label be wider than the 60px chip; it is centred on it and stays
+            // inside the row's free space (see `nameMaxWidth`).
+            maxWidth: '100%',
+            // Needs container query units; a browser without them keeps the label inside the chip.
+            ...(nameMaxWidth && { '@supports (width: 1cqw)': { width: 'max-content', maxWidth: nameMaxWidth } }),
+            borderRadius: 1,
+            bgcolor: 'rgba(0,0,0,0.65)',
+            color: '#fff',
+            textAlign: 'center',
+          }}
         >
+          {player.specialty ? (
+            <Box component="span" sx={{ mr: '2px' }}>
+              <SpecialtyIcon specialty={player.specialty} size={11} color="#ffd54f" />
+            </Box>
+          ) : null}
           {player.lastName}
         </Typography>
         {unavailability && replacedBy && (
@@ -227,6 +252,11 @@ export function PlayerChip({
             <Typography variant="body2" noWrap sx={{ fontWeight: 600, lineHeight: 1.25 }}>
               <CountryFlag code={player.birthCountry} height={14} marginRight={0.5} />
               {player.firstName} {player.lastName}
+              {player.specialty ? (
+                <Box component="span" sx={{ ml: 0.5 }}>
+                  <SpecialtyIcon specialty={player.specialty} size={15} />
+                </Box>
+              ) : null}
             </Typography>
             <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center' }}>
               <Chip
@@ -262,6 +292,11 @@ export function PlayerChip({
       <Collapse in={expanded} unmountOnExit>
         <Box sx={{ px: 1, pb: 1 }}>
           <SkillChipsRow player={player} />
+          {player.specialty ? (
+            <Box sx={{ mt: 0.5 }}>
+              <SpecialtyChip specialty={player.specialty} />
+            </Box>
+          ) : null}
           <Link component={RouterLink} to={`/player/${player.id}`} underline="hover" variant="body2" sx={{ display: 'inline-flex', alignItems: 'center', minHeight: 44 }}>
             {t('playerCard.viewProfile')}
           </Link>

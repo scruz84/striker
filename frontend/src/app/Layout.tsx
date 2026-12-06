@@ -15,7 +15,7 @@ import { DetailBackBar } from './DetailBackBar'
 import { Header } from './Header'
 import { NavDrawer } from './NavDrawer'
 import { NavRail } from './NavRail'
-import { findDetailRoute, useNavMode } from './navigation'
+import { findDetailRoute, isWideContentPath, useNavMode } from './navigation'
 import { Subheader } from './Subheader'
 
 // The legal texts stay readable by everyone, including a user still waiting at a gate.
@@ -80,7 +80,7 @@ export function Layout() {
           }}
         >
           {detailRoute ? <DetailBackBar route={detailRoute} /> : <Subheader />}
-          <Container maxWidth="lg" sx={{ py: { xs: 2, md: 3 } }}>
+          <Container maxWidth={isWideContentPath(location.pathname) ? 'xl' : 'lg'} sx={{ py: { xs: 2, md: 3 } }}>
             {/* The session check failed (no network, server down) and nothing is known about the
                 user yet - say so instead of showing the guest UI; useMe keeps retrying. */}
             {sessionUnknown && loggedUser === undefined && (

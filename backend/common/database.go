@@ -107,7 +107,7 @@ const GetPlayerFullNameStmtSql = "SELECT first_name, last_name FROM players WHER
 // players; a prospect only joins this list once actually promoted (see PromoteFromAcademy). See
 // GetCantera for the separate query that lists a team's current academy pool instead.
 const GetPlayersFromTeamStmtSql = "SELECT player_id, p.team_id, first_name, last_name, birth_day, goal_keeper, defense, \"lateral\", pass, midfield, " +
-	"dribbling, shot, \"header\", quick, creative, technical, wage, age, avatar, contract_years_remaining, birth_country, " +
+	"dribbling, shot, specialty, wage, age, avatar, contract_years_remaining, birth_country, " +
 	"COALESCE(shirt_number, 0), stamina, form " +
 	"FROM teams t JOIN players p ON t.team_id = p.team_id " +
 	"WHERE t.team_id = $1 AND p.in_academy = false"
@@ -183,11 +183,10 @@ const InsertTeamToClassificationStmtSql = "INSERT INTO classification (league_id
 const InsertMatch = "INSERT INTO matches (league_id, season, week_number, match_date, home_team_id, away_team_id) " +
 	"VALUES ($1, $2, $3, $4, $5, $6)"
 const InsertNewPlayerStmtSql = "INSERT INTO players (team_id, first_name, last_name, birth_day, " +
-	"goal_keeper, defense, \"lateral\", pass, midfield, dribbling, shot, header, quick," +
-	" creative, technical, avatar, wage, age, contract_years_remaining, birth_country, in_academy, shirt_number, stamina, form, " +
+	"goal_keeper, defense, \"lateral\", pass, midfield, dribbling, shot, specialty, " +
+	"avatar, wage, age, contract_years_remaining, birth_country, in_academy, shirt_number, stamina, form, " +
 	"goal_keeper_max, defense_max, lateral_max, pass_max, midfield_max, dribbling_max, shot_max, intelligence) " +
-	"values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, " +
-	"$25, $26, $27, $28, $29, $30, $31, $32) " +
+	"values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26, $27, $28, $29) " +
 	"RETURNING player_id"
 
 const InsertDefaultLineupPositionsStmtSql = "INSERT INTO default_lineup_positions (team_id, player_id, position) values ($1, $2, $3)"
@@ -527,6 +526,7 @@ func doCreatePlayers(dbCtx *DatabaseContext, teamId int64, insertStmt *sql.Stmt,
 		dribbling := minSkill + rand.Intn(maxSkill-minSkill+1)
 		shot := minSkill + rand.Intn(maxSkill-minSkill+1)
 		stamina := StaminaGenerationMin + rand.Intn(StaminaGenerationMax-StaminaGenerationMin+1)
+		specialty := rollSpecialtyForSkills(goalKeeper, defense, lateral, pass, midfield, dribbling, shot)
 		age := minAge + rand.Intn(maxAge-minAge+1)
 		wage := 0
 		contractYears := 0
@@ -554,10 +554,7 @@ func doCreatePlayers(dbCtx *DatabaseContext, teamId int64, insertStmt *sql.Stmt,
 			midfield,
 			dribbling,
 			shot,
-			false,
-			false,
-			false,
-			false,
+			int(specialty),
 			&avatar,
 			wage,
 			age,
@@ -1259,6 +1256,19 @@ func GetDivisionDetails(dbCtx *DatabaseContext, leagueId int64) (*DivisionDetail
 			Seed:          seedPtr,
 		}
 		teamPosition++
+	}
+
+	// A form lookup failure just means no strip: the table is still correct without it.
+	form, err := GetLeagueForm(dbCtx, leagueId, currentSeason)
+	if err != nil {
+		log.Errorf("error reading the form of league %d: %s", leagueId, err)
+		form = nil
+	}
+	for i := range positions {
+		positions[i].Form = form[positions[i].TeamId]
+		if positions[i].Form == nil {
+			positions[i].Form = []string{}
+		}
 	}
 
 	var currentWeek int
@@ -2294,10 +2304,7 @@ func GetPlayersFromTeamId(dbCtx *DatabaseContext, teamId int64) (*[]*Player, err
 	var midfield int
 	var dribbling int
 	var shot int
-	var header bool
-	var quick bool
-	var creative bool
-	var technical bool
+	var specialty Specialty
 	var wage int
 	var age int
 	var avatar string
@@ -2308,7 +2315,7 @@ func GetPlayersFromTeamId(dbCtx *DatabaseContext, teamId int64) (*[]*Player, err
 	var form int
 	for rows.Next() {
 		err := rows.Scan(&playerId, &teamId, &firstName, &lastName, &birthDay, &goalKeeper, &defense, &lateral, &pass,
-			&midfield, &dribbling, &shot, &header, &quick, &creative, &technical, &wage, &age, &avatar, &contractYearsRemaining, &birthCountry, &shirtNumber, &stamina, &form)
+			&midfield, &dribbling, &shot, &specialty, &wage, &age, &avatar, &contractYearsRemaining, &birthCountry, &shirtNumber, &stamina, &form)
 		if err != nil {
 			log.Errorf("error scanning player row: %s", err)
 		} else {
@@ -2325,10 +2332,7 @@ func GetPlayersFromTeamId(dbCtx *DatabaseContext, teamId int64) (*[]*Player, err
 				Midfield:               midfield,
 				Dribbling:              dribbling,
 				Shot:                   shot,
-				Header:                 header,
-				Quick:                  quick,
-				Creative:               creative,
-				Technical:              technical,
+				Specialty:              normalizedSpecialty(specialty),
 				Wage:                   wage,
 				Age:                    age,
 				Avatar:                 GetAvatarFromString(avatar),
@@ -2344,7 +2348,7 @@ func GetPlayersFromTeamId(dbCtx *DatabaseContext, teamId int64) (*[]*Player, err
 }
 
 const GetPlayersByIdsStmtSql = "SELECT player_id, COALESCE(team_id, 0), first_name, last_name, birth_day, goal_keeper, defense, \"lateral\", pass, midfield, " +
-	"dribbling, shot, \"header\", quick, creative, technical, wage, age, avatar, contract_years_remaining, birth_country, " +
+	"dribbling, shot, specialty, wage, age, avatar, contract_years_remaining, birth_country, " +
 	"COALESCE(shirt_number, 0), stamina, form " +
 	"FROM players WHERE player_id = ANY($1)"
 
@@ -2370,7 +2374,7 @@ func GetPlayersByIds(dbCtx *DatabaseContext, playerIds []int64) (*[]*Player, err
 	var firstName, lastName string
 	var birthDay int64
 	var goalKeeper, defense, lateral, pass, midfield, dribbling, shot int
-	var header, quick, creative, technical bool
+	var specialty Specialty
 	var wage, age int
 	var avatar string
 	var contractYearsRemaining int
@@ -2378,7 +2382,7 @@ func GetPlayersByIds(dbCtx *DatabaseContext, playerIds []int64) (*[]*Player, err
 	var shirtNumber, stamina, form int
 	for rows.Next() {
 		if err := rows.Scan(&playerId, &teamId, &firstName, &lastName, &birthDay, &goalKeeper, &defense, &lateral, &pass,
-			&midfield, &dribbling, &shot, &header, &quick, &creative, &technical, &wage, &age, &avatar,
+			&midfield, &dribbling, &shot, &specialty, &wage, &age, &avatar,
 			&contractYearsRemaining, &birthCountry, &shirtNumber, &stamina, &form); err != nil {
 			return nil, err
 		}
@@ -2395,10 +2399,7 @@ func GetPlayersByIds(dbCtx *DatabaseContext, playerIds []int64) (*[]*Player, err
 			Midfield:               midfield,
 			Dribbling:              dribbling,
 			Shot:                   shot,
-			Header:                 header,
-			Quick:                  quick,
-			Creative:               creative,
-			Technical:              technical,
+			Specialty:              normalizedSpecialty(specialty),
 			Wage:                   wage,
 			Age:                    age,
 			Avatar:                 GetAvatarFromString(avatar),

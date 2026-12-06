@@ -41,7 +41,7 @@ const GetNationalTeamIdStmtSql = "SELECT team_id FROM teams WHERE country = $1 A
 const InsertNationalTeamFriendlyMatchStmtSql = InsertFriendlyMatchStmtSql + " RETURNING match_id"
 
 const GetPlayersByBirthCountryStmtSql = "SELECT player_id, team_id, first_name, last_name, birth_day, goal_keeper, defense, \"lateral\", pass, midfield, " +
-	"dribbling, shot, \"header\", quick, creative, technical, wage, age, avatar, contract_years_remaining, birth_country, " +
+	"dribbling, shot, specialty, wage, age, avatar, contract_years_remaining, birth_country, " +
 	"COALESCE(shirt_number, 0), stamina, form " +
 	"FROM players " +
 	"WHERE birth_country = $1 AND in_academy = false AND team_id IS NOT NULL " +
@@ -132,7 +132,7 @@ func GetPlayersByBirthCountry(dbCtx *DatabaseContext, country string) ([]*Player
 	var firstName, lastName string
 	var birthDay int64
 	var goalKeeper, defense, lateral, pass, midfield, dribbling, shot int
-	var header, quick, creative, technical bool
+	var specialty Specialty
 	var wage, age int
 	var avatar string
 	var contractYearsRemaining int
@@ -140,7 +140,7 @@ func GetPlayersByBirthCountry(dbCtx *DatabaseContext, country string) ([]*Player
 	var shirtNumber, stamina, form int
 	for rows.Next() {
 		if err := rows.Scan(&playerId, &teamId, &firstName, &lastName, &birthDay, &goalKeeper, &defense, &lateral, &pass,
-			&midfield, &dribbling, &shot, &header, &quick, &creative, &technical, &wage, &age, &avatar,
+			&midfield, &dribbling, &shot, &specialty, &wage, &age, &avatar,
 			&contractYearsRemaining, &birthCountry, &shirtNumber, &stamina, &form); err != nil {
 			return nil, err
 		}
@@ -157,10 +157,7 @@ func GetPlayersByBirthCountry(dbCtx *DatabaseContext, country string) ([]*Player
 			Midfield:               midfield,
 			Dribbling:              dribbling,
 			Shot:                   shot,
-			Header:                 header,
-			Quick:                  quick,
-			Creative:               creative,
-			Technical:              technical,
+			Specialty:              normalizedSpecialty(specialty),
 			Wage:                   wage,
 			Age:                    age,
 			Avatar:                 GetAvatarFromString(avatar),

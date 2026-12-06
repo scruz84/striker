@@ -38,6 +38,7 @@ import {
 import type { ClassificationPosition, LeagueLiveScore, LeagueSeasonTable, WeekMatch } from '../../api/types'
 import { EmptyState } from '../../components/EmptyState'
 import { PageHeader } from '../../components/PageHeader'
+import { FormDots } from '../../components/FormDots'
 import { TeamBadge } from '../../components/TeamBadge'
 import { TeamNameLink } from '../../components/TeamNameLink'
 import { isPast, mightStillBeLive } from '../../api/useLiveMatch'
@@ -188,19 +189,23 @@ export function DivisionDetailsPage() {
       />
 
       {isDesktop ? (
-        <>
-          <Grid container spacing={2} sx={{ mb: 2 }}>
-            <Grid size={{ md: 8 }}>{table}</Grid>
-            <Grid size={{ md: 4 }}>
-              <Stack spacing={2}>
-                <LeagueLeadersCard leagueId={id} limit={TOP_SCORERS_PREVIEW} />
-                <BestXiCard leagueId={id} initialWeek={requestedXi} />
-                <RecentLeagueTransfers leagueId={id} />
-              </Stack>
-            </Grid>
+        // The matchdays sit under the table in the wide column, so the taller side column (leaders,
+        // team of the week, transfers) never leaves a blank gap beneath the table.
+        <Grid container spacing={2} sx={{ mb: 2, alignItems: 'flex-start' }}>
+          <Grid size={{ md: 8 }}>
+            <Stack spacing={2}>
+              {table}
+              {fixtures}
+            </Stack>
           </Grid>
-          {fixtures}
-        </>
+          <Grid size={{ md: 4 }}>
+            <Stack spacing={2}>
+              <LeagueLeadersCard leagueId={id} limit={TOP_SCORERS_PREVIEW} />
+              <BestXiCard leagueId={id} initialWeek={requestedXi} />
+              <RecentLeagueTransfers leagueId={id} />
+            </Stack>
+          </Grid>
+        </Grid>
       ) : (
         <>
           <Tabs
@@ -655,6 +660,8 @@ function ClassificationTable({
   const [showFull, setShowFull] = useState(false)
   const full = isDesktop || showFull
   const rows = positions.filter((row) => row.teamId !== 0)
+  // Only the full table has room for the strip, and a past season's table has no form to show.
+  const showForm = full && rows.some((row) => (row.form?.length ?? 0) > 0)
   const zoneColor = { promotion: theme.palette.success.main, playoff: theme.palette.warning.main, relegation: theme.palette.error.main }
 
   return (
@@ -680,6 +687,7 @@ function ClassificationTable({
               {full && <TableCell align="center" title={t('division.table.goalsAgainstLong')}>{t('division.table.goalsAgainst')}</TableCell>}
               <TableCell align="center" title={t('division.table.goalDifferenceLong')}>{t('division.table.goalDifference')}</TableCell>
               <TableCell align="center" title={t('division.table.pointsLong')}>{t('division.table.points')}</TableCell>
+              {showForm && <TableCell align="center" title={t('division.table.formLong')}>{t('division.table.form')}</TableCell>}
             </TableRow>
           </TableHead>
           <TableBody>
@@ -777,6 +785,11 @@ function ClassificationTable({
                   <TableCell align="center" sx={{ fontWeight: 700 }}>
                     {row.points}
                   </TableCell>
+                  {showForm && (
+                    <TableCell align="center">
+                      <FormDots form={row.form} />
+                    </TableCell>
+                  )}
                 </TableRow>
               )
             })}

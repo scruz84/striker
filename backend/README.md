@@ -64,6 +64,22 @@ defaults are dev-only placeholders - `--svc` **refuses to start** with them (or 
   (`src/api/client.ts`) always sends it; a script calling the API with curl has to add it too.
   The header is in the CORS allowed headers, so only the allow-listed origins can send it
   cross-site.
+- **Push endpoints (SSRF)**: the server POSTs to every stored push subscription, so
+  `common.ValidatePushEndpoint` accepts only `https` URLs on the default port whose host is a known
+  browser push service (FCM, Mozilla, Windows, Apple; `PUSH_ALLOWED_HOSTS` adds more) - no IP
+  literals, credentials or other ports. It is checked when the subscription is saved and again before
+  every send (a stored row that fails is deleted), and delivery uses a client that never follows
+  redirects.
+- **WebSocket origin**: the live-match handshake only accepts an `Origin` from the same allow-list as
+  CORS (or none at all, which is not a browser); otherwise a page on another site could open the
+  stream with the visitor's session cookie.
+- **Response hardening**: every API response carries `X-Content-Type-Options: nosniff`,
+  `X-Frame-Options: DENY`, `Content-Security-Policy: default-src 'none'; frame-ancestors 'none'`,
+  `Referrer-Policy: no-referrer` and, over TLS (or `X-Forwarded-Proto: https`),
+  `Strict-Transport-Security` (`service.securityHeadersMiddleware`). Request bodies are capped at
+  1 MiB and the HTTP server has read/idle timeouts.
+- **Errors**: an unexpected failure answers a generic `500` (`handlers.respondInternalError`) and logs
+  the real error; a database error's text never reaches the client.
 - When dev login is on, startup logs an ERROR and the frontend shows a warning strip.
 
 See `HOWTO_RUN.md`'s "Production checklist" for what a public deployment must set.
@@ -98,10 +114,11 @@ the next time that person logs in; no manual DB edit needed.
 ### CORS
 
 The API only accepts cross-origin requests (including the OAuth login call) from an allowlisted
-set of origins - `common.CorsAllowedOrigins`, always including `http://localhost:3000` (the
-Docker/nginx-served frontend) and `http://localhost:5173` (Vite's default `npm run dev` port).
-A deployment, or a frontend on a different port, needs `CORS_ALLOWED_ORIGINS` (comma-separated)
-set to its origin(s) - e.g. `CORS_ALLOWED_ORIGINS=https://striker.example.com` or
+set of origins - `common.CorsAllowedOrigins`. The local dev origins `http://localhost:3000` (the
+Docker/nginx-served frontend) and `http://localhost:5173` (Vite's default `npm run dev` port) are
+only allowed when `DEV_LOGIN_ENABLED=true`, so a production API never trusts pages served from a
+visitor's localhost. A deployment, or a frontend on a different port, needs `CORS_ALLOWED_ORIGINS`
+(comma-separated) set to its origin(s) - e.g. `CORS_ALLOWED_ORIGINS=https://striker.example.com` or
 `CORS_ALLOWED_ORIGINS=http://localhost:4000`. Without it, the browser's preflight `OPTIONS`
 request gets rejected (visible in this service's logs as a `403` on `OPTIONS`), and every API
 call - login included - fails with a CORS error before it ever reaches a handler.
@@ -600,6 +617,24 @@ unaffected by it.
 country restriction, so a player can end up playing anywhere regardless of where they were
 "born". Set once at creation, never touched again by a transfer, loan, or release.
 
+### Player specialties
+
+`players.specialty` (migration `init125_player_specialties.sql`) holds a player's one permanent
+specialty: 0 none, 1-8 Aerial, Dribbler, Speedster, Enforcer, Maverick, Playmaker, Ironman,
+Set-piece specialist (`common.Specialty*`, behavior in `openspec/specs/player-specialties`). It is
+rolled once by `common.RollSpecialty` when `common.doCreatePlayers` or `common.InjectFreeAgents`
+creates the player: about 30% of players without a goalkeeper profile get one. The migration gives
+every player that already exists -1 ("not rolled yet") and sets the column default to 0;
+`engine.BackfillPlayerSpecialties`, run by `--engine` at startup, rolls each -1 exactly once even
+with several replicas starting together (`FOR UPDATE SKIP LOCKED`). The four old trait columns
+(`header`, `quick`, `creative`, `technical`) are no longer read.
+
+The effects are small, per-moment modifiers whose constants sit in `common/specialties.go`.
+`SPECIALTY_SIM=1 go test ./engine -run TestSpecialtyCalibration -v -timeout 30m` simulates 40,000
+matches with and without specialists and requires the goals per match to differ by at most 0.05
+(`SPECIALTY_SIM=sweep` prints each specialty alone; `SPECIALTY_SIM_MATCHES` sets the sample size).
+Retune the constants and update the Help entries when it fails.
+
 ### OpenTelemetry metrics
 
 Both `svc` and `engine` can export runtime metrics via OpenTelemetry - **off by default**, so
@@ -770,6 +805,12 @@ OTEL_METRICS_ENABLED=true OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:9090/api/
 cp app.env.sample app.env   # fill in real values
 go run ./cmd --svc          # or --engine / --initialize / --svc --engine
 ```
+
+For a local backend the quickest setup is `DEV_LOGIN_ENABLED=true` (dev users, placeholder secrets
+accepted, and `http://localhost:3000` / `:5173` trusted by CORS). To test real Google sign-in
+instead, keep it `false`, set real secrets and `GOOGLE_OAUTH_CLIENT_ID`, and list your frontend
+origin in `CORS_ALLOWED_ORIGINS`. `HOWTO_RUN.md`'s "Development environment" section has the full
+table and a troubleshooting list.
 
 `--svc` and `--engine` can be combined to run the API server and the match-simulation/season-
 rollover scheduler in one process - handy for local development so you don't need two terminals.

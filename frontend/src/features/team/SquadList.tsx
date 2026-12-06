@@ -40,6 +40,7 @@ import { useConfirm } from '../../components/confirmDialogContext'
 import { ListPlayerForTransferDialog } from '../../components/ListPlayerForTransferDialog'
 import { PreContractDialog } from '../../components/PreContractDialog'
 import { SkillChipsRow } from '../../components/SkillChipsRow'
+import { SpecialtyChip } from '../../components/SpecialtyChip'
 import { TransferOfferDialog } from '../../components/TransferOfferDialog'
 import { WatchToggle } from '../../components/WatchToggle'
 import { CountryFlag } from '../../components/CountryFlag'
@@ -250,6 +251,7 @@ function SquadPlayerCard({
             <CountryFlag code={player.birthCountry} height={14} />
             {unavailability && <UnavailabilityBadge unavailability={unavailability} size={18} />}
             {forSale && <TransferListedBadge size={18} />}
+            <SpecialtyChip specialty={player.specialty} dense />
             {loanedIn && (
               <Tooltip title={t('team.loanedInTooltip', { team: loanedIn.parentTeamName, season: loanedIn.returnSeason })}>
                 <Chip size="small" variant="outlined" color="info" label={t('team.loanedInChip')} sx={{ height: 18, fontSize: '0.6875rem' }} />
@@ -360,6 +362,11 @@ function PlayerSheet({
           </Stack>
 
           {isOwnTeam && <SkillChipsRow player={player} />}
+          {player.specialty ? (
+            <Box sx={{ mt: 0.75 }}>
+              <SpecialtyChip specialty={player.specialty} />
+            </Box>
+          ) : null}
 
           {isOwnTeam && (
             <Stack direction="row" spacing={3} sx={{ my: 1.5 }}>

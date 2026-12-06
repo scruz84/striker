@@ -80,7 +80,7 @@ function PreviewBody({ preview, teamId, teamName }: { preview: OpponentPreview; 
   if (opponent.form.length === 0 && !likely) {
     return (
       <Typography color="text.secondary" sx={{ mt: 1 }}>
-        {t('preview.noHistory')}
+        {t('preview.noHistory', { opponent: opponent.name })}
       </Typography>
     )
   }

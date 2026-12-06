@@ -1,9 +1,12 @@
 import { useState, type ReactNode } from 'react'
 import EmojiEventsOutlinedIcon from '@mui/icons-material/EmojiEventsOutlined'
+import StadiumOutlinedIcon from '@mui/icons-material/StadiumOutlined'
 import Alert from '@mui/material/Alert'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
+import Card from '@mui/material/Card'
 import Chip from '@mui/material/Chip'
+import LinearProgress from '@mui/material/LinearProgress'
 import Link from '@mui/material/Link'
 import Paper from '@mui/material/Paper'
 import Skeleton from '@mui/material/Skeleton'
@@ -40,6 +43,7 @@ import {
   COUNTRY_NAME_KEYS,
   type CupDetails,
   type SeasonHistoryEntry,
+  type StadiumLastMatch,
   type StadiumSummary,
   type Trainer,
 } from '../../api/types'
@@ -204,22 +208,41 @@ export function TeamDetailsPage() {
       </Tabs>
 
       {tab === 'summary' && (
-        <Stack spacing={2} sx={{ pt: 1 }}>
+        // One column on a phone, two newspaper-style columns from 1200px so the cards use the width.
+        <Box
+          sx={{
+            pt: 1,
+            display: 'flex',
+            flexDirection: 'column',
+            gap: 2,
+            '@media (min-width: 1200px)': {
+              display: 'block',
+              columnCount: 2,
+              columnGap: 2,
+              '& > *': { breakInside: 'avoid', mb: 2 },
+            },
+          }}
+        >
           {isNationalTeam ? (
             <Typography variant="body2" color="text.secondary">
               {t('team.nationalTeam.subtitle')}
             </Typography>
           ) : (
-            <Stack direction="row" spacing={0.5} sx={{ alignItems: 'center' }}>
-              <Typography variant="body2" color="text.secondary">
-                {t('team.fanbase')}
-              </Typography>
-              <Typography variant="body2" sx={{ fontWeight: 700, color: ratingTierColor(teamDetails.fanbase, theme.palette) }}>
-                {teamDetails.fanbase}
-              </Typography>
-            </Stack>
+            // A club's fanbase sits in its stadium card; only a club without one shows it alone.
+            !teamDetails.stadium && (
+              <Stack direction="row" spacing={0.5} sx={{ alignItems: 'center' }}>
+                <Typography variant="body2" color="text.secondary">
+                  {t('team.fanbase')}
+                </Typography>
+                <Typography variant="body2" sx={{ fontWeight: 700, color: ratingTierColor(teamDetails.fanbase, theme.palette) }}>
+                  {teamDetails.fanbase}
+                </Typography>
+              </Stack>
+            )
           )}
-          {teamDetails.stadium && <StadiumCard stadium={teamDetails.stadium} />}
+          {teamDetails.stadium && (
+            <StadiumCard stadium={teamDetails.stadium} fanbase={isNationalTeam ? undefined : teamDetails.fanbase} />
+          )}
           <RecentMatchesCard teamId={teamDetails.team.id} />
           {!isNationalTeam && <RivalsSection teamId={teamDetails.team.id} teamName={teamDetails.team.name} />}
           {!isNationalTeam && <CoachCard trainer={teamDetails.trainer} isOwnTeam={isOwnTeam} />}
@@ -231,7 +254,7 @@ export function TeamDetailsPage() {
               teamBName={teamDetails.team.name}
             />
           )}
-        </Stack>
+        </Box>
       )}
 
       {tab === 'squad' && (
@@ -444,44 +467,118 @@ export function TrophyCabinet({ history }: { history: SeasonHistoryEntry[] }) {
   )
 }
 
-// StadiumCard shows this team's stadium name, capacity, and (when it's played one) the most
-// recent completed league match there with its attendance - public information, shown on any
-// team's page, unlike ticket price and pending-upgrade details, which stay owner-only on
-// FinancesPage.
-function StadiumCard({ stadium }: { stadium: StadiumSummary }) {
+// StadiumCard shows this team's stadium name and capacity, the club's fanbase beside them, and
+// (when it's played one) the most recent completed league match there with its attendance and how
+// full that left the ground - public information, shown on any team's page, unlike ticket price
+// and pending-upgrade details, which stay owner-only on FinancesPage. Laid out like the dashboard's
+// cards: an icon header, then rows with the label/figure pairs right-aligned.
+function StadiumCard({ stadium, fanbase }: { stadium: StadiumSummary; fanbase?: number }) {
   const { t } = useTranslation()
+  const theme = useTheme()
   const match = stadium.lastHomeMatch
+  const divider = <Box sx={{ borderBottom: '1px solid', borderColor: 'divider' }} />
 
   return (
-    <Paper sx={{ p: 2 }}>
-      <Typography variant="overline" color="text.secondary" sx={{ display: 'block' }}>
-        {t('team.stadium.title')}
-      </Typography>
-      <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>
-        {stadium.name}
-      </Typography>
-      <Typography variant="body2" color="text.secondary">
-        {t('team.stadium.capacity', { capacity: formatNumber(stadium.capacity) })}
-      </Typography>
-      {match ? (
-        <Box sx={{ mt: 1 }}>
-          <Typography variant="caption" color="text.secondary" component="div">
-            {t('team.stadium.lastMatch')} · {formatDate(match.matchDate)}
-          </Typography>
-          <Typography variant="body2">
-            {t('team.stadium.lastMatchResult', { homeGoals: match.homeGoals, awayGoals: match.awayGoals })}{' '}
-            <TeamNameLink teamId={match.opponentId}>{match.opponentName}</TeamNameLink>
-          </Typography>
-          <Typography variant="caption" color="text.secondary">
-            {t('team.stadium.attendance', { count: formatNumber(match.attendance) })}
-          </Typography>
-        </Box>
-      ) : (
-        <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
-          {t('team.stadium.noMatches')}
+    <Card data-testid="stadium-card">
+      <Stack direction="row" spacing={1} sx={{ alignItems: 'center', px: 2, pt: 1.5, pb: 0.5 }}>
+        <StadiumOutlinedIcon color="primary" fontSize="small" />
+        <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>
+          {t('team.stadium.title')}
         </Typography>
-      )}
-    </Paper>
+      </Stack>
+      <Stack divider={divider} sx={{ pb: 0.5 }}>
+        <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center', px: 2, py: 1 }}>
+          <Typography variant="body1" sx={{ fontWeight: 700, flexGrow: 1, minWidth: 0, overflowWrap: 'anywhere' }}>
+            {stadium.name}
+          </Typography>
+          {fanbase !== undefined && (
+            <LabeledFigure label={t('team.stadium.fanbaseLabel')} value={fanbase} valueColor={ratingTierColor(fanbase, theme.palette)} />
+          )}
+          <LabeledFigure label={t('team.stadium.capacityLabel')} value={formatNumber(stadium.capacity)} />
+        </Stack>
+        {match ? (
+          <StadiumLastMatchRow match={match} capacity={stadium.capacity} />
+        ) : (
+          <Typography variant="body2" color="text.secondary" sx={{ px: 2, py: 1 }}>
+            {t('team.stadium.noMatches')}
+          </Typography>
+        )}
+      </Stack>
+    </Card>
+  )
+}
+
+// The stadium's last league match: the opponent, the result (from the home side's point of view,
+// since it was played here) linking to the match, and the attendance with a bar of how much of the
+// capacity it filled.
+function StadiumLastMatchRow({ match, capacity }: { match: StadiumLastMatch; capacity: number }) {
+  const { t } = useTranslation()
+  const outcome = match.homeGoals > match.awayGoals ? 'win' : match.homeGoals < match.awayGoals ? 'loss' : 'draw'
+  const color = outcome === 'win' ? 'success' : outcome === 'loss' ? 'error' : 'default'
+  const occupancy = capacity > 0 ? Math.min(100, Math.round((match.attendance / capacity) * 100)) : 0
+
+  return (
+    <Box sx={{ px: 2, py: 1 }}>
+      <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 0.75 }}>
+        {t('team.stadium.lastMatch')} · {formatDate(match.matchDate)}
+      </Typography>
+      <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
+        <TeamBadge teamId={match.opponentId} teamName={match.opponentName} size={32} />
+        <Typography variant="body2" noWrap sx={{ fontWeight: 600, flexGrow: 1, minWidth: 0 }}>
+          {t('team.stadium.versus')} <TeamNameLink teamId={match.opponentId}>{match.opponentName}</TeamNameLink>
+        </Typography>
+        <Chip
+          size="small"
+          color={color}
+          label={t(`common.result.${outcome}`)}
+          aria-label={t(`common.resultLong.${outcome}`)}
+          sx={{ height: 24, width: 28, fontWeight: 700, '& .MuiChip-label': { px: 0 } }}
+        />
+        <Link
+          component={RouterLink}
+          to={`/match/${match.matchId}`}
+          underline="hover"
+          color="inherit"
+          variant="body2"
+          sx={{ fontWeight: 700, flexShrink: 0 }}
+        >
+          {match.homeGoals} - {match.awayGoals}
+        </Link>
+      </Stack>
+      <Stack direction="row" spacing={1} sx={{ alignItems: 'baseline', justifyContent: 'space-between', mt: 1.25 }}>
+        <Typography variant="caption" color="text.secondary">
+          {t('team.stadium.attendanceLabel')}
+        </Typography>
+        <Typography variant="body2">
+          <Box component="span" sx={{ fontWeight: 700 }}>
+            {formatNumber(match.attendance)}
+          </Box>
+          <Typography component="span" variant="caption" color="text.secondary">
+            {' · '}
+            {t('team.stadium.occupancy', { percent: occupancy })}
+          </Typography>
+        </Typography>
+      </Stack>
+      <LinearProgress
+        variant="determinate"
+        value={occupancy}
+        aria-label={t('team.stadium.occupancy', { percent: occupancy })}
+        sx={{ mt: 0.5, height: 6, borderRadius: 3 }}
+      />
+    </Box>
+  )
+}
+
+function LabeledFigure({ label, value, valueColor }: { label: string; value: ReactNode; valueColor?: string }) {
+  return (
+    <Box sx={{ textAlign: 'right', flexShrink: 0 }}>
+      <Typography variant="caption" color="text.secondary" sx={{ display: 'block', lineHeight: 1.2 }}>
+        {label}
+      </Typography>
+      <Typography variant="body2" sx={{ fontWeight: 700, color: valueColor }}>
+        {value}
+      </Typography>
+    </Box>
   )
 }
 

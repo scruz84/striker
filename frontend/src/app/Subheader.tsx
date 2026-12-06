@@ -2,6 +2,8 @@ import Box from '@mui/material/Box'
 import Breadcrumbs from '@mui/material/Breadcrumbs'
 import ChevronRightIcon from '@mui/icons-material/ChevronRight'
 import Link from '@mui/material/Link'
+import useMediaQuery from '@mui/material/useMediaQuery'
+import { useTheme } from '@mui/material/styles'
 import { Link as RouterLink, useLocation } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { useMe, useUserTeam } from '../api/hooks'
@@ -16,8 +18,12 @@ export function Subheader() {
   const { pathname } = useLocation()
   const { data: loggedUser } = useMe()
   const { data: userTeam } = useUserTeam(!!loggedUser)
+  const theme = useTheme()
+  const isDesktop = useMediaQuery(theme.breakpoints.up('md'))
 
-  if (!userTeam || !isClubPage(pathname, userTeam.team.id)) {
+  // The desktop dashboard opens with its own club header card (crest, division, position), which
+  // this strip would only repeat right above it.
+  if (!userTeam || !isClubPage(pathname, userTeam.team.id) || (isDesktop && pathname === '/dashboard')) {
     return null
   }
 

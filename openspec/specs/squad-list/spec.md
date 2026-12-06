@@ -46,3 +46,4 @@ On the manager's own squad, every player with at most `CONTRACT_EXPIRY_WARNING_Y
 - Strings: `team.contract`, `team.contractSeasons`, `team.contractExpiringChip`,
   `team.contractExpiringTooltip` in `frontend/src/i18n/locales/{en,es}.json`.
 - Tests: `frontend/src/features/team/SquadList.test.tsx` ("SquadList contract sort").
+- A player's specialty chip (`SpecialtyChip`) sits in each `SquadPlayerCard` and in its bottom sheet, for every club's players: see player-specialties.
