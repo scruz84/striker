@@ -2730,6 +2730,10 @@
           {
             "q": "What happens if my budget is deep in debt?",
             "a": "Once your club is insolvent, buying, signing, and taking players on loan are all blocked until your budget recovers - but selling or releasing players stays available so you can dig yourself out."
+          },
+          {
+            "q": "Can I search the market by experience or leadership?",
+            "a": "Yes. The filters of the transfers, loans and free agents tabs have a minimum experience and a minimum leadership. They combine with the other filters, each shows as a chip you can remove, and a player whose leadership is hidden never passes a minimum leadership."
           }
         ]
       },
@@ -2746,7 +2750,7 @@
           },
           {
             "q": "How do players improve or decline?",
-            "a": "After matches, players can develop - their skills shift up or down based on age, playing time, and coaching. Check the evolution page to see what changed for your squad this season."
+            "a": "After matches, players can develop - their skills shift up or down based on age, playing time, and coaching. Check the evolution page to see what changed for your squad this season. Experience grows with the matches a player plays, and leadership never changes."
           },
           {
             "q": "How do contracts and renewals work?",
@@ -2767,6 +2771,14 @@
           {
             "q": "Does every player have a specialty, and can it change?",
             "a": "No: about 3 players in 10 have one, and goalkeepers never do. It is drawn once, when the player is created, and never changes - it cannot be trained, bought or lost, and it goes with him when he changes club. You can see it on other clubs' players too, even when their skills are hidden."
+          },
+          {
+            "q": "How does experience work?",
+            "a": "Experience is a 0-99 rating that grows with the matches a player plays: the longer he is on the pitch, the more he earns. League, cup and play-off matches earn more than club friendlies, and international matches earn the most, with World Cup matches on top. It rises quickly at first and more slowly later, never falls, and a more experienced player plays a little better, up to 5% at 99. Everyone can see it, and older players start with more."
+          },
+          {
+            "q": "What is leadership?",
+            "a": "Leadership is a 0-99 rating of how well a player leads his team-mates. It is drawn once, when the player is created, and never changes: it cannot be trained, bought or lost, and it goes with him when he changes club. When he is the captain on the pitch, a better leader is more likely to calm a team-mate and cancel his booking: about 2% of the time at the lowest leadership and 18% at the highest. Only his own club sees a player's leadership, apart from players listed on the market."
           }
         ]
       },

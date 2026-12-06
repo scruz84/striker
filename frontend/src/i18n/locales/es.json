@@ -2724,6 +2724,10 @@
           {
             "q": "¿Qué pasa si mi presupuesto está muy en números rojos?",
             "a": "Cuando tu club entra en números rojos, comprar, fichar y tomar jugadores en préstamo quedan bloqueados hasta que tu presupuesto se recupere - pero vender o rescindir contratos de jugadores sigue disponible para ayudarte a salir del apuro."
+          },
+          {
+            "q": "¿Puedo buscar en el mercado por experiencia o liderazgo?",
+            "a": "Sí. Los filtros de las pestañas de fichajes, cesiones y agentes libres tienen una experiencia mínima y un liderazgo mínimo. Se combinan con el resto de filtros, cada uno aparece como una etiqueta que puedes quitar, y un jugador con el liderazgo oculto nunca supera un liderazgo mínimo."
           }
         ]
       },
@@ -2740,7 +2744,7 @@
           },
           {
             "q": "¿Cómo mejoran o empeoran los jugadores?",
-            "a": "Después de los partidos, los jugadores pueden evolucionar - sus habilidades suben o bajan según la edad, los minutos jugados y el entrenador. Consulta la página de evolución para ver qué ha cambiado en tu plantilla esta temporada."
+            "a": "Después de los partidos, los jugadores pueden evolucionar - sus habilidades suben o bajan según la edad, los minutos jugados y el entrenador. Consulta la página de evolución para ver qué ha cambiado en tu plantilla esta temporada. La experiencia crece con los partidos que juega un jugador y el liderazgo no cambia nunca."
           },
           {
             "q": "¿Cómo funcionan los contratos y las renovaciones?",
@@ -2761,6 +2765,14 @@
           {
             "q": "¿Todos los jugadores tienen una especialidad y puede cambiar?",
             "a": "No: unos 3 de cada 10 tienen una, y los porteros nunca. Se sortea una sola vez, al crear al jugador, y no cambia nunca: no se entrena, no se compra ni se pierde, y se va con él si cambia de club. También la ves en los jugadores de otros clubes, aunque sus habilidades estén ocultas."
+          },
+          {
+            "q": "¿Cómo funciona la experiencia?",
+            "a": "La experiencia es una valoración de 0 a 99 que crece con los partidos que juega un jugador: cuanto más tiempo está sobre el campo, más gana. Los partidos de liga, copa y promoción dan más que los amistosos de club, y los internacionales dan lo máximo, con los del Mundial por encima. Sube rápido al principio y más despacio después, nunca baja, y un jugador con más experiencia rinde algo mejor, hasta un 5% con 99. Todos pueden verla y los veteranos empiezan con más."
+          },
+          {
+            "q": "¿Qué es el liderazgo?",
+            "a": "El liderazgo es una valoración de 0 a 99 de lo bien que un jugador guía a sus compañeros. Se sortea una sola vez, al crear al jugador, y no cambia nunca: no se entrena, ni se compra, ni se pierde, y se va con él si cambia de club. Cuando es el capitán en el campo, un líder mejor tiene más probabilidad de calmar a un compañero y anularle una tarjeta: alrededor del 2% con el liderazgo más bajo y del 18% con el más alto. Solo su propio club ve el liderazgo de un jugador, salvo los que están en el mercado."
           }
         ]
       },
