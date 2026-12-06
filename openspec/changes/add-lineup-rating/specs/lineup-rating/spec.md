@@ -9,7 +9,7 @@ he saves it.
 ## ADDED Requirements
 
 ### Requirement: Same inputs as the match's zone ratings
-The rating SHALL be built from the nine zone ratings exactly as the match computes them, with the same inputs: each player's skills at his slot and the formation, specialties, the lineup's mentality, each player's stamina (fatigue) and, for a fixture, its home advantage. Fatigue is taken at 45 minutes played for every starter, which equals its average over 90 minutes.
+The rating SHALL be built from the nine zone ratings exactly as the match computes them, with the same inputs: each player's skills at his slot and the formation, specialties, experience, the lineup's mentality, each player's stamina (fatigue) and, for a fixture, its home advantage. Fatigue is taken at 45 minutes played for every starter, which equals its average over 90 minutes.
 
 #### Scenario: Mentality counts
 - **WHEN** the owner switches the draft from Balanced to Attacking
@@ -55,7 +55,7 @@ Each of the nine zones SHALL be rated 0-99 (one decimal, capped) as 99 x its zon
 
 #### Scenario: Weak flank
 - **WHEN** in the balanced XI the left-back is replaced by a player with every skill at 30
-- **THEN** the left defense zone drops the most, Defense and Midfield drop below 60.0 and Attack stays 60.0
+- **THEN** the left defense and left midfield zones (both his in a 4-3-3) drop the most, Defense and Midfield drop below 60.0 and Attack stays 60.0
 
 #### Scenario: Specialty effect
 - **WHEN** the central midfielders are Enforcers (+6% effective Defense and Midfield)
@@ -77,7 +77,7 @@ The rated XI SHALL be the lineup after the pre-kickoff refill would replace its 
 - **THEN** it is rated with 10 players, below the same lineup with any striker in that slot
 
 ### Requirement: Rating a draft lineup
-An authenticated owner SHALL be able to rate a draft lineup of his own squad without saving it: formation, up to 11 positioned players, mentality, and either an upcoming fixture of his club (league match, cup tie or friendly) or a default lineup (League/Cup or Friendly). Nothing is stored. Rejected with 400 for an invalid formation or mentality, too many players at a position, a duplicate player or one not in his squad; 403 for a caller without a club or a fixture his club does not play.
+An authenticated owner SHALL be able to rate a draft lineup of his own squad without saving it: formation, up to 11 positioned players, mentality, and either an upcoming fixture of his club (league match, cup tie or friendly) or a default lineup (League/Cup or Friendly). Nothing is stored. Rejected with 400 for an invalid formation or mentality, too many players at a position, a duplicate player or one not in his squad; 403 for a fixture his club does not play; 404 without a club.
 
 #### Scenario: Draft not saved
 - **WHEN** an owner rates a draft with a new striker and then reloads his lineup

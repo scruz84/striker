@@ -27,10 +27,11 @@ vi.mock('./MatchLineupForm', () => ({
   MatchLineupForm: (props: {
     substitutionsEnabled?: boolean
     isFriendly?: boolean
+    ratingContext?: { kind: string }
     onSave: (formation: number, positions: never[], substitutions: LineupSubstitution[], mentality: number) => void
   }) => (
     <div>
-      <span data-testid="flags">{`subs=${!!props.substitutionsEnabled} friendly=${!!props.isFriendly}`}</span>
+      <span data-testid="flags">{`subs=${!!props.substitutionsEnabled} friendly=${!!props.isFriendly} rating=${props.ratingContext?.kind}`}</span>
       <button onClick={() => props.onSave(2, [], planned, 1)}>save</button>
     </div>
   ),
@@ -42,7 +43,7 @@ describe('LineupEditorPage standing substitutions', () => {
   it('shows the substitutions planner on the League/Cup tab and saves its own set', () => {
     render(<LineupEditorPage />)
 
-    expect(screen.getByTestId('flags').textContent).toBe('subs=true friendly=false')
+    expect(screen.getByTestId('flags').textContent).toBe('subs=true friendly=false rating=default')
     fireEvent.click(screen.getByText('save'))
     expect(setLineup).toHaveBeenCalledWith({ formation: 2, positions: [], substitutions: planned, mentality: 1 })
     expect(setFriendlyLineup).not.toHaveBeenCalled()
@@ -52,7 +53,7 @@ describe('LineupEditorPage standing substitutions', () => {
     render(<LineupEditorPage />)
     fireEvent.click(screen.getAllByRole('tab')[1])
 
-    expect(screen.getByTestId('flags').textContent).toBe('subs=true friendly=true')
+    expect(screen.getByTestId('flags').textContent).toBe('subs=true friendly=true rating=friendlyDefault')
     expect(screen.queryByText(/shared with the league|se comparten con/i)).toBeNull()
     fireEvent.click(screen.getByText('save'))
     expect(setFriendlyLineup).toHaveBeenCalledWith({ formation: 2, positions: [], substitutions: planned, mentality: 1 })

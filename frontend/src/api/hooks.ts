@@ -61,6 +61,8 @@ import type {
   Stadium,
   TeamDetails,
   OpponentPreview,
+  LineupRating,
+  RateLineupRequest,
   TeamMatchSummary,
   TeamRivalry,
   TransferComparablesResult,
@@ -92,6 +94,10 @@ export const queryKeys = {
   // Every opponent preview - invalidated whenever a lineup is saved, since the projection rates it.
   opponentPreviews: ['opponentPreview'] as const,
   opponentPreview: (kind: string, id: string) => ['opponentPreview', kind, id] as const,
+  // Every lineup rating - invalidated alongside the opponent previews, since availability and the
+  // expected crowd behind a rating move with the same events.
+  lineupRatings: ['lineupRating'] as const,
+  lineupRating: (request: RateLineupRequest) => ['lineupRating', request] as const,
   division: (id: string) => ['division', id] as const,
   // season is undefined for the league's current season.
   leagueWeek: (leagueId: string, week: number, season?: number) => ['leagueWeek', leagueId, week, season ?? 'current'] as const,
@@ -582,6 +588,7 @@ export function useSetLineup() {
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: queryKeys.lineup })
       void queryClient.invalidateQueries({ queryKey: queryKeys.opponentPreviews })
+      void queryClient.invalidateQueries({ queryKey: queryKeys.lineupRatings })
     },
   })
 }
@@ -615,6 +622,7 @@ export function useSetFriendlyDefaultLineup() {
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: queryKeys.friendlyDefaultLineup })
       void queryClient.invalidateQueries({ queryKey: queryKeys.opponentPreviews })
+      void queryClient.invalidateQueries({ queryKey: queryKeys.lineupRatings })
     },
   })
 }
@@ -973,6 +981,7 @@ export function useSetCupTieLineup(tieId: string | undefined) {
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: queryKeys.cupTieLineup(tieId ?? '') })
       void queryClient.invalidateQueries({ queryKey: queryKeys.opponentPreviews })
+      void queryClient.invalidateQueries({ queryKey: queryKeys.lineupRatings })
     },
   })
 }
@@ -996,6 +1005,25 @@ export function useOpponentPreview(kind: TeamMatchSummary['kind'], id: string | 
     queryKey: queryKeys.opponentPreview(kind, id ?? ''),
     queryFn: () => api.get<OpponentPreview>(`/v1/teams/preview/${kind}/${id}`),
     enabled: enabled && !!id,
+    retry: false,
+  })
+}
+
+// useLineupRating rates a lineup draft of the logged-in owner's squad (openspec lineup-rating) -
+// see backend handlers.RateLineupHandler. Pass null (an empty XI) to skip the request. Positions
+// are sorted for the cache key, so the same XI in a different slot order is one cache entry, and
+// the previous rating stays on screen while the next one loads.
+export function useLineupRating(request: RateLineupRequest | null) {
+  const normalized = request && {
+    ...request,
+    positions: [...request.positions].sort((a, b) => a.position - b.position || a.playerId - b.playerId),
+  }
+  return useQuery({
+    queryKey: queryKeys.lineupRating(normalized ?? { formation: 0, mentality: 0, positions: [], context: { kind: 'default' } }),
+    queryFn: () => api.post<LineupRating>('/v1/user/team/lineup/rating', normalized),
+    enabled: !!normalized && normalized.positions.length > 0,
+    placeholderData: keepPreviousData,
+    staleTime: 60_000,
     retry: false,
   })
 }
@@ -1065,6 +1093,7 @@ export function useSetMatchLineup(matchId: string | undefined) {
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: queryKeys.matchLineup(matchId ?? '') })
       void queryClient.invalidateQueries({ queryKey: queryKeys.opponentPreviews })
+      void queryClient.invalidateQueries({ queryKey: queryKeys.lineupRatings })
     },
   })
 }
@@ -1804,6 +1833,7 @@ export function useSetFriendlyLineup(id: string | undefined) {
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: queryKeys.friendlyLineup(id ?? '') })
       void queryClient.invalidateQueries({ queryKey: queryKeys.opponentPreviews })
+      void queryClient.invalidateQueries({ queryKey: queryKeys.lineupRatings })
     },
   })
 }

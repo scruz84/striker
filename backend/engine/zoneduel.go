@@ -33,8 +33,45 @@ type ZoneDuelProjection struct {
 // says which of the two sides gets it - applied after the zone blend exactly as InitialSimulation
 // does, so a projection can never drift from the engine.
 func ProjectZoneDuel(own ZoneDuelSide, opponent ZoneDuelSide, homeAdvantage float32, ownIsHome bool) ZoneDuelProjection {
-	ownPlayers := playersToMapById(&own.Squad)
-	opponentPlayers := playersToMapById(&opponent.Squad)
+	zones := projectZones(own, opponent, projectionOptions{homeAdvantage: homeAdvantage, ownIsHome: ownIsHome})
+	return ZoneDuelProjection{
+		Own:                zones.own,
+		Opponent:           zones.opponent,
+		OwnGoalkeeper:      goalkeeperSkill(own.Lineup, playersToMapById(&own.Squad)),
+		OpponentGoalkeeper: goalkeeperSkill(opponent.Lineup, playersToMapById(&opponent.Squad)),
+	}
+}
+
+// projectionOptions is the match state a projection rates two XIs in. The zero value is
+// ProjectZoneDuel's: nobody has played a minute, both sides Balanced, no home advantage.
+type projectionOptions struct {
+	// minutesPlayed is how long every starter has been on the pitch, which sets his fatigue (see
+	// StaminaSimulation).
+	minutesPlayed int
+	// ownMentality and opponentMentality are each side's MENTALITY_*: they reach fatigue,
+	// specialties and the zone multipliers exactly as in a match.
+	ownMentality      int
+	opponentMentality int
+	// homeAdvantage is the home side's zone multiplier (0 or 1 for none) and ownIsHome which side
+	// that is.
+	homeAdvantage float32
+	ownIsHome     bool
+}
+
+// zoneProjection is both sides' nine zone ratings and the effective (fatigued, specialty-adjusted)
+// players they were computed from.
+type zoneProjection struct {
+	own, opponent                     common.TeamQualification
+	ownEffective, opponentEffective   *map[int64]common.Player
+	ownByPosition, opponentByPosition *map[int][]int64
+}
+
+// projectZones runs the match's own StaminaSimulation and InitialSimulation on two XIs, so a
+// projection sees exactly the inputs a match minute does. Own is simulated in the home slot
+// whichever side it really is, so the home multiplier is applied here, to the side that is really
+// at home, rather than through MatchSimulation.HomeAdvantage. Pure: it reads no database and
+// changes neither lineup nor squad.
+func projectZones(own ZoneDuelSide, opponent ZoneDuelSide, opts projectionOptions) zoneProjection {
 	events := make([]common.Event, 0)
 	instants := make([]common.MatchInstant, 0, 1)
 	match := &common.MatchSimulation{
@@ -43,31 +80,45 @@ func ProjectZoneDuel(own ZoneDuelSide, opponent ZoneDuelSide, homeAdvantage floa
 		AwayLineup:            opponent.Lineup,
 		HomeQua:               &common.TeamQualification{},
 		AwayQua:               &common.TeamQualification{},
-		HomePlayers:           ownPlayers,
-		AwayPlayers:           opponentPlayers,
+		HomePlayers:           playersToMapById(&own.Squad),
+		AwayPlayers:           playersToMapById(&opponent.Squad),
 		HomePlayersByPosition: playersByPosition(own.Lineup),
 		AwayPlayersByPosition: playersByPosition(opponent.Lineup),
+		HomeMentality:         opts.ownMentality,
+		AwayMentality:         opts.opponentMentality,
 		Events:                &events,
 		MatchInstants:         &instants,
-		HomeMinutesByPosition: make(map[int64]map[int]int),
-		AwayMinutesByPosition: make(map[int64]map[int]int),
+		HomeMinutesByPosition: starterMinutes(own.Lineup, opts.minutesPlayed),
+		AwayMinutesByPosition: starterMinutes(opponent.Lineup, opts.minutesPlayed),
 	}
 	StaminaSimulation{}.Apply(nil, match)
 	InitialSimulation{}.Apply(nil, match)
-	// Own is simulated in the home slot whichever side it really is, so the multiplier is applied
-	// here, to the side that is really at home, rather than through MatchSimulation.HomeAdvantage.
-	if ownIsHome {
-		applyHomeAdvantage(match.HomeQua, homeAdvantage)
+	if opts.ownIsHome {
+		applyHomeAdvantage(match.HomeQua, opts.homeAdvantage)
 	} else {
-		applyHomeAdvantage(match.AwayQua, homeAdvantage)
+		applyHomeAdvantage(match.AwayQua, opts.homeAdvantage)
 	}
+	return zoneProjection{
+		own:                *match.HomeQua,
+		opponent:           *match.AwayQua,
+		ownEffective:       match.EffectiveHomePlayers,
+		opponentEffective:  match.EffectiveAwayPlayers,
+		ownByPosition:      match.HomePlayersByPosition,
+		opponentByPosition: match.AwayPlayersByPosition,
+	}
+}
 
-	return ZoneDuelProjection{
-		Own:                *match.HomeQua,
-		Opponent:           *match.AwayQua,
-		OwnGoalkeeper:      goalkeeperSkill(own.Lineup, ownPlayers),
-		OpponentGoalkeeper: goalkeeperSkill(opponent.Lineup, opponentPlayers),
+// starterMinutes is the minutes-by-position map StaminaSimulation reads, with every starter at his
+// slot for minutes.
+func starterMinutes(lineup *common.Lineup, minutes int) map[int64]map[int]int {
+	byPlayer := make(map[int64]map[int]int, len(lineup.Positions))
+	if minutes <= 0 {
+		return byPlayer
 	}
+	for _, p := range lineup.Positions {
+		byPlayer[p.PlayerId] = map[int]int{p.Position: minutes}
+	}
+	return byPlayer
 }
 
 // goalkeeperSkill is the goalkeeper skill of the lineup's keeper (0 when it has none), which is

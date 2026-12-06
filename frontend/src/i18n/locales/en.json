@@ -462,6 +462,38 @@
         "penalties": "P",
         "freeKicks": "FK"
       }
+    },
+    "rating": {
+      "title": "Team rating",
+      "info": "Rated with what the match uses for its zone ratings: each player at his slot, the formation, specialties, experience, the mentality and stamina (tiredness at half-time, the 90-minute average). {{ground}}. Substitutions, orders, cards and injuries are left out.",
+      "neutral": "With no home advantage (neutral ground or away)",
+      "home": "With this match's home advantage (x{{factor}})",
+      "none": "-",
+      "versusSaved": "{{diff}} vs saved",
+      "versusSavedAria": "{{diff}} compared with the saved lineup",
+      "replaced_one": "{{count}} unavailable starter rated with his replacement",
+      "replaced_other": "{{count}} unavailable starters rated with their replacements",
+      "showZones": "Show zones",
+      "hideZones": "Hide zones",
+      "error": "The rating could not be updated",
+      "lines": {
+        "goalkeeper": "GK",
+        "defense": "DEF",
+        "midfield": "MID",
+        "attack": "ATT"
+      },
+      "linesLong": {
+        "goalkeeper": "Goalkeeper",
+        "defense": "Defense",
+        "midfield": "Midfield",
+        "attack": "Attack"
+      },
+      "zones": {
+        "left": "Left",
+        "centre": "Centre",
+        "right": "Right"
+      },
+      "summary": "Rating {{value}}"
     }
   },
   "positions": {

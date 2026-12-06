@@ -1903,6 +1903,47 @@ export interface OpponentPreview {
   projection: OpponentPreviewProjection | null
 }
 
+// What a rated lineup draft is for (openspec lineup-rating): a fixture of the owner's club, or one
+// of his two standing default lineups (rated on neutral ground).
+export type LineupRatingContext =
+  | { kind: 'league' | 'cup' | 'friendly'; id: number }
+  | { kind: 'default' | 'friendlyDefault' }
+
+export interface RateLineupRequest {
+  formation: number
+  mentality: number
+  positions: LineupPosition[]
+  context: LineupRatingContext
+}
+
+// LineupZoneRatings is a lineup's nine zone ratings, 0-99 with one decimal; null for a zone its
+// formation does not rate.
+export interface LineupZoneRatings {
+  leftDefense: number | null
+  defense: number | null
+  rightDefense: number | null
+  leftMidfield: number | null
+  midfield: number | null
+  rightMidfield: number | null
+  leftAttack: number | null
+  attack: number | null
+  rightAttack: number | null
+}
+
+// LineupRating is a draft's rating - see backend handlers.RateLineupHandler. Every value is on the
+// 0-99 skill scale with one decimal; replaced is how many starters the kickoff refill swapped and
+// homeAdvantage the multiplier it was rated with (1 on neutral ground or away).
+export interface LineupRating {
+  overall: number
+  goalkeeper: number
+  defense: number
+  midfield: number
+  attack: number
+  zones: LineupZoneRatings
+  replaced: number
+  homeAdvantage: number
+}
+
 // LiveMatchSummary is one match currently inside its live-broadcast window, anywhere in the
 // world - see backend common.GetLiveMatches. Country/competitionName/tier are only set for a
 // league match (kind === 'league'); a cup tie or friendly has no division to report. minute is

@@ -21,22 +21,40 @@ type ExpectedGoals struct {
 // ProjectExpectedGoals rates two XIs (see ProjectZoneDuel for the sides and home advantage). Pure.
 func ProjectExpectedGoals(own ZoneDuelSide, opponent ZoneDuelSide, homeAdvantage float32, ownIsHome bool) ExpectedGoals {
 	duel := ProjectZoneDuel(own, opponent, homeAdvantage, ownIsHome)
-	ownPlayers := playersToMapById(&own.Squad)
-	opponentPlayers := playersToMapById(&opponent.Squad)
+	return expectedGoalsFromZones(
+		zoneSide{qua: duel.Own, keeper: duel.OwnGoalkeeper, lineup: own.Lineup, players: playersToMapById(&own.Squad)},
+		zoneSide{qua: duel.Opponent, keeper: duel.OpponentGoalkeeper, lineup: opponent.Lineup, players: playersToMapById(&opponent.Squad)},
+	)
+}
 
-	totalMidfield := duel.Own.Midfield + duel.Opponent.Midfield
-	chance, ownShare := float64(ProbChance), 0.5
+// zoneSide is one side of an expected-goals projection: its nine zone ratings, its keeper's
+// goalkeeping, its XI, the players its shooters' values are read from and its mentality.
+type zoneSide struct {
+	qua       common.TeamQualification
+	keeper    float32
+	lineup    *common.Lineup
+	players   *map[int64]common.Player
+	mentality int
+}
+
+// expectedGoalsFromZones is both sides' expected open-play goals over 90 minutes from their zone
+// ratings, with the engine's own formulas (chanceProbability's rate, mentality shift included,
+// homeChanceShare, processChance's conversion), without the randomness. Pure.
+func expectedGoalsFromZones(own zoneSide, opponent zoneSide) ExpectedGoals {
+	totalMidfield := own.qua.Midfield + opponent.qua.Midfield
+	chance := float64(ProbChance) + common.MentalityChanceShift*float64(own.mentality+opponent.mentality)
+	ownShare := 0.5
 	if totalMidfield > 0 {
-		dominance := math.Abs(float64((duel.Own.Midfield - duel.Opponent.Midfield) / totalMidfield))
+		dominance := math.Abs(float64((own.qua.Midfield - opponent.qua.Midfield) / totalMidfield))
 		chance += dominance * ProbChanceDominanceBonus
-		t := math.Tanh(float64(PossessionSteepness * (duel.Own.Midfield - duel.Opponent.Midfield) / totalMidfield))
+		t := math.Tanh(float64(PossessionSteepness * (own.qua.Midfield - opponent.qua.Midfield) / totalMidfield))
 		ownShare = 0.5 + (PossessionMaxShare-0.5)*t
 	}
 	openPlay := 1 - ProbPenaltyPerChance - ProbDirectFreeKickPerChance
 	perMinute := chance * openPlay * 90
 	return ExpectedGoals{
-		Own:      perMinute * ownShare * expectedConversion(duel.Own, duel.Opponent, duel.OpponentGoalkeeper, own.Lineup, ownPlayers),
-		Opponent: perMinute * (1 - ownShare) * expectedConversion(duel.Opponent, duel.Own, duel.OwnGoalkeeper, opponent.Lineup, opponentPlayers),
+		Own:      perMinute * ownShare * expectedConversion(own.qua, opponent.qua, opponent.keeper, own.lineup, own.players),
+		Opponent: perMinute * (1 - ownShare) * expectedConversion(opponent.qua, own.qua, own.keeper, opponent.lineup, opponent.players),
 	}
 }
 
