@@ -1,8 +1,8 @@
-import { fireEvent, render as baseRender, screen } from '@testing-library/react'
+import { act, fireEvent, render as baseRender, screen } from '@testing-library/react'
 import { createTheme, ThemeProvider } from '@mui/material/styles'
 import type { ReactElement } from 'react'
 import { MemoryRouter } from 'react-router-dom'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   FORMATION_BALANCED,
   POSITION_DEFENSE,
@@ -15,6 +15,7 @@ import {
   POSITION_STRIKER,
   type Lineup,
   type Player,
+  type RateLineupRequest,
 } from '../../api/types'
 import i18n from '../../i18n'
 import { lightTheme } from '../../theme'
@@ -25,12 +26,23 @@ const testTheme = createTheme({ palette: { rating: ['#ccc', '#bbb', '#aaa', '#99
 const render = (ui: ReactElement) => baseRender(<ThemeProvider theme={testTheme}>{ui}</ThemeProvider>)
 
 const guard = vi.hoisted(() => ({ dirty: [] as boolean[] }))
+// Every request the live rating made (null = disabled); the fake server rates any draft fielding
+// player 12 at 69.5 and the rest at 68.3.
+const rated = vi.hoisted(() => ({ requests: [] as (RateLineupRequest | null)[] }))
 
 vi.mock('../../api/hooks', () => ({
   useMe: () => ({ data: { id: 1 } }),
   useUserTeam: () => ({ data: { team: { id: 7, name: 'Test FC' }, players: [] } }),
   useTeamMatches: () => ({ data: [] }),
   useMatchDetails: () => ({ data: undefined, isFetching: false, isError: false }),
+  useLineupRating: (request: RateLineupRequest | null) => {
+    rated.requests.push(request)
+    const overall = request?.positions.some((p) => p.playerId === 12) ? 69.5 : 68.3
+    const data = request
+      ? { overall, goalkeeper: 50, defense: 50, midfield: 50, attack: 50, zones: {}, replaced: 0, homeAdvantage: 1 }
+      : undefined
+    return { data, isFetching: false, isError: false, isPlaceholderData: false }
+  },
 }))
 vi.mock('./useUnsavedChangesGuard', () => ({
   useUnsavedChangesGuard: (dirty: boolean) => {
@@ -246,5 +258,81 @@ describe('MatchLineupForm lineup roles', () => {
     renderForm(vi.fn(), { ...lineup, captainId: 3, freeKickTakerId: 99 })
     expect(summary()).toBe('Captain: 3 · Penalties: automatic · Free kicks: automatic')
     expect(guard.dirty.at(-1)).toBe(false)
+  })
+})
+
+describe('MatchLineupForm live rating', () => {
+  const bench = { id: 12, firstName: 'P', lastName: '12', shirtNumber: 12, goalKeeper: 50, defense: 50, lateral: 50, pass: 50, midfield: 50, dribbling: 50, shot: 50 } as Player
+  const requestedDrafts = () => rated.requests.filter((r): r is RateLineupRequest => r !== null)
+  const rates = (predicate: (r: RateLineupRequest) => boolean) => requestedDrafts().some(predicate)
+
+  beforeEach(async () => {
+    rated.requests.length = 0
+    await i18n.changeLanguage('en')
+    vi.useFakeTimers()
+  })
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  function renderForm(onSave = vi.fn(), withRating = true) {
+    render(
+      <MemoryRouter>
+        <MatchLineupForm
+          titleKey="lineup.title"
+          teamId={7}
+          players={[...players, bench]}
+          lineup={lineup}
+          onSave={onSave}
+          isSaving={false}
+          isError={false}
+          isSuccess={false}
+          ratingContext={withRating ? { kind: 'default' } : undefined}
+        />
+      </MemoryRouter>,
+    )
+    return onSave
+  }
+
+  it('rates the saved lineup on open, with no difference', () => {
+    renderForm()
+    expect(screen.getByTestId('lineup-rating-overall').textContent).toBe('68.3')
+    expect(screen.queryByTestId('lineup-rating-diff')).toBeNull()
+    expect(requestedDrafts()[0]).toMatchObject({ formation: FORMATION_BALANCED, mentality: 0, context: { kind: 'default' } })
+    expect(requestedDrafts()[0].positions).toHaveLength(11)
+  })
+
+  it('rates a swap 300 ms after it, without saving, and shows the difference', () => {
+    const onSave = renderForm()
+    fireEvent.click(screen.getByRole('button', { name: 'P 11 (undefined)' }))
+    fireEvent.click(screen.getByRole('button', { name: 'P 12 (undefined)' }))
+    expect(rates((r) => r.positions.some((p) => p.playerId === 12))).toBe(false)
+
+    act(() => {
+      vi.advanceTimersByTime(300)
+    })
+    expect(rates((r) => r.positions.some((p) => p.playerId === 12) && !r.positions.some((p) => p.playerId === 11))).toBe(true)
+    expect(screen.getByTestId('lineup-rating-overall').textContent).toBe('69.5')
+    expect(screen.getByTestId('lineup-rating-diff').textContent).toBe('+1.2 vs saved')
+    expect(screen.getByTestId('lineup-rating-summary').textContent).toBe('Rating 69.5(+1.2)')
+    expect(onSave).not.toHaveBeenCalled()
+  })
+
+  it('rates only the final draft of rapid mentality changes', () => {
+    renderForm()
+    for (const name of ['Attacking', 'Defensive', 'Balanced', 'Attacking', 'Defensive']) {
+      fireEvent.click(screen.getByRole('button', { name }))
+    }
+    act(() => {
+      vi.advanceTimersByTime(300)
+    })
+    const mentalities = new Set(requestedDrafts().map((r) => r.mentality))
+    expect(mentalities).toEqual(new Set([0, -1]))
+  })
+
+  it('shows no rating without a rating context', () => {
+    renderForm(vi.fn(), false)
+    expect(screen.queryByTestId('lineup-rating-card')).toBeNull()
+    expect(requestedDrafts()).toHaveLength(0)
   })
 })

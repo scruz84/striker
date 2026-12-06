@@ -63,6 +63,7 @@ function MatchLineupSection({ matchId, team, players }: { matchId: string; team:
       isSuccess={setLineup.isSuccess}
       substitutionsEnabled
       ordersEnabled
+      ratingContext={{ kind: 'league', id: Number(matchId) }}
     />
   )
 }

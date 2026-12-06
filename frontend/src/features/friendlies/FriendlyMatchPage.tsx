@@ -58,6 +58,7 @@ function FriendlyLineupEditor({ matchId, team, players }: { matchId: string; tea
       substitutionsEnabled
       ordersEnabled
       isFriendly
+      ratingContext={{ kind: 'friendly', id: Number(matchId) }}
     />
   )
 }

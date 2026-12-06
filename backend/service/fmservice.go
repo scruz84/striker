@@ -193,6 +193,7 @@ func registerV1Routes(router *gin.Engine, dbCtx *common.DatabaseContext) {
 	v1UserGroup.PUT("/team/lineup", handlers.SetLineupHandler(dbCtx))
 	v1UserGroup.GET("/team/lineup/friendly", handlers.GetFriendlyDefaultLineupHandler(dbCtx))
 	v1UserGroup.PUT("/team/lineup/friendly", handlers.SetFriendlyDefaultLineupHandler(dbCtx))
+	v1UserGroup.POST("/team/lineup/rating", handlers.RateLineupHandler(dbCtx))
 	v1UserGroup.GET("/team/finances", handlers.GetFinancesHandler(dbCtx))
 	v1UserGroup.PUT("/team/stadium/ticket-price", handlers.SetTicketPriceHandler(dbCtx))
 	v1UserGroup.PUT("/team/stadium/name", handlers.RenameStadiumHandler(dbCtx))

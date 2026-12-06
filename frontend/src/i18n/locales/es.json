@@ -459,6 +459,38 @@
         "penalties": "P",
         "freeKicks": "F"
       }
+    },
+    "rating": {
+      "title": "Valoración del equipo",
+      "info": "Se calcula con lo mismo que usa el partido para sus puntuaciones por zona: cada jugador en su puesto, la formación, las especialidades, la experiencia, la mentalidad y la resistencia (el cansancio a mitad de partido, la media de los 90 minutos). {{ground}}. No cuenta cambios, órdenes, tarjetas ni lesiones.",
+      "neutral": "Sin factor campo (campo neutral o fuera de casa)",
+      "home": "Con el factor campo de este partido (x{{factor}})",
+      "none": "-",
+      "versusSaved": "{{diff}} vs guardada",
+      "versusSavedAria": "{{diff}} respecto a la alineación guardada",
+      "replaced_one": "{{count}} titular no disponible valorado con su sustituto",
+      "replaced_other": "{{count}} titulares no disponibles valorados con sus sustitutos",
+      "showZones": "Ver zonas",
+      "hideZones": "Ocultar zonas",
+      "error": "No se pudo actualizar la valoración",
+      "lines": {
+        "goalkeeper": "POR",
+        "defense": "DEF",
+        "midfield": "MED",
+        "attack": "ATA"
+      },
+      "linesLong": {
+        "goalkeeper": "Portero",
+        "defense": "Defensa",
+        "midfield": "Medio",
+        "attack": "Ataque"
+      },
+      "zones": {
+        "left": "Izq.",
+        "centre": "Centro",
+        "right": "Der."
+      },
+      "summary": "Valoración {{value}}"
     }
   },
   "positions": {

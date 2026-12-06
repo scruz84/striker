@@ -25,11 +25,13 @@ import {
   type Lineup,
   type LineupOrder,
   type LineupPosition,
+  type LineupRatingContext,
   type LineupRoles,
   type LineupSubstitution,
   type Player,
 } from '../../api/types'
 import { bestCorePosition } from '../../utils/playerRating'
+import { LineupRatingCard, LineupRatingSummary } from './LineupRatingCard'
 import { LineupSaveBar } from './LineupSaveBar'
 import { LoadPreviousLineupControl } from './LoadPreviousLineupControl'
 import { OrdersEditor } from './OrdersEditor'
@@ -39,6 +41,7 @@ import { TOUCH } from '../../touchMedia'
 import { SoccerPitch } from './SoccerPitch'
 import { SubstitutionsEditor } from './SubstitutionsEditor'
 import { useLineupSelections } from './useLineupSelections'
+import { lineupRatingKey, useLiveLineupRating } from './useLiveLineupRating'
 import { useOrderDrafts } from './useOrderDrafts'
 import { useSubstitutionDrafts } from './useSubstitutionDrafts'
 import { UnavailableStartersWarning } from './UnavailableStartersWarning'
@@ -91,6 +94,9 @@ export interface MatchLineupFormProps {
   // Render without the outlined card and heading - for a form that already sits directly on its
   // page (the standing-lineup editor), where a wrapping card only costs the pitch ~30px of width.
   embedded?: boolean
+  // What the live team rating (openspec lineup-rating) rates this lineup for: the fixture, or the
+  // standing default it edits. Every caller sets it; without it no rating is shown.
+  ratingContext?: LineupRatingContext
 }
 
 // A formation/pitch/bench editor scoped to one specific match (league, cup tie, or friendly)
@@ -112,6 +118,7 @@ export function MatchLineupForm({
   isFriendly,
   isDefaultLineup,
   embedded = false,
+  ratingContext,
 }: MatchLineupFormProps) {
   const { t } = useTranslation()
   const unavailability = useSquadUnavailability(isFriendly)
@@ -226,10 +233,19 @@ export function MatchLineupForm({
   const pendingKey = useRef<string | null>(null)
   const [savedKey, setSavedKey] = useState<string | null>(null)
   const dirty = currentKey !== (savedKey ?? initialKey)
+
+  // The live team rating of what is on screen, and of the saved lineup it is compared with - the
+  // latter promoted with the same save-success snapshot as the "unsaved changes" baseline.
+  const ratingKey = ratingContext ? lineupRatingKey(ratingContext, formation, mentality, visibleSelections) : null
+  const [savedRatingKey, setSavedRatingKey] = useState(ratingKey)
+  const pendingRatingKey = useRef<string | null>(null)
+  const liveRating = useLiveLineupRating(ratingKey, savedRatingKey)
+
   useEffect(() => {
     if (isSuccess && pendingKey.current !== null) {
       setSavedKey(pendingKey.current)
       pendingKey.current = null
+      setSavedRatingKey(pendingRatingKey.current)
     }
   }, [isSuccess])
   useUnsavedChangesGuard(dirty)
@@ -312,6 +328,8 @@ export function MatchLineupForm({
         </Alert>
       )}
 
+      {ratingContext && <LineupRatingCard live={liveRating} />}
+
       <Grid container spacing={{ xs: 1, sm: 2 }}>
         <Grid size={{ xs: 12, md: 8, lg: 7 }}>
           <SoccerPitch
@@ -389,8 +407,10 @@ export function MatchLineupForm({
         saving={isSaving}
         saved={isSuccess && !dirty}
         hint={!isComplete && unavailableStarters.length === 0 ? t('lineup.cantSaveHint') : undefined}
+        summary={ratingContext ? <LineupRatingSummary live={liveRating} /> : undefined}
         onSave={() => {
           pendingKey.current = currentKey
+          pendingRatingKey.current = ratingKey
           handleSubmit()
         }}
       />

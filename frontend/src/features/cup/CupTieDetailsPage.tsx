@@ -90,6 +90,7 @@ function CupTieLineupSection({ tieId, team, players }: { tieId: string; team: Te
       isSuccess={setLineup.isSuccess}
       substitutionsEnabled
       ordersEnabled
+      ratingContext={{ kind: 'cup', id: Number(tieId) }}
     />
   )
 }
