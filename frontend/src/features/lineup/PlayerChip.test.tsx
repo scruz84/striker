@@ -59,3 +59,27 @@ describe('PlayerChip on the pitch', () => {
     expect(screen.queryByText(/Replaced by|Le sustituye/)).not.toBeInTheDocument()
   })
 })
+
+describe('PlayerChip specialty icon', () => {
+  const speedster = { ...player(1, 'Quick'), specialty: 3 as const }
+
+  it('sits beside the name of a player on the pitch and is part of the chip label', () => {
+    render(<PlayerChip player={speedster} variant="field" />)
+
+    expect(screen.getByRole('img', { name: 'Speedster' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'P Quick (25), Speedster' })).toBeInTheDocument()
+  })
+
+  it('sits beside the name of a bench player', () => {
+    render(<PlayerChip player={speedster} variant="bench" />)
+
+    expect(screen.getByRole('img', { name: 'Speedster' })).toBeInTheDocument()
+  })
+
+  it.each([['field'], ['bench']] as const)('shows nothing for a player without a specialty (%s)', (variant) => {
+    render(<PlayerChip player={player(1, 'Plain')} variant={variant} />)
+
+    expect(screen.queryByTestId('specialty-icon')).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'P Plain (25)' })).toBeInTheDocument()
+  })
+})

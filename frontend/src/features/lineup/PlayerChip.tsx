@@ -17,7 +17,9 @@ import { POSITION_SHORT_LABEL_KEYS, type Player, type PlayerUnavailability } fro
 import { CartoonAvatar } from '../../components/avatar/CartoonAvatar'
 import { SkillChipsRow } from '../../components/SkillChipsRow'
 import { SpecialtyChip } from '../../components/SpecialtyChip'
+import { SpecialtyIcon } from '../../components/SpecialtyIcon'
 import { bestCorePosition, overallRating, ratingTierColor } from '../../utils/playerRating'
+import { specialtyKey } from '../../utils/specialties'
 import { TransferListedBadge } from './TransferListedBadge'
 import { UnavailabilityBadge } from './UnavailabilityBadge'
 import { CountryFlag } from '../../components/CountryFlag'
@@ -95,7 +97,8 @@ export function PlayerChip({
 
   const rating = overallRating(player)
   const position = bestCorePosition(player)
-  const label = `${player.firstName} ${player.lastName} (${player.age})`
+  const specialtyName = specialtyKey(player.specialty)
+  const label = `${player.firstName} ${player.lastName} (${player.age})${specialtyName ? `, ${t(`specialties.${specialtyName}.name`)}` : ''}`
   const ratingColor = ratingTierColor(rating, theme.palette)
 
   // Field chips: ONE tap target - the avatar and the name under it select/move the player. The
@@ -177,6 +180,8 @@ export function PlayerChip({
           variant="chipLabel"
           sx={{ mt: 0.5, px: 0.5, maxWidth: '100%', borderRadius: 1, bgcolor: 'rgba(0,0,0,0.65)', color: '#fff', textAlign: 'center' }}
         >
+          <SpecialtyIcon specialty={player.specialty} size={11} color="#ffd54f" tooltip={false} />
+          {player.specialty ? ' ' : null}
           {player.lastName}
         </Typography>
         {unavailability && replacedBy && (
@@ -228,6 +233,11 @@ export function PlayerChip({
             <Typography variant="body2" noWrap sx={{ fontWeight: 600, lineHeight: 1.25 }}>
               <CountryFlag code={player.birthCountry} height={14} marginRight={0.5} />
               {player.firstName} {player.lastName}
+              {player.specialty ? (
+                <Box component="span" sx={{ ml: 0.5 }}>
+                  <SpecialtyIcon specialty={player.specialty} size={15} tooltip={false} />
+                </Box>
+              ) : null}
             </Typography>
             <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center' }}>
               <Chip

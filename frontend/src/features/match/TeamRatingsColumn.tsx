@@ -22,6 +22,7 @@ import {
 } from '../../api/types'
 import { CartoonAvatar } from '../../components/avatar/CartoonAvatar'
 import { PlayerNameLink } from '../../components/PlayerNameLink'
+import { SpecialtyIcon } from '../../components/SpecialtyIcon'
 import { TeamNameLink } from '../../components/TeamNameLink'
 import { MATCH_RATING_MIN_MINUTES } from '../../utils/liveMatchRatings'
 import { matchRatingColor } from '../../utils/matchRating'
@@ -132,6 +133,11 @@ function RatingRow({ rating, player, captain }: { rating: PlayerRating; player: 
               <CaptainArmband size={15} />
             </Box>
           )}
+          {player.specialty ? (
+            <Box component="span" sx={{ ml: 0.5 }}>
+              <SpecialtyIcon specialty={player.specialty} size={15} />
+            </Box>
+          ) : null}
         </Typography>
         <Stack direction="row" spacing={1} sx={{ alignItems: 'center', minWidth: 0 }}>
           <Typography variant="caption" color="text.secondary" noWrap>
