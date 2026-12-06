@@ -25,7 +25,7 @@ func TestRedactFinancials_LeavesFreeAgentUntouched(t *testing.T) {
 func fullSkillPlayer(teamId int64) Player {
 	return Player{
 		TeamId: teamId, GoalKeeper: 80, Defense: 70, Lateral: 60, Pass: 90, Midfield: 55,
-		Dribbling: 65, Shot: 75, Specialty: SpecialtyPlaymaker,
+		Dribbling: 65, Shot: 75, Specialty: SpecialtyPlaymaker, Leadership: 70, Experience: 63, ExperienceXP: 150,
 	}
 }
 
@@ -38,6 +38,12 @@ func TestRedactSkills_ZeroesRosteredUnlistedPlayerButKeepsSpecialty(t *testing.T
 	}
 	if p.Specialty != SpecialtyPlaymaker {
 		t.Fatalf("expected the specialty to stay public, got %d", p.Specialty)
+	}
+	if p.Experience != 63 {
+		t.Fatalf("expected the experience level to stay public, got %d", p.Experience)
+	}
+	if p.Leadership != 0 {
+		t.Fatalf("expected the leadership of another club's player to be hidden, got %d", p.Leadership)
 	}
 }
 
@@ -93,5 +99,50 @@ func TestTransferComparableJSON_HasNoSpecialty(t *testing.T) {
 	}
 	if strings.Contains(string(raw), "pecialty") {
 		t.Errorf("a transfer comparable exposes a specialty: %s", raw)
+	}
+}
+
+func TestPlayerJSON_CarriesExperienceAndLeadershipButNotThePoints(t *testing.T) {
+	raw, err := json.Marshal(fullSkillPlayer(42))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var fields map[string]any
+	if err := json.Unmarshal(raw, &fields); err != nil {
+		t.Fatal(err)
+	}
+	if fields["experience"] != float64(63) || fields["leadership"] != float64(70) {
+		t.Errorf("experience/leadership = %v/%v, want 63/70", fields["experience"], fields["leadership"])
+	}
+	for _, key := range []string{"experienceXp", "experienceXP", "experience_xp", "xp", "points"} {
+		if _, ok := fields[key]; ok {
+			t.Errorf("the experience points are sent as %q", key)
+		}
+	}
+}
+
+func TestPlayerLeadershipIsVisibleOnATransferListedAndAFreeAgent(t *testing.T) {
+	listed := fullSkillPlayer(42)
+	listed.RedactSkills(true)
+	if listed.Leadership != 70 {
+		t.Errorf("a transfer-listed player's leadership = %d, want 70", listed.Leadership)
+	}
+	free := fullSkillPlayer(0)
+	free.RedactSkills(false)
+	if free.Leadership != 70 {
+		t.Errorf("a free agent's leadership = %d, want 70", free.Leadership)
+	}
+}
+
+func TestNormalizeRolled_MapsTheUnrolledMarkersAndWorksOutTheLevel(t *testing.T) {
+	unrolled := Player{Specialty: SpecialtyUnrolled, Leadership: -1, ExperienceXP: -1}
+	unrolled.normalizeRolled()
+	if unrolled.Specialty != SpecialtyNone || unrolled.Leadership != 0 || unrolled.ExperienceXP != 0 || unrolled.Experience != 0 {
+		t.Errorf("an unrolled player reads as %+v, want none / 0 / 0 / 0", unrolled)
+	}
+	rolled := Player{Specialty: SpecialtyIronman, Leadership: 80, ExperienceXP: 150}
+	rolled.normalizeRolled()
+	if rolled.Specialty != SpecialtyIronman || rolled.Leadership != 80 || rolled.Experience != 63 {
+		t.Errorf("a rolled player reads as %+v, want his own values and level 63", rolled)
 	}
 }

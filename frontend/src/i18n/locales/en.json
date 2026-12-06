@@ -465,7 +465,7 @@
     },
     "rating": {
       "title": "Team rating",
-      "info": "Rated with what the match uses for its zone ratings: each player at his slot, the formation, specialties, the mentality and stamina (tiredness at half-time, the 90-minute average). {{ground}}. Substitutions, orders, cards and injuries are left out.",
+      "info": "Rated with what the match uses for its zone ratings: each player at his slot, the formation, specialties, experience, the mentality and stamina (tiredness at half-time, the 90-minute average). {{ground}}. Substitutions, orders, cards and injuries are left out.",
       "neutral": "With no home advantage (neutral ground or away)",
       "home": "With this match's home advantage (x{{factor}})",
       "none": "-",
@@ -746,6 +746,8 @@
       "maxDuration": "Max duration",
       "skill": "Skill",
       "minSkillValue": "Min value",
+      "minExperience": "Min experience",
+      "minLeadership": "Min leadership",
       "minCaps": "Min caps",
       "capsCount_one": "{{count}} cap",
       "capsCount_other": "{{count}} caps",
@@ -783,6 +785,8 @@
         "ratingTo": "Rating ≤ {{value}}",
         "skill": "{{skill}} ≥ {{value}}",
         "caps": "Caps ≥ {{value}}",
+        "experience": "Experience ≥ {{value}}",
+        "leadership": "Leadership ≥ {{value}}",
         "duration": "Up to {{count}} seasons",
         "search": "“{{value}}”",
         "salary": "Salary {{min}}–{{max}}",
@@ -2196,7 +2200,9 @@
       "dribbling": "Dribbling",
       "shot": "Shot",
       "stamina": "Stamina",
-      "form": "Form"
+      "form": "Form",
+      "experience": "Experience",
+      "leadership": "Leadership"
     },
     "skillsShort": {
       "goalkeeper": "GK",
@@ -2207,7 +2213,9 @@
       "dribbling": "DRI",
       "shot": "SHO",
       "stamina": "STA",
-      "form": "FRM"
+      "form": "FRM",
+      "experience": "EXP",
+      "leadership": "LDR"
     },
     "viewProfile": "View full profile"
   },
@@ -2278,7 +2286,11 @@
       "stamina": "Stamina",
       "staminaHint": "How well this player holds up physically as a match wears on.",
       "form": "Form",
-      "formHint": "Recent performances - rises with playing time and good ratings, falls when benched."
+      "formHint": "Recent performances - rises with playing time and good ratings, falls when benched.",
+      "experience": "Experience",
+      "experienceHint": "What playing has taught him: more from official and international matches than from friendlies. It never goes down and adds up to +5% to his skills in a match.",
+      "leadership": "Leadership",
+      "leadershipHint": "Fixed for life. As captain, a better leader calms his team-mates and cancels more of their cards."
     },
     "stats": {
       "caps": "International caps",
@@ -2750,6 +2762,10 @@
           {
             "q": "What happens if my budget is deep in debt?",
             "a": "Once your club is insolvent, buying, signing, and taking players on loan are all blocked until your budget recovers - but selling or releasing players stays available so you can dig yourself out."
+          },
+          {
+            "q": "Can I search the market by experience or leadership?",
+            "a": "Yes. The filters of the transfers, loans and free agents tabs have a minimum experience and a minimum leadership. They combine with the other filters, each shows as a chip you can remove, and a player whose leadership is hidden never passes a minimum leadership."
           }
         ]
       },
@@ -2766,7 +2782,7 @@
           },
           {
             "q": "How do players improve or decline?",
-            "a": "After matches, players can develop - their skills shift up or down based on age, playing time, and coaching. Check the evolution page to see what changed for your squad this season."
+            "a": "After matches, players can develop - their skills shift up or down based on age, playing time, and coaching. Check the evolution page to see what changed for your squad this season. Experience grows with the matches a player plays, and leadership never changes."
           },
           {
             "q": "How do contracts and renewals work?",
@@ -2787,6 +2803,14 @@
           {
             "q": "Does every player have a specialty, and can it change?",
             "a": "No: about 3 players in 10 have one, and goalkeepers never do. It is drawn once, when the player is created, and never changes - it cannot be trained, bought or lost, and it goes with him when he changes club. You can see it on other clubs' players too, even when their skills are hidden."
+          },
+          {
+            "q": "How does experience work?",
+            "a": "Experience is a 0-99 rating that grows with the matches a player plays: the longer he is on the pitch, the more he earns. League, cup and play-off matches earn more than club friendlies, and international matches earn the most, with World Cup matches on top. It rises quickly at first and more slowly later, never falls, and a more experienced player plays a little better, up to 5% at 99. Everyone can see it, and older players start with more."
+          },
+          {
+            "q": "What is leadership?",
+            "a": "Leadership is a 0-99 rating of how well a player leads his team-mates. It is drawn once, when the player is created, and never changes: it cannot be trained, bought or lost, and it goes with him when he changes club. When he is the captain on the pitch, a better leader is more likely to calm a team-mate and cancel his booking: about 2% of the time at the lowest leadership and 18% at the highest. Only his own club sees a player's leadership, apart from players listed on the market."
           }
         ]
       },

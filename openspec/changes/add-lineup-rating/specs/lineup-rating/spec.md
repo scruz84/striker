@@ -9,7 +9,7 @@ he saves it.
 ## ADDED Requirements
 
 ### Requirement: Same inputs as the match's zone ratings
-The rating SHALL be built from the nine zone ratings exactly as the match computes them, with the same inputs: each player's skills at his slot and the formation, specialties, the lineup's mentality, each player's stamina (fatigue) and, for a fixture, its home advantage. Fatigue is taken at 45 minutes played for every starter, which equals its average over 90 minutes.
+The rating SHALL be built from the nine zone ratings exactly as the match computes them, with the same inputs: each player's skills at his slot and the formation, specialties, experience, the lineup's mentality, each player's stamina (fatigue) and, for a fixture, its home advantage. Fatigue is taken at 45 minutes played for every starter, which equals its average over 90 minutes.
 
 #### Scenario: Mentality counts
 - **WHEN** the owner switches the draft from Balanced to Attacking

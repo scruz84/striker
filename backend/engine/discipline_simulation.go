@@ -67,7 +67,7 @@ func (s DisciplineSimulation) Apply(dbCtx *common.DatabaseContext, match *common
 		// no eligible outfield player left on this team
 		return
 	}
-	if captainCancelsCard(s.r, sideRoles(match, teamId), playersByPosition, player) {
+	if captainCancelsCard(s.r, sideRoles(match, teamId), playersByPosition, players, player) {
 		return
 	}
 
@@ -193,13 +193,14 @@ func removePlayerFromPosition(playersByPosition *map[int][]int64, position int, 
 // captainCancelsCard reports whether the side's captain steadies a team-mate about to be booked
 // (see openspec match-simulation "Captain's calming effect"): only while the captain is on the
 // pitch (goalkeeper included), never for the captain himself, with probability
-// common.CaptainCardCancelProbability. A side without a captain on the pitch draws nothing, so its
+// common.CaptainCardCancelChance of the captain's leadership (2% to 18%, 10% at 50). A side without a captain
+// on the pitch draws nothing, so its
 // random stream - and its cards - are exactly as before.
-func captainCancelsCard(r *rand.Rand, roles common.LineupRoles, playersByPosition *map[int][]int64, player int64) bool {
+func captainCancelsCard(r *rand.Rand, roles common.LineupRoles, playersByPosition *map[int][]int64, players *map[int64]common.Player, player int64) bool {
 	if roles.CaptainId == nil || *roles.CaptainId == player || !isOnPitch(playersByPosition, *roles.CaptainId) {
 		return false
 	}
-	return r.Float64() < common.CaptainCardCancelProbability
+	return r.Float64() < common.CaptainCardCancelChance((*players)[*roles.CaptainId].Leadership)
 }
 
 // isOnPitch reports whether playerId currently holds any position slot, goalkeeper included.

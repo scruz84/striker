@@ -251,3 +251,16 @@ func zoneMap(z LineupZoneRatings) map[string]*float64 {
 		"leftAttack": z.LeftAttack, "attack": z.Attack, "rightAttack": z.RightAttack,
 	}
 }
+
+func TestRateLineup_ExperienceRaisesTheRating(t *testing.T) {
+	rookies := uniformXI(common.FormationBalanced, 1, 70, 99)
+	veterans := uniformXI(common.FormationBalanced, 1, 70, 99)
+	for _, p := range veterans.Squad {
+		p.Experience = 99
+	}
+	a := RateLineup(rookies.Lineup, rookies.Squad, common.MENTALITY_BALANCED, 1)
+	b := RateLineup(veterans.Lineup, veterans.Squad, common.MENTALITY_BALANCED, 1)
+	if b.Overall <= a.Overall || b.Midfield <= a.Midfield {
+		t.Fatalf("experienced players should rate higher: %+v vs %+v", b, a)
+	}
+}

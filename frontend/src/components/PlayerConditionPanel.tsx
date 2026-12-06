@@ -8,11 +8,12 @@ import { useTranslation } from 'react-i18next'
 import type { Player } from '../api/types'
 import { ratingTierColor } from '../utils/playerRating'
 
-/** Stamina and Form, the player details page's second attribute panel - deliberately separate
+/** Stamina, Form, Experience and Leadership, the player details page's second attribute panel - deliberately separate
  * from PlayerAttributesPanel's seven core skills (and never folded into SKILL_FIELDS/
  * overallRating, see playerRating.ts), since neither measures footballing quality: Stamina is
  * physical conditioning that fatigues a player's in-match skills minute by minute, Form is recent
- * performance that nudges match ratings up or down match by match. */
+ * performance that nudges match ratings up or down match by match, Experience is what playing has taught him
+ * (public, never lost) and Leadership his fixed gift for calming a team as captain (hidden on other clubs' players). */
 export function PlayerConditionPanel({ player }: { player: Player }) {
   const { t } = useTranslation()
   const theme = useTheme()
@@ -35,6 +36,20 @@ export function PlayerConditionPanel({ player }: { player: Player }) {
           value={player.form}
           color={ratingTierColor(player.form, theme.palette)}
         />
+        <ConditionBar
+          label={t('playerPage.condition.experience')}
+          hint={t('playerPage.condition.experienceHint')}
+          value={player.experience ?? 0}
+          color={ratingTierColor(player.experience ?? 0, theme.palette)}
+        />
+        {player.leadership > 0 && (
+          <ConditionBar
+            label={t('playerPage.condition.leadership')}
+            hint={t('playerPage.condition.leadershipHint')}
+            value={player.leadership}
+            color={ratingTierColor(player.leadership, theme.palette)}
+          />
+        )}
       </Stack>
     </Paper>
   )

@@ -17,6 +17,8 @@ function player(overrides: Partial<Player>): Player {
     dribbling: 0,
     shot: 0,
     specialty: 0,
+    leadership: 0,
+    experience: 0,
     wage: 0,
     age: 25,
     contractYearsRemaining: 1,

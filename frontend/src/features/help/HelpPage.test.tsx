@@ -39,3 +39,37 @@ describe('HelpPage specialties', () => {
     }
   })
 })
+
+// openspec player-experience / player-leadership "In-app help".
+describe('HelpPage experience and leadership', () => {
+  afterEach(async () => {
+    cleanup()
+    await i18n.changeLanguage('en')
+  })
+
+  it.each([
+    ['en', ['How does experience work?', 'What is leadership?', 'Can I search the market by experience or leadership?']],
+    ['es', ['¿Cómo funciona la experiencia?', '¿Qué es el liderazgo?', '¿Puedo buscar en el mercado por experiencia o liderazgo?']],
+  ])('has the questions in %s', async (language, questions) => {
+    await i18n.changeLanguage(language)
+    render(
+      <MemoryRouter>
+        <HelpPage />
+      </MemoryRouter>,
+    )
+    for (const question of questions) {
+      expect(screen.getByText(question, { exact: true }), question).toBeTruthy()
+    }
+  })
+
+  it('mentions both in the answer on how players improve', async () => {
+    render(
+      <MemoryRouter>
+        <HelpPage />
+      </MemoryRouter>,
+    )
+    const answer = screen.getByText(/^After matches, players can develop/).textContent ?? ''
+    expect(answer).toContain('Experience grows')
+    expect(answer).toContain('leadership never changes')
+  })
+})

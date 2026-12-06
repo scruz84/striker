@@ -656,6 +656,25 @@ club. The answer is every rating on the 0-99 scale with one decimal - `overall`,
 away). `engine.RateLineup` does the rating with the match's own `StaminaSimulation` and
 `InitialSimulation` at 45 minutes played.
 
+### Player experience and leadership
+
+`players.experience_xp` and `players.leadership` (migration `init126_player_experience_leadership.sql`,
+behavior in `openspec/specs/player-experience` and `player-leadership`) hold the experience points
+and the fixed 1-99 leadership of a player. Experience points grow after a fixture's live replay
+(`engine.applyExperienceAfterMatch`, inside the once-only post-match claim): `min(minutes, 90) / 90`
+times the competition's weight, from 0.25 for a club friendly to 2 for a World Cup match
+(`common.ExperienceWeight`); the level (0-99) is `round(99 * (1 - e^(-points / 150)))` and raises a
+player's seven effective skills by up to 5%. Leadership never changes and scales the captain's card
+cancelling (`common.CaptainCardCancelChance`, 2% to 18%); other clubs' unlisted players show 0.
+
+The migration gives every existing player -1 ("not rolled yet") in both columns;
+`engine.BackfillPlayerExperienceLeadership`, run by `--engine` at startup, rolls each exactly once
+even with several replicas starting together (`FOR UPDATE SKIP LOCKED`): a leadership and the
+starting points `12 * (age - 17)` times a draw from 0.5 to 1.5. Matches played before the change are
+not counted separately. `EXPERIENCE_SIM=1 go test ./engine -run TestExperienceCalibration -v -timeout 30m`
+simulates 40,000 matches with and without experience and requires the goals per match to differ by at
+most 0.05; lower `common.ExperienceMaxBonus` when it fails.
+
 ### OpenTelemetry metrics
 
 Both `svc` and `engine` can export runtime metrics via OpenTelemetry - **off by default**, so

@@ -26,6 +26,8 @@ function player(id: number): Player {
     dribbling: 50,
     shot: 50,
     specialty: 0,
+    leadership: 0,
+    experience: 0,
     stamina: 70,
     form: 50,
     wage: 0,

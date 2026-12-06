@@ -21,10 +21,10 @@ const FreeAgentInjectionAgeMin, FreeAgentInjectionAgeMax = 20, 30
 // contract (contract_years_remaining = 0, same as a just-released player - see
 // ReleaseFromTeamStmtSql).
 const InsertFreeAgentStmtSql = "INSERT INTO players (first_name, last_name, birth_day, " +
-	"goal_keeper, defense, \"lateral\", pass, midfield, dribbling, shot, specialty, " +
+	"goal_keeper, defense, \"lateral\", pass, midfield, dribbling, shot, specialty, leadership, experience_xp, " +
 	"avatar, wage, age, contract_years_remaining, birth_country, stamina, form, " +
 	"goal_keeper_max, defense_max, lateral_max, pass_max, midfield_max, dribbling_max, shot_max, intelligence) " +
-	"VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26) " +
+	"VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26, $27, $28) " +
 	"RETURNING player_id"
 
 // InjectFreeAgents adds count brand-new, never-employed players straight to the free agent pool
@@ -73,11 +73,15 @@ func InjectFreeAgents(dbCtx *DatabaseContext, count int) error {
 		wage := PlayerWageFromSkills(goalKeeper, defense, lateral, pass, midfield, dribbling, shot)
 		stamina := StaminaGenerationMin + rand.Intn(StaminaGenerationMax-StaminaGenerationMin+1)
 		specialty := rollSpecialtyForSkills(goalKeeper, defense, lateral, pass, midfield, dribbling, shot)
+		leadership := RollLeadership(GlobalRand)
+		experienceXP := StartingExperiencePoints(GlobalRand, age)
 
 		var newPlayerId int64
 		err = insertStmt.QueryRow(&firstName, &lastName, time.Now().UnixMilli(),
 			goalKeeper, defense, lateral, pass, midfield, dribbling, shot,
 			int(specialty),
+			leadership,
+			experienceXP,
 			&avatar, wage, age, 0, &country, stamina, DefaultForm,
 			rollSkillCap(goalKeeper), rollSkillCap(defense), rollSkillCap(lateral), rollSkillCap(pass),
 			rollSkillCap(midfield), rollSkillCap(dribbling), rollSkillCap(shot), RandomIntelligence()).Scan(&newPlayerId)

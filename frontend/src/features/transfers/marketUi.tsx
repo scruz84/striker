@@ -505,6 +505,28 @@ export function SkillFilter({
   )
 }
 
+// Shared "minimum experience" and "minimum leadership" pair of the market filters (openspec
+// player-experience / player-leadership "Market search"). Empty is no filter.
+export function ExperienceLeadershipFilter({
+  minExperience,
+  onMinExperience,
+  minLeadership,
+  onMinLeadership,
+}: {
+  minExperience: string
+  onMinExperience: (value: string) => void
+  minLeadership: string
+  onMinLeadership: (value: string) => void
+}) {
+  const { t } = useTranslation()
+  return (
+    <Stack direction="row" spacing={1.5}>
+      <NumberField label={t('transfers.filters.minExperience')} value={minExperience} onValueChange={onMinExperience} max={99} fullWidth />
+      <NumberField label={t('transfers.filters.minLeadership')} value={minLeadership} onValueChange={onMinLeadership} max={99} fullWidth />
+    </Stack>
+  )
+}
+
 /** Open/close state for a tab's filter sheet. */
 export function useFilterSheet() {
   const [open, setOpen] = useState(false)
