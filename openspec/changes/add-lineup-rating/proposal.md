@@ -47,13 +47,9 @@ computed with the engine's own formulas, turns every edit into immediate feedbac
 
 - The rating takes into account everything the match uses for its zone ratings (mentality,
   stamina, specialties, home advantage), not only the players and the shape.
-
-### Open questions for the owner
-
-- One decimal or a whole number? One decimal is proposed so that a small swap still moves it.
-- Standing default lineups (League/Cup, Friendly) are tied to no fixture, so they are rated on
-  neutral ground. Should they instead take the home advantage of the next fixture they would be
-  used for?
+- Ratings are shown with one decimal, so that a small swap still moves them.
+- Standing default lineups (League/Cup, Friendly) are tied to no fixture and are rated on neutral
+  ground, never with the home advantage of a coming fixture.
 
 ## Capabilities
 
