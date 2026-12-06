@@ -30,15 +30,18 @@ func (s StaminaSimulation) Apply(dbCtx *common.DatabaseContext, match *common.Ma
 
 // applyFatigue returns a fresh copy of players with their seven core skills scaled down by each
 // player's own fatigue multiplier (a Speedster tires faster and an Ironman slower, see
-// common.FatigueMultiplierForPlayer), then by his specialty's effect on his skills (see
-// applySpecialtySkills) - every other field (traits, name, age, Stamina/Form themselves...) is
+// common.FatigueMultiplierForPlayer) and raised by his experience (see common.ExperienceBonusFactor), then
+// by his specialty's effect on his skills (see applySpecialtySkills) - every other field (traits, name, age, Stamina/Form themselves...) is
 // carried over unchanged, since fatigue only ever diminishes footballing output, not who the
 // player is.
 func applyFatigue(players *map[int64]common.Player, minutesByPosition map[int64]map[int]int, mentality int) *map[int64]common.Player {
 	effective := make(map[int64]common.Player, len(*players))
 	maxPenalty := common.FatigueMaxPenaltyFor(mentality)
 	for id, p := range *players {
-		multiplier := common.FatigueMultiplierForPlayer(p, float64(minutesPlayedSoFar(minutesByPosition[id])), maxPenalty)
+		// Fatigue and experience (openspec player-experience "Experience in the match") scale the skills in one
+		// step, so a rookie's skills are not rounded twice.
+		multiplier := common.FatigueMultiplierForPlayer(p, float64(minutesPlayedSoFar(minutesByPosition[id])), maxPenalty) *
+			common.ExperienceBonusFactor(p.Experience)
 		p.GoalKeeper = scaleSkill(p.GoalKeeper, multiplier)
 		p.Defense = scaleSkill(p.Defense, multiplier)
 		p.Lateral = scaleSkill(p.Lateral, multiplier)

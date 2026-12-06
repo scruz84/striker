@@ -224,10 +224,18 @@ type Player struct {
 	Shot       int       `json:"shot"`
 	// Specialty is the player's one permanent specialty (SpecialtyNone for most players). It is
 	// public: RedactSkills leaves it alone (openspec player-specialties "Public visibility").
-	Specialty Specialty    `json:"specialty"`
-	Wage      int          `json:"wage"`
-	Age       int          `json:"age"`
-	Avatar    PlayerAvatar `json:"avatar"`
+	Specialty Specialty `json:"specialty"`
+	// Leadership (1-99) is rolled once when the player is created and never changes: it sets how well he
+	// calms his team-mates as captain (openspec player-leadership). 0 means "not visible" - RedactSkills
+	// zeroes it on another club's unlisted player - or not rolled yet.
+	Leadership int `json:"leadership"`
+	// Experience (0-99) is worked out from ExperienceXP, the points earned by playing (openspec
+	// player-experience). It is public. The points themselves never leave the server.
+	Experience   int          `json:"experience"`
+	ExperienceXP float64      `json:"-"`
+	Wage         int          `json:"wage"`
+	Age          int          `json:"age"`
+	Avatar       PlayerAvatar `json:"avatar"`
 	// ContractYearsRemaining counts down by one every season (see AdvancePlayerContract) - once
 	// it hits zero the player is released to free agency (TeamId becomes unset - see
 	// GetFreeAgents) rather than staying with their club forever.
@@ -310,6 +318,7 @@ func (p *Player) RedactSkills(transferListed bool) {
 	p.Midfield = 0
 	p.Dribbling = 0
 	p.Shot = 0
+	p.Leadership = 0
 	p.Stamina = 0
 	p.Form = 0
 }
@@ -694,6 +703,30 @@ type WeekMatch struct {
 // existed before the specialties shipped) to SpecialtyNone, so it never reaches the engine or a client.
 func (p *Player) normalizeSpecialty() {
 	p.Specialty = normalizedSpecialty(p.Specialty)
+}
+
+// normalizeRolled maps the "not rolled yet" markers (-1) of a scanned player's specialty, leadership
+// and experience points to none, 0 and 0, and works out the experience level from the points. Every
+// scan of players.* calls it, so a -1 never reaches the engine or a client.
+func (p *Player) normalizeRolled() {
+	p.normalizeSpecialty()
+	p.Leadership = normalizedLeadership(p.Leadership)
+	p.ExperienceXP = normalizedExperiencePoints(p.ExperienceXP)
+	p.Experience = ExperienceLevel(p.ExperienceXP)
+}
+
+func normalizedLeadership(l int) int {
+	if l < 0 {
+		return 0
+	}
+	return l
+}
+
+func normalizedExperiencePoints(points float64) float64 {
+	if points < 0 {
+		return 0
+	}
+	return points
 }
 
 // normalizedSpecialty is s, or SpecialtyNone when s is not a specialty (see normalizeSpecialty).

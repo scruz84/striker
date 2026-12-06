@@ -107,7 +107,7 @@ const GetPlayerFullNameStmtSql = "SELECT first_name, last_name FROM players WHER
 // players; a prospect only joins this list once actually promoted (see PromoteFromAcademy). See
 // GetCantera for the separate query that lists a team's current academy pool instead.
 const GetPlayersFromTeamStmtSql = "SELECT player_id, p.team_id, first_name, last_name, birth_day, goal_keeper, defense, \"lateral\", pass, midfield, " +
-	"dribbling, shot, specialty, wage, age, avatar, contract_years_remaining, birth_country, " +
+	"dribbling, shot, specialty, leadership, experience_xp, wage, age, avatar, contract_years_remaining, birth_country, " +
 	"COALESCE(shirt_number, 0), stamina, form " +
 	"FROM teams t JOIN players p ON t.team_id = p.team_id " +
 	"WHERE t.team_id = $1 AND p.in_academy = false"
@@ -183,10 +183,10 @@ const InsertTeamToClassificationStmtSql = "INSERT INTO classification (league_id
 const InsertMatch = "INSERT INTO matches (league_id, season, week_number, match_date, home_team_id, away_team_id) " +
 	"VALUES ($1, $2, $3, $4, $5, $6)"
 const InsertNewPlayerStmtSql = "INSERT INTO players (team_id, first_name, last_name, birth_day, " +
-	"goal_keeper, defense, \"lateral\", pass, midfield, dribbling, shot, specialty, " +
+	"goal_keeper, defense, \"lateral\", pass, midfield, dribbling, shot, specialty, leadership, experience_xp, " +
 	"avatar, wage, age, contract_years_remaining, birth_country, in_academy, shirt_number, stamina, form, " +
 	"goal_keeper_max, defense_max, lateral_max, pass_max, midfield_max, dribbling_max, shot_max, intelligence) " +
-	"values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26, $27, $28, $29) " +
+	"values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26, $27, $28, $29, $30, $31) " +
 	"RETURNING player_id"
 
 const InsertDefaultLineupPositionsStmtSql = "INSERT INTO default_lineup_positions (team_id, player_id, position) values ($1, $2, $3)"
@@ -528,6 +528,8 @@ func doCreatePlayers(dbCtx *DatabaseContext, teamId int64, insertStmt *sql.Stmt,
 		stamina := StaminaGenerationMin + rand.Intn(StaminaGenerationMax-StaminaGenerationMin+1)
 		specialty := rollSpecialtyForSkills(goalKeeper, defense, lateral, pass, midfield, dribbling, shot)
 		age := minAge + rand.Intn(maxAge-minAge+1)
+		leadership := RollLeadership(GlobalRand)
+		experienceXP := StartingExperiencePoints(GlobalRand, age)
 		wage := 0
 		contractYears := 0
 		if !inAcademy {
@@ -555,6 +557,8 @@ func doCreatePlayers(dbCtx *DatabaseContext, teamId int64, insertStmt *sql.Stmt,
 			dribbling,
 			shot,
 			int(specialty),
+			leadership,
+			experienceXP,
 			&avatar,
 			wage,
 			age,
@@ -2305,6 +2309,8 @@ func GetPlayersFromTeamId(dbCtx *DatabaseContext, teamId int64) (*[]*Player, err
 	var dribbling int
 	var shot int
 	var specialty Specialty
+	var leadership int
+	var experienceXP float64
 	var wage int
 	var age int
 	var avatar string
@@ -2315,7 +2321,7 @@ func GetPlayersFromTeamId(dbCtx *DatabaseContext, teamId int64) (*[]*Player, err
 	var form int
 	for rows.Next() {
 		err := rows.Scan(&playerId, &teamId, &firstName, &lastName, &birthDay, &goalKeeper, &defense, &lateral, &pass,
-			&midfield, &dribbling, &shot, &specialty, &wage, &age, &avatar, &contractYearsRemaining, &birthCountry, &shirtNumber, &stamina, &form)
+			&midfield, &dribbling, &shot, &specialty, &leadership, &experienceXP, &wage, &age, &avatar, &contractYearsRemaining, &birthCountry, &shirtNumber, &stamina, &form)
 		if err != nil {
 			log.Errorf("error scanning player row: %s", err)
 		} else {
@@ -2333,6 +2339,9 @@ func GetPlayersFromTeamId(dbCtx *DatabaseContext, teamId int64) (*[]*Player, err
 				Dribbling:              dribbling,
 				Shot:                   shot,
 				Specialty:              normalizedSpecialty(specialty),
+				Leadership:             normalizedLeadership(leadership),
+				Experience:             ExperienceLevel(experienceXP),
+				ExperienceXP:           normalizedExperiencePoints(experienceXP),
 				Wage:                   wage,
 				Age:                    age,
 				Avatar:                 GetAvatarFromString(avatar),
@@ -2348,7 +2357,7 @@ func GetPlayersFromTeamId(dbCtx *DatabaseContext, teamId int64) (*[]*Player, err
 }
 
 const GetPlayersByIdsStmtSql = "SELECT player_id, COALESCE(team_id, 0), first_name, last_name, birth_day, goal_keeper, defense, \"lateral\", pass, midfield, " +
-	"dribbling, shot, specialty, wage, age, avatar, contract_years_remaining, birth_country, " +
+	"dribbling, shot, specialty, leadership, experience_xp, wage, age, avatar, contract_years_remaining, birth_country, " +
 	"COALESCE(shirt_number, 0), stamina, form " +
 	"FROM players WHERE player_id = ANY($1)"
 
@@ -2375,6 +2384,8 @@ func GetPlayersByIds(dbCtx *DatabaseContext, playerIds []int64) (*[]*Player, err
 	var birthDay int64
 	var goalKeeper, defense, lateral, pass, midfield, dribbling, shot int
 	var specialty Specialty
+	var leadership int
+	var experienceXP float64
 	var wage, age int
 	var avatar string
 	var contractYearsRemaining int
@@ -2382,7 +2393,7 @@ func GetPlayersByIds(dbCtx *DatabaseContext, playerIds []int64) (*[]*Player, err
 	var shirtNumber, stamina, form int
 	for rows.Next() {
 		if err := rows.Scan(&playerId, &teamId, &firstName, &lastName, &birthDay, &goalKeeper, &defense, &lateral, &pass,
-			&midfield, &dribbling, &shot, &specialty, &wage, &age, &avatar,
+			&midfield, &dribbling, &shot, &specialty, &leadership, &experienceXP, &wage, &age, &avatar,
 			&contractYearsRemaining, &birthCountry, &shirtNumber, &stamina, &form); err != nil {
 			return nil, err
 		}
@@ -2400,6 +2411,9 @@ func GetPlayersByIds(dbCtx *DatabaseContext, playerIds []int64) (*[]*Player, err
 			Dribbling:              dribbling,
 			Shot:                   shot,
 			Specialty:              normalizedSpecialty(specialty),
+			Leadership:             normalizedLeadership(leadership),
+			Experience:             ExperienceLevel(experienceXP),
+			ExperienceXP:           normalizedExperiencePoints(experienceXP),
 			Wage:                   wage,
 			Age:                    age,
 			Avatar:                 GetAvatarFromString(avatar),

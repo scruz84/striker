@@ -122,6 +122,8 @@ func applyPostMatchEffects(dbCtx *common.DatabaseContext, kind string, matchId i
 			match.AwayPlayers = playersToMapById(awayPlayers)
 			updateSkillsAfterPlayedMatch(dbCtx, match)
 		}
+		// Experience does not need the squads: it only needs who played and for how long.
+		applyExperienceAfterMatch(dbCtx, kind, matchId, match)
 	}
 
 	applyRivalryForMatch(dbCtx, kind, payload)

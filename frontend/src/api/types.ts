@@ -76,6 +76,12 @@ export interface Player {
   // 2 Dribbler, 3 Speedster, 4 Enforcer, 5 Maverick, 6 Playmaker, 7 Ironman, 8 Set-piece
   // specialist. Public: shown for every player, other clubs' included.
   specialty: Specialty
+  // Leadership (1-99), fixed for life: a captain with more of it calms his team-mates' cards more often. 0 when
+  // it is not visible (another club's player who is not for sale). Backend Player.Leadership.
+  leadership: number
+  // Experience level (0-99), grown by playing - more for official and international matches - and never lost; it
+  // adds up to +5% to the skills in a match. Public. Backend Player.Experience.
+  experience: number
   // Stamina (0-99) fatigues this player's in-match skills minute by minute - unlike the seven
   // core skills it's deliberately left out of SKILL_FIELDS/overallRating (see playerRating.ts),
   // since it measures physical conditioning rather than footballing quality. See backend

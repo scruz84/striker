@@ -61,6 +61,12 @@ function renderMarket(search: string) {
 
 const shown = () => ['Header', 'Quick', 'Maker', 'Plain', 'Keeper'].filter((name) => screen.queryByText(new RegExp(`Leo ${name}`)))
 
+function loadMarket(list: Player[]) {
+  data.transfers = list.map((p) => ({ listingId: p.id, player: p, sellingTeamId: 2, sellingTeamName: 'Rival', askingPrice: 100000, listedAt: '2026-01-01T00:00:00Z', caps: 0 }))
+  data.loans = list.map((p) => ({ listingId: p.id, player: p, lendingTeamId: 2, lendingTeamName: 'Rival', durationSeasons: 1, loanFee: 0, wageContributionPercent: 0, buyOptionFee: 0, listedAt: '2026-01-01T00:00:00Z', caps: 0 }))
+  data.freeAgents = list.map((p) => ({ ...p, teamId: 0, caps: 0 }) as FreeAgentListing)
+}
+
 beforeEach(async () => {
   await i18n.changeLanguage('en')
   data.transfers = players.map((p) => ({ listingId: p.id, player: p, sellingTeamId: 2, sellingTeamName: 'Rival', askingPrice: 100000, listedAt: '2026-01-01T00:00:00Z', caps: 0 }))
@@ -105,6 +111,61 @@ describe.each(TABS)('market search by specialty: %s tab', (_name, tabParam, key)
       fireEvent.click(chip.querySelector('.MuiChip-deleteIcon')!)
     }
     expect(screen.getByTestId('where').textContent).not.toContain(key)
+    expect(shown()).toEqual(['Header', 'Quick', 'Maker', 'Plain', 'Keeper'])
+  })
+})
+
+// openspec player-experience / player-leadership "Market search": minimum experience and minimum
+// leadership. A leadership of 0 is a hidden one and never passes a minimum above 0.
+describe.each([
+  ['transfers', 'tab=transfers', 'tMinExp', 'tMinLead'],
+  ['loans', 'tab=loans', 'lMinExp', 'lMinLead'],
+  ['free agents', 'tab=freeAgents', 'faMinExp', 'faMinLead'],
+] as const)('market search by experience and leadership: %s tab', (_name, tabParam, expKey, leadKey) => {
+  beforeEach(() => {
+    const withStats = (p: Player, experience: number, leadership: number) => ({ ...p, experience, leadership }) as Player
+    loadMarket([
+      withStats(player(1, 'Header', 1), 80, 70),
+      withStats(player(2, 'Quick', 3), 30, 90),
+      withStats(player(3, 'Maker', 6), 85, 0),
+      withStats(player(4, 'Plain', 0), 10, 20),
+      withStats(player(5, 'Keeper', 3, false), 60, 55),
+    ])
+  })
+
+  it('lists everyone when neither minimum is set', () => {
+    renderMarket(`?${tabParam}`)
+    expect(shown()).toEqual(['Header', 'Quick', 'Maker', 'Plain', 'Keeper'])
+  })
+
+  it('keeps players at or above the minimum experience', () => {
+    renderMarket(`?${tabParam}&${expKey}=60`)
+    expect(shown()).toEqual(['Header', 'Maker', 'Keeper'])
+  })
+
+  it('keeps players at or above the minimum leadership, and never one whose leadership is hidden', () => {
+    renderMarket(`?${tabParam}&${leadKey}=1`)
+    expect(shown()).toEqual(['Header', 'Quick', 'Plain', 'Keeper'])
+  })
+
+  it('combines both minimums', () => {
+    renderMarket(`?${tabParam}&${expKey}=60&${leadKey}=60`)
+    expect(shown()).toEqual(['Header'])
+  })
+
+  it('shows a removable chip for each minimum, restored from the URL', () => {
+    renderMarket(`?${tabParam}&${expKey}=60&${leadKey}=60`)
+    expect(screen.getByText('Experience ≥ 60')).toBeInTheDocument()
+    expect(screen.getByText('Leadership ≥ 60')).toBeInTheDocument()
+  })
+
+  it('lists everyone again once the chips are removed', () => {
+    renderMarket(`?${tabParam}&${expKey}=60&${leadKey}=60`)
+    for (const label of ['Experience ≥ 60', 'Leadership ≥ 60']) {
+      fireEvent.click(screen.getByText(label).closest('.MuiChip-root')!.querySelector('.MuiChip-deleteIcon')!)
+    }
+    expect(screen.getByTestId('where').textContent).not.toContain(expKey)
+    expect(screen.getByTestId('where').textContent).not.toContain(leadKey)
     expect(shown()).toEqual(['Header', 'Quick', 'Maker', 'Plain', 'Keeper'])
   })
 })

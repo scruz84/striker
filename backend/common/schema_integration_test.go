@@ -193,7 +193,7 @@ func TestQueryPerformanceIndexes_RestartTakesNoTableLocks(t *testing.T) {
 	}
 }
 
-// TestStatsMigrations_RestartTakesNoBlockingLocks pins the same rule for init122-init125, which
+// TestStatsMigrations_RestartTakesNoBlockingLocks pins the same rule for init122-init126, which
 // every svc and engine startup re-applies too: once applied, re-applying each holds no lock that
 // blocks writers (SHARE from CREATE INDEX IF NOT EXISTS, ACCESS EXCLUSIVE from ALTER TABLE) on the
 // tables a transfer, a result save or a best XI writes, and does not run the stats backfill again.
@@ -211,7 +211,7 @@ func TestStatsMigrations_RestartTakesNoBlockingLocks(t *testing.T) {
 	if err := EnsureSchema(&DatabaseContext{Db: db}); err != nil {
 		t.Fatalf("EnsureSchema: %s", err)
 	}
-	for _, file := range []string{"init122_retired_players.sql", "init123_player_match_stats.sql", "init124_best_xi.sql", "init125_player_specialties.sql"} {
+	for _, file := range []string{"init122_retired_players.sql", "init123_player_match_stats.sql", "init124_best_xi.sql", "init125_player_specialties.sql", "init126_player_experience_leadership.sql"} {
 		contents, err := resources.SQLFiles.ReadFile("sql/" + file)
 		if err != nil {
 			t.Fatal(err)

@@ -11,9 +11,8 @@ import (
 // only ever a hint: a named player who is not on the pitch when it matters simply falls back to the
 // automatic rule, so no match can break because of a role.
 
-// CaptainCardCancelProbability is the chance a card drawn for a team-mate of an on-pitch captain is
-// cancelled (see openspec/specs/match-simulation "Captain's calming effect").
-const CaptainCardCancelProbability = 0.10
+// The chance a card drawn for a team-mate of an on-pitch captain is cancelled depends on the captain's
+// leadership: see CaptainCardCancelChance (openspec/specs/match-simulation "Captain's calming effect").
 
 // LineupRoles are a lineup's three optional roles. Embedded in Lineup, so its JSON fields sit
 // next to the formation and positions.

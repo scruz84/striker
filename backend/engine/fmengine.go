@@ -37,6 +37,10 @@ func StartEngine() {
 	// BackfillPlayerSpecialties.
 	BackfillPlayerSpecialties(dbCtx)
 
+	// One-off: leadership and starting experience of every player that existed before they shipped - see
+	// BackfillPlayerExperienceLeadership.
+	BackfillPlayerExperienceLeadership(dbCtx)
+
 	common.ConfigureWebPushNotifier(dbCtx)
 
 	if err := common.RegisterDBPoolMetrics(dbCtx.Db); err != nil {
