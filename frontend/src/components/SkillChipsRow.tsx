@@ -46,6 +46,9 @@ export function SkillChipsRow({ player }: { player: Player }) {
       {CONDITION_FIELDS.map((field) => (
         <StatChip key={field} labelKey={CONDITION_SHORT_LABEL_KEYS[field]} value={player[field]} />
       ))}
+      {/* Experience is public; leadership is 0 (not shown) on another club's player who is not for sale. */}
+      {typeof player.experience === 'number' && <StatChip labelKey="playerCard.skillsShort.experience" value={player.experience} />}
+      {player.leadership > 0 && <StatChip labelKey="playerCard.skillsShort.leadership" value={player.leadership} />}
     </Stack>
   )
 }

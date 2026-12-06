@@ -23,8 +23,8 @@
 
 ## 5. Client
 
-- [ ] 5.1 Add `leadership` and `experience` to `api/types.ts`; add EXP and LID chips to `SkillChipsRow` (LID only above 0) and two bars to the player page's attribute panel; leadership then shows beside the captain button through `SelectedPlayerPanel`. Verify: component tests (chips present, LID absent for a hidden rival's player, experience shown for everyone) and a visual check on desktop and mobile widths.
-- [ ] 5.2 Add the strings (`playerCard.skills.experience/leadership`, short labels) to `frontend/src/i18n/locales/en.json` and `es.json`. Verify: the locale parity test passes.
+- [x] 5.1 Add `leadership` and `experience` to `api/types.ts`; add EXP and LID chips to `SkillChipsRow` (LID only above 0) and two bars to the player page's attribute panel; leadership then shows beside the captain button through `SelectedPlayerPanel`. Verify: component tests (chips present, LID absent for a hidden rival's player, experience shown for everyone) and a visual check on desktop and mobile widths.
+- [x] 5.2 Add the strings (`playerCard.skills.experience/leadership`, short labels) to `frontend/src/i18n/locales/en.json` and `es.json`. Verify: the locale parity test passes.
 
 ## 6. Market search (phase 2)
 

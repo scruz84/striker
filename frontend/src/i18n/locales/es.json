@@ -2158,7 +2158,9 @@
       "dribbling": "Regate",
       "shot": "Disparo",
       "stamina": "Resistencia",
-      "form": "Forma"
+      "form": "Forma",
+      "experience": "Experiencia",
+      "leadership": "Liderazgo"
     },
     "skillsShort": {
       "goalkeeper": "POR",
@@ -2169,7 +2171,9 @@
       "dribbling": "REG",
       "shot": "DIS",
       "stamina": "RES",
-      "form": "FOR"
+      "form": "FOR",
+      "experience": "EXP",
+      "leadership": "LID"
     },
     "viewProfile": "Ver perfil completo"
   },
@@ -2240,7 +2244,11 @@
       "stamina": "Resistencia",
       "staminaHint": "Cómo aguanta este jugador físicamente a medida que avanza el partido.",
       "form": "Forma",
-      "formHint": "Actuaciones recientes - sube jugando partidos y con buenas actuaciones, baja si se queda en el banquillo."
+      "formHint": "Actuaciones recientes - sube jugando partidos y con buenas actuaciones, baja si se queda en el banquillo.",
+      "experience": "Experiencia",
+      "experienceHint": "Lo que le ha enseñado jugar: más en partidos oficiales e internacionales que en amistosos. No baja nunca y suma hasta un +5% a sus habilidades en un partido.",
+      "leadership": "Liderazgo",
+      "leadershipHint": "Fijo de por vida. Como capitán, un mejor líder calma a sus compañeros y cancela más de sus tarjetas."
     },
     "stats": {
       "caps": "Internacionalidades",

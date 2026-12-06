@@ -2164,7 +2164,9 @@
       "dribbling": "Dribbling",
       "shot": "Shot",
       "stamina": "Stamina",
-      "form": "Form"
+      "form": "Form",
+      "experience": "Experience",
+      "leadership": "Leadership"
     },
     "skillsShort": {
       "goalkeeper": "GK",
@@ -2175,7 +2177,9 @@
       "dribbling": "DRI",
       "shot": "SHO",
       "stamina": "STA",
-      "form": "FRM"
+      "form": "FRM",
+      "experience": "EXP",
+      "leadership": "LDR"
     },
     "viewProfile": "View full profile"
   },
@@ -2246,7 +2250,11 @@
       "stamina": "Stamina",
       "staminaHint": "How well this player holds up physically as a match wears on.",
       "form": "Form",
-      "formHint": "Recent performances - rises with playing time and good ratings, falls when benched."
+      "formHint": "Recent performances - rises with playing time and good ratings, falls when benched.",
+      "experience": "Experience",
+      "experienceHint": "What playing has taught him: more from official and international matches than from friendlies. It never goes down and adds up to +5% to his skills in a match.",
+      "leadership": "Leadership",
+      "leadershipHint": "Fixed for life. As captain, a better leader calms his team-mates and cancels more of their cards."
     },
     "stats": {
       "caps": "International caps",
