@@ -19,7 +19,7 @@
 
 ## 4. Leadership in the match
 
-- [ ] 4.1 Make the captain's calming effect depend on his leadership: `captainCancelsCard` reads the captain's `Player` from the side's players and uses `CaptainCardCancelChance`, keeping the single random draw and the existing guards. Update `common/lineuproles.go`'s constant to the function. Verify: the existing captain tests pass with a captain of leadership 50; new tests for 99, 1 and an unrolled -1, and a seeded 100k-draw check of 18% and 2.2%.
+- [x] 4.1 Make the captain's calming effect depend on his leadership: `captainCancelsCard` reads the captain's `Player` from the side's players and uses `CaptainCardCancelChance`, keeping the single random draw and the existing guards. Update `common/lineuproles.go`'s constant to the function. Verify: the existing captain tests pass with a captain of leadership 50; new tests for 99, 1 and an unrolled -1, and a seeded 100k-draw check of 18% and 2.2%.
 
 ## 5. Client
 
