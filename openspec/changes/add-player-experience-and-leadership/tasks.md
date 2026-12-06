@@ -39,4 +39,4 @@
 ## 8. Final verification
 
 - [ ] 8.1 Backend: `go build ./... && go vet ./... && go test ./...` all pass.
-- [ ] 8.2 Frontend: `npx tsc --noEmit && npx oxlint && npx vitest run` all pass.
+- [x] 8.2 Frontend: `npx tsc --noEmit && npx oxlint && npx vitest run` all pass.
