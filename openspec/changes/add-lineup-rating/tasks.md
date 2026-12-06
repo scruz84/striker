@@ -29,8 +29,8 @@
 
 ## 6. Integration checks
 
-- [ ] 6.1 Backend: `cd backend && go build ./... && go vet ./... && go test ./...` passes
-- [ ] 6.2 Frontend: `cd frontend && npx tsc --noEmit && npx oxlint && npx vitest run` passes
+- [x] 6.1 Backend: `cd backend && go build ./... && go vet ./... && go test ./...` passes
+- [x] 6.2 Frontend: `cd frontend && npx tsc --noEmit && npx oxlint && npx vitest run` passes
 
 ## Workflow follow-up
 
