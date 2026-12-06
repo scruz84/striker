@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, render } from '@testing-library/react'
 import { createTheme, ThemeProvider } from '@mui/material/styles'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import type { Player } from '../api/types'
