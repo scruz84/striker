@@ -33,6 +33,8 @@ export function PitchField({
         maxWidth,
         mx: 'auto',
         aspectRatio: `${PITCH_WIDTH} / ${height}`,
+        // The slots' name labels size themselves in cqw, a share of this width (see pitchLayout.labelMaxWidth).
+        containerType: 'inline-size',
       }}
     >
       {/* Grass + markings live in their own clipped layer so the rounded corners stay clean.
