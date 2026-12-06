@@ -6,7 +6,7 @@ import { useTranslation } from 'react-i18next'
 import type { Player, PlayerUnavailability } from '../../api/types'
 import { POSITION_LABEL_KEYS } from '../../api/types'
 import { PitchField, PitchSlotPosition } from '../../components/pitch/PitchField'
-import { layoutPitchSlots, PITCH_HEIGHT_EDITOR, type PitchSlot } from '../../components/pitch/pitchLayout'
+import { layoutPitchSlots, PITCH_HEIGHT_EDITOR, labelMaxWidth, type PitchSlot } from '../../components/pitch/pitchLayout'
 import { PlayerChip } from './PlayerChip'
 
 interface SoccerPitchProps {
@@ -36,6 +36,7 @@ export function SoccerPitch({ counts, getPlayer, selectedPlayerId, onSlotClick, 
           <PitchSlotView
             key={`${slot.position}-${slot.slotIndex}`}
             slot={slot}
+            nameMaxWidth={labelMaxWidth(slots, slot, 60, 76)}
             player={player}
             unavailability={player ? unavailability.get(player.id) : undefined}
             replacedBy={player ? replacements?.get(player.id) : undefined}
@@ -60,11 +61,13 @@ function PitchSlotView({
   replacedBy,
   forSale,
   roleBadge,
+  nameMaxWidth,
   selected,
   highlight,
   onClick,
 }: {
   slot: PitchSlot
+  nameMaxWidth?: string
   player?: Player
   unavailability?: PlayerUnavailability
   replacedBy?: Player
@@ -90,6 +93,7 @@ function PitchSlotView({
           replacedBy={replacedBy}
           forSale={forSale}
           roleBadge={roleBadge}
+          nameMaxWidth={nameMaxWidth}
         />
       ) : (
         <ButtonBase onClick={onClick} sx={{ borderRadius: '50%' }} aria-label={t(POSITION_LABEL_KEYS[slot.position])}>

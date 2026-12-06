@@ -83,3 +83,20 @@ describe('PlayerChip specialty icon', () => {
     expect(screen.getByRole('button', { name: 'P Plain (25)' })).toBeInTheDocument()
   })
 })
+
+describe('PlayerChip name label width', () => {
+  const styles = () => Array.from(document.querySelectorAll('style')).map((el) => el.textContent ?? '').join('\n')
+
+  it('stays inside the 60px chip unless the slot says it has room', () => {
+    render(<PlayerChip player={player(1, 'Hernandez')} variant="field" />)
+
+    expect(styles()).not.toContain('max-content')
+  })
+
+  it('grows up to the width the slot allows, where container query units exist', () => {
+    render(<PlayerChip player={player(1, 'Hernandez')} variant="field" nameMaxWidth="max(60px, min(76px, calc(25cqw - 4px)))" />)
+
+    expect(styles()).toContain('@supports (width: 1cqw)')
+    expect(styles()).toContain('max(60px, min(76px, calc(25cqw - 4px)))')
+  })
+})

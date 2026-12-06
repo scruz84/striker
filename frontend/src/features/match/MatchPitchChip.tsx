@@ -28,7 +28,7 @@ export function slotIndexWithinPosition(lineup: Lineup, target: Lineup['position
 // rating (out of matchRatingMax=10 - see backend common.ComputePlayerRatings) and colored by how
 // good it is. Replaces the old face + shirt-number + rating trio, which crammed three separate
 // pieces of information into one small pitch slot.
-export function MatchPitchChip({ player, rating, captain = false }: { player: Player; rating?: number; captain?: boolean }) {
+export function MatchPitchChip({ player, rating, captain = false, nameMaxWidth }: { player: Player; rating?: number; captain?: boolean; nameMaxWidth?: string }) {
   const theme = useTheme()
   const { t } = useTranslation()
   const specialtyName = specialtyKey(player.specialty)
@@ -90,10 +90,13 @@ export function MatchPitchChip({ player, rating, captain = false }: { player: Pl
             </Box>
           )}
         </Box>
-        <Box sx={{ mt: 0.4, px: 0.5, borderRadius: 1, bgcolor: 'rgba(0,0,0,0.6)', maxWidth: '100%' }}>
+        <Box sx={{ mt: 0.4, px: 0.5, borderRadius: 1, bgcolor: 'rgba(0,0,0,0.6)', maxWidth: '100%', ...(nameMaxWidth && { '@supports (width: 1cqw)': { width: 'max-content', maxWidth: nameMaxWidth } }) }}>
           <Typography noWrap sx={{ color: '#fff', fontSize: '0.6875rem', fontWeight: 600, lineHeight: 1.3, textAlign: 'center' }}>
-            <SpecialtyIcon specialty={player.specialty} size={11} color="#ffd54f" tooltip={false} />
-            {player.specialty ? ' ' : null}
+            {player.specialty ? (
+              <Box component="span" sx={{ mr: '2px' }}>
+                <SpecialtyIcon specialty={player.specialty} size={11} color="#ffd54f" tooltip={false} />
+              </Box>
+            ) : null}
             {player.lastName}
           </Typography>
         </Box>

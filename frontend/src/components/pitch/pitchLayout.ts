@@ -12,6 +12,7 @@ import {
 } from '../../api/types'
 
 export const PITCH_WIDTH = 300
+
 export const PITCH_HEIGHT = 460
 
 // A full pitch has a lot of empty opponent-half space above the strikers (nothing is ever drawn
@@ -116,6 +117,23 @@ const CENTRAL_BAND: Record<number, [number, number]> = {
 function spreadX(count: number, [left, right]: [number, number]): number[] {
   const step = (right - left) / (count + 1)
   return Array.from({ length: count }, (_, i) => left + step * (i + 1))
+}
+
+/** The CSS max-width of a slot's name label, which may grow past its chip into the free space beside it
+ * (openspec player-specialties: a long surname with an icon would otherwise be cut short). The room is
+ * the distance to the nearest chip in the same row, and to the touchline twice over (the label is centred
+ * on its chip), as a share of the pitch's own width: `cqw` units, so it holds on any phone, and only where
+ * the pitch is a size container (PitchField). It never goes below `floorPx` (the chip's own width, so a
+ * crowded row keeps today's label) nor above `capPx`; 4px is left between neighbours. `slots` are one team's. */
+export function labelMaxWidth(slots: PitchSlot[], slot: PitchSlot, floorPx: number, capPx: number): string {
+  let room = 2 * Math.min(slot.x, PITCH_WIDTH - slot.x)
+  for (const other of slots) {
+    if (other !== slot && Math.abs(other.y - slot.y) < 1) {
+      room = Math.min(room, Math.abs(other.x - slot.x))
+    }
+  }
+  const share = ((room / PITCH_WIDTH) * 100).toFixed(2)
+  return `max(${floorPx}px, min(${capPx}px, calc(${share}cqw - 4px)))`
 }
 
 export interface PitchSlot {

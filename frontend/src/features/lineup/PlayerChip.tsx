@@ -50,6 +50,9 @@ interface PlayerChipProps {
   /** The player's lineup role label(s) ("C", "P", "FK" - see MatchLineupForm), shown under the
    * name on the pitch. */
   roleBadge?: string
+  /** A CSS max-width for the name label, wider than the 60px chip where its row has room (see
+   * pitchLayout.labelMaxWidth): a long surname is then cut short later. Undefined keeps the label inside the chip. */
+  nameMaxWidth?: string
 }
 
 // The ring drawn around a selected/highlighted player's avatar - a plain colored ring for the one
@@ -89,6 +92,7 @@ export function PlayerChip({
   forSale,
   replacedBy,
   roleBadge,
+  nameMaxWidth,
 }: PlayerChipProps) {
   const { t } = useTranslation()
   const theme = useTheme()
@@ -178,10 +182,25 @@ export function PlayerChip({
         <Typography
           noWrap
           variant="chipLabel"
-          sx={{ mt: 0.5, px: 0.5, maxWidth: '100%', borderRadius: 1, bgcolor: 'rgba(0,0,0,0.65)', color: '#fff', textAlign: 'center' }}
+          sx={{
+            mt: 0.5,
+            px: 0.5,
+            // 'max-content' lets the label be wider than the 60px chip; it is centred on it and stays
+            // inside the row's free space (see `nameMaxWidth`).
+            maxWidth: '100%',
+            // Needs container query units; a browser without them keeps the label inside the chip.
+            ...(nameMaxWidth && { '@supports (width: 1cqw)': { width: 'max-content', maxWidth: nameMaxWidth } }),
+            borderRadius: 1,
+            bgcolor: 'rgba(0,0,0,0.65)',
+            color: '#fff',
+            textAlign: 'center',
+          }}
         >
-          <SpecialtyIcon specialty={player.specialty} size={11} color="#ffd54f" tooltip={false} />
-          {player.specialty ? ' ' : null}
+          {player.specialty ? (
+            <Box component="span" sx={{ mr: '2px' }}>
+              <SpecialtyIcon specialty={player.specialty} size={11} color="#ffd54f" tooltip={false} />
+            </Box>
+          ) : null}
           {player.lastName}
         </Typography>
         {unavailability && replacedBy && (
