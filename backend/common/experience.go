@@ -82,3 +82,97 @@ func StartingExperiencePoints(r GameRand, age int) float64 {
 	}
 	return ExperienceStartPointsPerYear * float64(years) * (0.5 + r.Float64())
 }
+
+// ExperienceBackfillBatchSize is how many unrolled players one BackfillPlayerExperienceLeadershipBatch rolls.
+const ExperienceBackfillBatchSize = 500
+
+// GetUnrolledLeadershipPlayersForUpdateStmtSql locks a batch of players still marked "not rolled yet"; a
+// replica that meets rows another one holds skips them, so no player is rolled twice.
+const GetUnrolledLeadershipPlayersForUpdateStmtSql = "SELECT player_id, age FROM players WHERE leadership = -1 " +
+	"ORDER BY player_id LIMIT $1 FOR UPDATE SKIP LOCKED"
+
+const SetRolledLeadershipAndExperienceStmtSql = "UPDATE players SET leadership = $1, experience_xp = $2 " +
+	"WHERE player_id = $3 AND leadership = -1"
+
+// BackfillPlayerExperienceLeadershipBatch rolls the leadership and the starting experience of up to limit
+// players that existed before this shipped (or that an older binary inserted since), in one transaction,
+// and returns how many it rolled: 0 once none are left, or when every remaining one is locked by another
+// replica's batch. The experience is the one a new player of his age would start with.
+func BackfillPlayerExperienceLeadershipBatch(dbCtx *DatabaseContext, r GameRand, limit int) (int, error) {
+	tx, err := dbCtx.Db.Begin()
+	if err != nil {
+		return 0, err
+	}
+	defer tx.Rollback()
+
+	rows, err := tx.Query(GetUnrolledLeadershipPlayersForUpdateStmtSql, limit)
+	if err != nil {
+		return 0, err
+	}
+	type unrolled struct {
+		id  int64
+		age int
+	}
+	var batch []unrolled
+	for rows.Next() {
+		var u unrolled
+		if err := rows.Scan(&u.id, &u.age); err != nil {
+			rows.Close()
+			return 0, err
+		}
+		batch = append(batch, u)
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return 0, err
+	}
+
+	for _, u := range batch {
+		if _, err := tx.Exec(SetRolledLeadershipAndExperienceStmtSql, RollLeadership(r), StartingExperiencePoints(r, u.age), u.id); err != nil {
+			return 0, err
+		}
+	}
+	if err := tx.Commit(); err != nil {
+		return 0, err
+	}
+	return len(batch), nil
+}
+
+// GetFixtureCompetition is the competition (StatsCompetition*) of a stored fixture: the one its stats lines
+// carry, so experience weighs a match as the stats count it.
+func GetFixtureCompetition(dbCtx *DatabaseContext, kind string, id int64) (int, error) {
+	tx, err := dbCtx.Db.Begin()
+	if err != nil {
+		return 0, err
+	}
+	defer tx.Rollback()
+	ctx, err := getStatsFixtureContextTx(tx, kind, id)
+	if err != nil {
+		return 0, err
+	}
+	return ctx.Competition, nil
+}
+
+const AddExperiencePointsStmtSql = "UPDATE players p SET experience_xp = p.experience_xp + v.pts " +
+	"FROM unnest($1::bigint[], $2::real[]) AS v(id, pts) WHERE p.player_id = v.id AND p.experience_xp >= 0"
+
+// AddExperiencePoints adds each player's points in one statement. A player still marked "not rolled yet"
+// (experience_xp below 0) is left alone: the backfill will give him his starting points.
+func AddExperiencePoints(dbCtx *DatabaseContext, points map[int64]float64) error {
+	if len(points) == 0 {
+		return nil
+	}
+	ids := make([]int64, 0, len(points))
+	amounts := make([]float64, 0, len(points))
+	for id, p := range points {
+		if p > 0 {
+			ids = append(ids, id)
+			amounts = append(amounts, p)
+		}
+	}
+	if len(ids) == 0 {
+		return nil
+	}
+	_, err := dbCtx.Db.Exec(AddExperiencePointsStmtSql, ids, amounts)
+	return err
+}
