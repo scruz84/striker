@@ -42,7 +42,7 @@ func newXpFixture(t *testing.T, country string) *xpFixture {
 	home, away := ids(e.home), ids(e.away)
 	f := &xpFixture{simEnv: e, starter: home[0], sub: home[1], unrolled: home[2], longPlayer: away[0], benched: away[1]}
 	e.exec(`UPDATE players SET experience_xp = 10, leadership = 50 WHERE team_id IN ($1, $2)`, e.home, e.away)
-	e.exec(`UPDATE players SET experience_xp = -1 WHERE player_id = $1`, f.unrolled)
+	e.exec(`UPDATE players SET experience_xp = -1, leadership = -1 WHERE player_id = $1`, f.unrolled)
 	return f
 }
 
