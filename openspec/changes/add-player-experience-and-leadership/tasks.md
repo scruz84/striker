@@ -15,7 +15,7 @@
 
 - [x] 3.1 Add `common.GetFixtureCompetition(dbCtx, kind, id)` and `engine.applyExperienceAfterMatch`, called from `applyPostMatchEffects` inside the `!SkipSkillGrowth` branch after the skill growth, adding the points of every player with minutes in one `UPDATE ... FROM (VALUES ...)` guarded by `experience_xp >= 0`. Verify: integration tests for a league match (90 minutes = 1 point), a club friendly substitute (0.125), a national-team friendly, a regional cup tie and a World Cup match; none before the replay ends; none for a default result or a player who did not play; four replicas applying the same match add the points once.
 - [x] 3.2 Apply the experience bonus in `applyFatigue` (one `scaleSkill` with the fatigue multiplier, before `applySpecialtySkills`). Verify: unit tests that experience 90 gives Shot 63 from 60 and experience 10 gives 60, that a Stamina-0 veteran is fatigued first and boosted by the same factor, and that experience 0 changes nothing.
-- [ ] 3.3 Calibration test `engine/experience_calibration_test.go` like the specialties one: goals per match with random experience vs none differ by <= 0.05 (`EXPERIENCE_SIM=1` for the full run, a short run in the normal suite). Verify: `EXPERIENCE_SIM=1 go test ./engine -run TestExperienceCalibration -v`; retune `ExperienceMaxBonus` until it passes.
+- [x] 3.3 Calibration test `engine/experience_calibration_test.go` like the specialties one: goals per match with random experience vs none differ by <= 0.05 (`EXPERIENCE_SIM=1` for the full run, a short run in the normal suite). Verify: `EXPERIENCE_SIM=1 go test ./engine -run TestExperienceCalibration -v`; retune `ExperienceMaxBonus` until it passes.
 
 ## 4. Leadership in the match
 
