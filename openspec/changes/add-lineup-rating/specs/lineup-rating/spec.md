@@ -1,41 +1,65 @@
 # Spec Delta
 
 ## Purpose
-Gives an owner one number, and a breakdown by line, for how strong the XI he is building is,
-computed with the match engine's own formulas and updated live as he edits his lineup, so every
-change of player or formation gets immediate feedback before he saves it.
+Gives an owner one number, and a breakdown by line and by zone, for how strong the XI he is
+building is, computed from the same zone ratings the match engine produces and updated live as he
+edits his lineup, so every change of player, formation or mentality gets immediate feedback before
+he saves it.
 
 ## ADDED Requirements
 
+### Requirement: Same inputs as the match's zone ratings
+The rating SHALL be built from the nine zone ratings exactly as the match computes them, with the same inputs: each player's skills at his slot and the formation, specialties, the lineup's mentality, each player's stamina (fatigue) and, for a fixture, its home advantage. Fatigue is taken at 45 minutes played for every starter, which equals its average over 90 minutes.
+
+#### Scenario: Mentality counts
+- **WHEN** the owner switches the draft from Balanced to Attacking
+- **THEN** its attack zones rate 8% higher and its defense zones 8% lower, as in the match
+
+#### Scenario: Stamina counts
+- **WHEN** a starter with stamina 99 is swapped for one with the same skills and stamina 40
+- **THEN** the rating drops, because the match tires the second one
+
+#### Scenario: Home fixture
+- **WHEN** the owner edits the lineup of a home league match whose expected home advantage is 1.075
+- **THEN** every zone rating is multiplied by 1.075 before the overall and line ratings are taken
+
+#### Scenario: Standing default lineup
+- **WHEN** the owner edits his League/Cup or Friendly default lineup, which is tied to no fixture
+- **THEN** no home advantage is applied (neutral ground)
+
 ### Requirement: Overall rating
-A lineup's overall rating SHALL be the skill level s, from 0 to 99, of a reference XI (4-4-2, every player with all seven skills equal to s, no specialty) that the lineup would draw with: equal projected expected goals for both sides on neutral ground at minute 1, balanced mentality. It is shown with one decimal, rounded half away from zero, and capped to 0 and 99.
+A lineup's overall rating SHALL be the level s, 0 to 99, of a reference XI (4-4-2, every player with all seven skills and stamina equal to s, no specialty, balanced, no home advantage) that the lineup would draw with: equal projected expected goals for both sides from their zone ratings (mentality's chance shift included). Shown with one decimal, rounded half away from zero, capped to 0 and 99.
 
 #### Scenario: Reference XI
-- **WHEN** the rated lineup is a 4-4-2 whose eleven players have every skill at 70 and no specialty
+- **WHEN** the rated lineup is a balanced 4-4-2 on neutral ground whose eleven players have every skill and stamina at 70 and no specialty
 - **THEN** its overall rating is 70.0
 
 #### Scenario: Stronger XI
-- **WHEN** one of those players is replaced by a player with every skill at 90
+- **WHEN** one of those players is replaced by a player with every skill and stamina at 90
 - **THEN** the overall rating is above 70.0
 
 #### Scenario: Out of range
 - **WHEN** the lineup would still beat a reference XI of 99s
 - **THEN** its overall rating is 99.0
 
-### Requirement: Line ratings
-A lineup SHALL also be rated per line, each from 0 to 99 with one decimal and capped: Goalkeeper is its keeper's goalkeeping skill (0 with no keeper); Defense, Midfield and Attack are 99 x the sum of that line's three zone ratings (left, centre, right) / the same sum for an XI of the lineup's own formation whose every player has every skill at 99.
+### Requirement: Zone and line ratings
+Each of the nine zones SHALL be rated 0-99 (one decimal, capped) as 99 x its zone rating / the same zone of the lineup's formation filled with 99s (skills and stamina 99, no specialty, balanced, no home advantage); "-" when that reference zone is 0. Defense, Midfield and Attack use the sum of their three zones the same way. Goalkeeper is the keeper's effective goalkeeping skill (0 with no keeper).
 
 #### Scenario: Uniform XI
-- **WHEN** a 4-3-3 of eleven players with every skill at 60 and no specialty is rated
-- **THEN** Goalkeeper, Defense, Midfield and Attack are each 60.0
+- **WHEN** a balanced 4-3-3 on neutral ground of eleven players with every skill at 60, stamina 99 and no specialty is rated
+- **THEN** all nine zones, Goalkeeper, Defense, Midfield and Attack are 60.0
+
+#### Scenario: Attacking
+- **WHEN** the same XI is set to Attacking
+- **THEN** the three attack zones and Attack are 64.8, the three defense zones and Defense 55.2, and the midfield unchanged
 
 #### Scenario: Weak flank
-- **WHEN** in that XI the left-back is replaced by a player with every skill at 30
-- **THEN** Defense and Midfield drop below 60.0 and Attack stays 60.0
+- **WHEN** in the balanced XI the left-back is replaced by a player with every skill at 30
+- **THEN** the left defense zone drops the most, Defense and Midfield drop below 60.0 and Attack stays 60.0
 
 #### Scenario: Specialty effect
 - **WHEN** the central midfielders are Enforcers (+6% effective Defense and Midfield)
-- **THEN** Midfield rates higher than for the same players without a specialty
+- **THEN** the central midfield zone rates higher than for the same players without a specialty
 
 ### Requirement: The XI that would kick off
 The rated XI SHALL be the lineup after the pre-kickoff refill would replace its unavailable starters (same rules and slot order as the editor's projected replacements): injured or suspended players for a league or cup lineup, injured players only for a friendly one. The rating MUST state how many starters were replaced. Empty slots are not filled and count as missing players.
@@ -53,7 +77,7 @@ The rated XI SHALL be the lineup after the pre-kickoff refill would replace its 
 - **THEN** it is rated with 10 players, below the same lineup with any striker in that slot
 
 ### Requirement: Rating a draft lineup
-An authenticated owner SHALL be able to rate any draft lineup of his own squad (formation, up to 11 positioned players, and whether friendly availability applies) without saving it. The request stores and changes nothing. It MUST be rejected with 400 for an invalid formation, more players than the formation's slots at any position, a player listed twice, or a player not in the owner's squad; with 403 for a caller without a club.
+An authenticated owner SHALL be able to rate a draft lineup of his own squad without saving it: formation, up to 11 positioned players, mentality, and either an upcoming fixture of his club (league match, cup tie or friendly) or a default lineup (League/Cup or Friendly). Nothing is stored. Rejected with 400 for an invalid formation or mentality, too many players at a position, a duplicate player or one not in his squad; 403 for a caller without a club or a fixture his club does not play.
 
 #### Scenario: Draft not saved
 - **WHEN** an owner rates a draft with a new striker and then reloads his lineup
@@ -63,16 +87,20 @@ An authenticated owner SHALL be able to rate any draft lineup of his own squad (
 - **WHEN** the draft includes a player of another club
 - **THEN** the request is rejected with 400
 
-#### Scenario: Duplicate player
-- **WHEN** the same player is placed in two slots
-- **THEN** the request is rejected with 400
+#### Scenario: Another club's fixture
+- **WHEN** the draft names a fixture the owner's club does not play
+- **THEN** the request is rejected with 403
 
 ### Requirement: Live rating in the lineup editors
-The lineup editor (League/Cup and Friendly tabs) and the per-match lineup editors of an upcoming league match, cup tie or friendly SHALL show the rating of the lineup on screen, saved or not: the overall rating, the four line ratings and, when non-zero, the replacement count. It MUST refresh within 300 ms after the last change of formation or player stops, and keep showing the previous value while refreshing.
+The lineup editor (League/Cup and Friendly tabs) and the per-match lineup editors of an upcoming league match, cup tie or friendly SHALL show the rating of the lineup on screen, saved or not: overall, the four line ratings, the nine zones on demand, and the replacement count when non-zero. It MUST refresh within 300 ms after the last change of formation, player or mentality stops, keeping the previous value while refreshing.
 
 #### Scenario: Swap a player
 - **WHEN** an owner moves a bench winger into the XI and makes no further change
-- **THEN** about 300 ms later the overall and line ratings show the new lineup's values, without saving
+- **THEN** about 300 ms later the ratings show the new lineup's values, without saving
+
+#### Scenario: Change mentality
+- **WHEN** an owner switches the mentality to Defensive
+- **THEN** about 300 ms later Defense rises and Attack falls on the card
 
 #### Scenario: Rapid edits
 - **WHEN** an owner makes five swaps within one second
@@ -83,7 +111,7 @@ The lineup editor (League/Cup and Friendly tabs) and the per-match lineup editor
 - **THEN** the card shows no rating ("-") and no request is made
 
 ### Requirement: Change against the saved lineup
-While the lineup on screen differs from the saved one, the rating card SHALL show the overall difference from the saved lineup's rating, signed with one decimal (for example "+1.2" or "-0.4"), and nothing when the difference rounds to 0.0. A failed rating request MUST NOT block editing or saving.
+While the lineup on screen differs from the saved one, the rating card SHALL show the overall difference from the saved lineup's rating (same fixture or default), signed with one decimal (for example "+1.2" or "-0.4"), and nothing when it rounds to 0.0. A failed rating request MUST NOT block editing or saving.
 
 #### Scenario: Better draft
 - **WHEN** the saved lineup rates 68.3 and the draft rates 69.5
