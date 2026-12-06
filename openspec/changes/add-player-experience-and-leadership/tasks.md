@@ -34,7 +34,7 @@
 ## 7. In-app help and docs
 
 - [x] 7.1 Add the Help entries to `help.sections.squadDevelopment` in en and es ("How does experience work?", "What is leadership?") and mention both in "How do players improve or decline?". Verify: the parity test and a `HelpPage` test for the new questions.
-- [ ] 7.2 Sync the two new specs and the modified `match-simulation` requirement into `openspec/specs/` with a Code map each, update the Code map of `team-lineups`/`match-simulation` where the captain is described, and document the migration, the backfill and `EXPERIENCE_SIM` in `backend/README.md`. Verify: `openspec validate --specs` and a grep for `init126` and `EXPERIENCE_SIM` in the README.
+- [x] 7.2 Sync the two new specs and the modified `match-simulation` requirement into `openspec/specs/` with a Code map each, update the Code map of `team-lineups`/`match-simulation` where the captain is described, and document the migration, the backfill and `EXPERIENCE_SIM` in `backend/README.md`. Verify: `openspec validate --specs` and a grep for `init126` and `EXPERIENCE_SIM` in the README.
 
 ## 8. Final verification
 

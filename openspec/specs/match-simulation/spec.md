@@ -540,11 +540,15 @@ Every lineup SHALL be able to name a captain, a penalty taker and a free-kick ta
 - **THEN** the lineup's penalty taker is automatic
 
 ### Requirement: Captain's calming effect
-When a card is drawn for an outfield player whose side has its captain on the pitch, and that player is not the captain, the card SHALL be cancelled with probability 10% and nothing is recorded. A side without a captain on the pitch MUST be booked exactly as today.
+When a card is drawn for an outfield player whose side has its captain on the pitch, and that player is not the captain, the card SHALL be cancelled with probability 2% + 16% × the captain's leadership ÷ 99 and nothing is recorded. A side without a captain on the pitch MUST be booked exactly as today.
 
 #### Scenario: Captain on the pitch
-- **WHEN** a card is drawn for a midfielder whose captain is playing
-- **THEN** with probability 10% no card is shown, and otherwise the card is shown as usual
+- **WHEN** a card is drawn for a midfielder whose captain, of leadership 50, is playing
+- **THEN** with probability about 10% no card is shown, and otherwise the card is shown as usual
+
+#### Scenario: Born leader and weak leader
+- **WHEN** the captain's leadership is 99 and then 1
+- **THEN** the chance of cancelling the card is 18% and about 2%
 
 #### Scenario: Captain booked
 - **WHEN** the card is drawn for the captain himself
@@ -676,11 +680,12 @@ A formation SHALL pay off when the squad has the players it needs, and no format
   `common/lineuporders_integration_test.go`, `handlers/lineupOrders_test.go`.
 - Lineup roles: `common/lineuproles.go` (`LineupRoles` embedded in `Lineup`, `ValidateRoles`,
   `rolesSelectSql` reading a sold player's role as NULL, `Get`/`SetDefaultLineupRoles`,
-  `RedactTakers` for the public match views, `CaptainCardCancelProbability`); columns on `lineup`,
+  `RedactTakers` for the public match views; the captain's chance from `common/leadership.go`, `CaptainCardCancelChance`); columns on `lineup`,
   `cup_tie_lineup`, `friendly_lineup` and table `default_lineup_roles`
   (`resources/sql/history/init97_lineup_roles.sql`). Taker choice: `processSetPiece` with
   `namedOnPitchOutfielder` / `sideRoles` (`engine/scorer_simulation.go`); captain:
-  `captainCancelsCard` in `DisciplineSimulation.Apply` (`engine/discipline_simulation.go`). Tests:
+  `captainCancelsCard` in `DisciplineSimulation.Apply` (`engine/discipline_simulation.go`, scaled by the
+  captain's leadership). Tests:
   `engine/lineup_roles_test.go`, `engine/lineup_roles_integration_test.go`,
   `common/lineuproles_integration_test.go`, `handlers/lineupRoles_test.go`.
 - Crowd before kickoff: `simulateMatch`, `simulateCupTie` and `simulateFriendly` call
