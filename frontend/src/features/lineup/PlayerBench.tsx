@@ -15,11 +15,23 @@ import type { Player, PlayerUnavailability } from '../../api/types'
 import { SKILL_FIELDS, SKILL_LABEL_KEYS, overallRating } from '../../utils/playerRating'
 import { PlayerChip } from './PlayerChip'
 
-type BenchSortField = 'default' | 'age' | 'overall' | (typeof SKILL_FIELDS)[number]
+// Leadership and experience are not part of SKILL_FIELDS (neither feeds overallRating), but they
+// are offered after the seven skills: experience adds to the skills in a match and leadership
+// picks a captain, so both are worth comparing on the bench.
+const EXTRA_SORT_FIELDS = ['experience', 'leadership'] as const
+const EXTRA_SORT_LABEL_KEYS: Record<(typeof EXTRA_SORT_FIELDS)[number], string> = {
+  experience: 'playerCard.skills.experience',
+  leadership: 'playerCard.skills.leadership',
+}
+
+type BenchSortField = 'default' | 'age' | 'overall' | (typeof SKILL_FIELDS)[number] | (typeof EXTRA_SORT_FIELDS)[number]
 
 function sortValue(player: Player, field: BenchSortField): number {
   if (field === 'age') return player.age
   if (field === 'overall') return overallRating(player)
+  // A missing value (an older payload) sorts as 0, like the market's experience/leadership filter.
+  if (field === 'experience') return player.experience ?? 0
+  if (field === 'leadership') return player.leadership ?? 0
   // 'default' never reaches here - sortPlayers below skips sorting entirely for it.
   return player[field as (typeof SKILL_FIELDS)[number]]
 }
@@ -49,8 +61,8 @@ interface PlayerBenchProps {
  * a bench player (to swap) or the bench's own background (to just bench them) - see
  * useLineupSelections for the actual placement logic.
  *
- * Sortable by age, overall rating, or any single skill (goalkeeper/defense/lateral/pass/midfield/
- * dribbling/shot) - e.g. sorting by Shot surfaces the bench's best finisher at a glance instead of
+ * Sortable by age, overall rating, any single skill (goalkeeper/defense/lateral/pass/midfield/
+ * dribbling/shot), experience or leadership - e.g. sorting by Shot surfaces the bench's best finisher at a glance instead of
  * needing to open each player's own stats popover one at a time to compare them for a striker
  * slot. Purely a display order: it doesn't touch useLineupSelections' own state, so switching sort
  * order never disturbs an in-progress selection. */
@@ -83,6 +95,11 @@ export function PlayerBench({ players, selectedPlayerId, onSelectPlayer, onBench
             {SKILL_FIELDS.map((field) => (
               <MenuItem key={field} value={field}>
                 {t(SKILL_LABEL_KEYS[field])}
+              </MenuItem>
+            ))}
+            {EXTRA_SORT_FIELDS.map((field) => (
+              <MenuItem key={field} value={field}>
+                {t(EXTRA_SORT_LABEL_KEYS[field])}
               </MenuItem>
             ))}
           </Select>
