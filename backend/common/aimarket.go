@@ -33,6 +33,63 @@ var positionSkillSQL = func() map[int]string {
 	return out
 }()
 
+// MarketPreselectMargin is how far below the bar a market search's SQL ranking may fall and still
+// hand a player to the Go scorer: the SQL value leaves out fatigue and rounds differently, so a
+// player a point or two short of the bar there can clear it in CpuSlotValue.
+const MarketPreselectMargin = 2
+
+// cpuPositionSkillSQL is CpuSlotValue (without the fatigue term) for each core position as a SQL
+// expression over the players table, so a market-wide search ranks players the way a CPU values them:
+// each skill raised by the player's experience and reshaped by an Enforcer's or Playmaker's specialty,
+// weighted by the slot, plus what an attacking specialty adds through his shots.
+var cpuPositionSkillSQL = func() map[int]string {
+	out := make(map[int]string, len(CorePositions))
+	for _, position := range CorePositions {
+		out[position] = cpuSlotValueSQL(position)
+	}
+	return out
+}()
+
+// skillSpecialtyFactorSQL is the factor a specialty puts on one skill (index in skillColumns order) at
+// balanced mentality, as a SQL CASE over the specialty column; "1" for a skill no specialty touches.
+func skillSpecialtyFactorSQL(skill int) string {
+	enforcer, playmaker := 1.0, 1.0
+	switch skill {
+	case 1: // Defense
+		enforcer, playmaker = EnforcerSkillMultiplier, PlaymakerDefenseFactor
+	case 3: // Pass
+		playmaker = 1 + PlaymakerBonus
+	case 4: // Midfield
+		enforcer, playmaker = EnforcerSkillMultiplier, 1+PlaymakerBonus
+	default:
+		return "1"
+	}
+	return fmt.Sprintf("(CASE p.specialty WHEN %d THEN %g WHEN %d THEN %g ELSE 1 END)",
+		SpecialtyEnforcer, enforcer, SpecialtyPlaymaker, playmaker)
+}
+
+func cpuSlotValueSQL(position int) string {
+	terms := make([]string, 0, len(SlotWeights[position]))
+	for i, w := range SlotWeights[position] {
+		if w != 0 {
+			terms = append(terms, fmt.Sprintf("%s * %d * %s", skillColumns[i], w, skillSpecialtyFactorSQL(i)))
+		}
+	}
+	// ExperienceBonusFactor of the level round(99 x (1 - e^(-points / scale))), without the rounding.
+	experience := fmt.Sprintf("(1 + %g * (1 - exp(-GREATEST(p.experience_xp, 0) / %g)))", ExperienceMaxBonus, ExperienceCurveScale)
+	attack := make([]string, 0, 5)
+	for s := SpecialtyAerial; s <= SpecialtySetPiece; s++ {
+		if points := SpecialtyAttackPoints(s, position); points != 0 {
+			attack = append(attack, fmt.Sprintf("WHEN %d THEN %g", s, points))
+		}
+	}
+	bonus := "0"
+	if len(attack) > 0 {
+		bonus = "(CASE p.specialty " + strings.Join(attack, " ") + " ELSE 0 END)"
+	}
+	return "((" + strings.Join(terms, " + ") + ") * " + experience + " / 100 + " + bonus + ")"
+}
+
 // marketCandidateFilter keeps a market-wide search to players another team could actually be
 // asked for: on a real club's senior squad (not an academy prospect, not a national team's), not
 // out on loan, not already on the transfer list (those are bought at their asking price, a
@@ -46,26 +103,26 @@ const marketCandidateFilter = "p.team_id <> $1 AND p.in_academy = false AND t.is
 // the world, whose rating for position is at least minValue and who are no older than maxAge,
 // best first - a Director's search for an upgrade at a position, human managers' squads included.
 func GetMarketCandidatesForPosition(dbCtx *DatabaseContext, excludeTeamId int64, position int, minValue int, maxAge int, limit int) ([]int64, error) {
-	expr, ok := positionSkillSQL[position]
+	expr, ok := cpuPositionSkillSQL[position]
 	if !ok {
 		return nil, fmt.Errorf("no market search for position %d", position)
 	}
 	query := "SELECT p.player_id FROM players p JOIN teams t ON t.team_id = p.team_id WHERE " + marketCandidateFilter +
 		" AND p.age <= $2 AND " + expr + " >= $3 ORDER BY " + expr + " DESC, p.player_id LIMIT $4"
-	return queryIds(dbCtx, query, excludeTeamId, maxAge, minValue, limit)
+	return queryIds(dbCtx, query, excludeTeamId, maxAge, minValue-MarketPreselectMargin, limit)
 }
 
 // GetExpiringCandidatesForPosition is GetMarketCandidatesForPosition narrowed to players in the
 // last season of their contract (and without a signed pre-contract) - the CPU's pre-contract
 // targets (openspec/specs/cpu-transfer-market "Pre-contract targets").
 func GetExpiringCandidatesForPosition(dbCtx *DatabaseContext, excludeTeamId int64, position int, minValue int, maxAge int, limit int) ([]int64, error) {
-	expr, ok := positionSkillSQL[position]
+	expr, ok := cpuPositionSkillSQL[position]
 	if !ok {
 		return nil, fmt.Errorf("no market search for position %d", position)
 	}
 	query := "SELECT p.player_id FROM players p JOIN teams t ON t.team_id = p.team_id WHERE " + marketCandidateFilter +
 		" AND p.contract_years_remaining = 1 AND p.age <= $2 AND " + expr + " >= $3 ORDER BY " + expr + " DESC, p.player_id LIMIT $4"
-	return queryIds(dbCtx, query, excludeTeamId, maxAge, minValue, limit)
+	return queryIds(dbCtx, query, excludeTeamId, maxAge, minValue-MarketPreselectMargin, limit)
 }
 
 // GetYoungScoutingPool returns the ids of up to limit randomly chosen players aged maxAge or

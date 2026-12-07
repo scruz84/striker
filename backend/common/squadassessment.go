@@ -6,7 +6,7 @@ package common
 // PositionValue).
 var CorePositions = []int{GOALKEEPER, DEFENSE, MIDFIELD, STRIKER}
 
-// SquadStrength is an unmanaged team's overall quality - the sum of PositionValue for each slot
+// SquadStrength is an unmanaged team's overall quality - the sum of CpuSlotValue for each slot
 // in its best-XI (see SelectBestLineup), so squad depth beyond the starting XI doesn't inflate it
 // and an understaffed team (fewer than 11 fillable slots) scores lower. Used by AI-managed teams
 // (see RunAITeamManagement, added in a later phase) to gauge their own ambition - e.g. whether
@@ -21,7 +21,7 @@ func SquadStrength(players []*Player) int {
 	for position, ids := range lineup {
 		for _, id := range ids {
 			if p, ok := byId[id]; ok {
-				total += PositionValue(position, *p)
+				total += CpuSlotValue(position, *p)
 			}
 		}
 	}
@@ -46,7 +46,7 @@ type PositionNeed struct {
 	Position int
 	// Depth is how many squad players have this as their BestCorePosition.
 	Depth int
-	// AvgValue is the average PositionValue of those players at this position, 0 if Depth is 0.
+	// AvgValue is the average CpuSlotValue of those players at this position, 0 if Depth is 0.
 	AvgValue int
 	// Thin is true when Depth is below MinPositionDepth for this position.
 	Thin bool
@@ -65,7 +65,7 @@ func AssessPositionNeeds(players []*Player) []PositionNeed {
 		for _, p := range players {
 			if BestCorePosition(*p) == position {
 				depth++
-				totalValue += PositionValue(position, *p)
+				totalValue += CpuSlotValue(position, *p)
 			}
 		}
 		avgValue := 0

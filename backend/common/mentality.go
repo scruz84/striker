@@ -123,7 +123,7 @@ func LineupStrength(lineup *Lineup, playersById map[int64]*Player) int {
 	total := 0
 	for _, p := range lineup.Positions {
 		if player, ok := playersById[p.PlayerId]; ok {
-			total += PositionValue(p.Position, *player)
+			total += CpuSlotValue(p.Position, *player)
 		}
 	}
 	return total

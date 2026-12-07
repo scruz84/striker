@@ -134,27 +134,35 @@ func PlanAiMatchLineupWithOptions(squad []*Player, leagueUnavailable map[int64]b
 	return plan
 }
 
-// AiCaptain is the CPU's captain (see openspec/specs/cpu-team-management "CPU captain"): the
-// oldest outfield starter who is not the outgoing player of one of substitutions, ties going to
-// the lowest player id - so the armband (and its calming effect) stays on the pitch. When every
-// outfield starter is due off it falls back to the oldest outfield starter; nil when the XI has
+// AiCaptain is the CPU's captain (see openspec/specs/cpu-team-management "CPU captain"): the outfield
+// starter with the highest leadership who is not the outgoing player of one of substitutions, ties
+// (and squads whose leadership is unknown) going to the oldest, then to the lowest player id - so the
+// armband, and its calming effect on cards (CaptainCardCancelChance), stays on the pitch. When every
+// outfield starter is due off it falls back to the best leader among all of them; nil when the XI has
 // no outfielder the squad holds.
 func AiCaptain(squad []*Player, positions []LineupPosition, substitutions []LineupSubstitution) *int64 {
 	dueOff := make(map[int64]bool, len(substitutions))
 	for _, s := range substitutions {
 		dueOff[s.PlayerOutId] = true
 	}
-	if captain := oldestOutfieldStarter(squad, positions, dueOff); captain != nil {
+	if captain := bestLeaderOutfieldStarter(squad, positions, dueOff); captain != nil {
 		return captain
 	}
-	return oldestOutfieldStarter(squad, positions, nil)
+	return bestLeaderOutfieldStarter(squad, positions, nil)
 }
 
-// oldestOutfieldStarter is the oldest outfield starter not in excluded (lowest id on a tie), or nil.
-func oldestOutfieldStarter(squad []*Player, positions []LineupPosition, excluded map[int64]bool) *int64 {
+// bestLeaderOutfieldStarter is the outfield starter not in excluded with the highest leadership (a
+// figure below 0, "not rolled yet", counts as 0), then the oldest, then the lowest id; nil when none.
+func bestLeaderOutfieldStarter(squad []*Player, positions []LineupPosition, excluded map[int64]bool) *int64 {
 	byId := make(map[int64]*Player, len(squad))
 	for _, p := range squad {
 		byId[p.Id] = p
+	}
+	leadership := func(p *Player) int {
+		if p.Leadership < 0 {
+			return 0
+		}
+		return p.Leadership
 	}
 	var captain *Player
 	for _, pos := range positions {
@@ -162,7 +170,20 @@ func oldestOutfieldStarter(squad []*Player, positions []LineupPosition, excluded
 		if !ok || pos.Position == GOALKEEPER || excluded[p.Id] {
 			continue
 		}
-		if captain == nil || p.Age > captain.Age || (p.Age == captain.Age && p.Id < captain.Id) {
+		if captain == nil {
+			captain = p
+			continue
+		}
+		switch {
+		case leadership(p) != leadership(captain):
+			if leadership(p) > leadership(captain) {
+				captain = p
+			}
+		case p.Age != captain.Age:
+			if p.Age > captain.Age {
+				captain = p
+			}
+		case p.Id < captain.Id:
 			captain = p
 		}
 	}
@@ -191,7 +212,7 @@ func giveYouthStarts(squad []*Player, lineup map[int][]int64, unavailable map[in
 	}
 	starters := aiStarters(squad, lineup, true)
 	sort.SliceStable(starters, func(i, j int) bool {
-		vi, vj := PositionValue(starters[i].position, *starters[i].player), PositionValue(starters[j].position, *starters[j].player)
+		vi, vj := CpuSlotValue(starters[i].position, *starters[i].player), CpuSlotValue(starters[j].position, *starters[j].player)
 		if vi != vj {
 			return vi < vj
 		}
@@ -214,12 +235,12 @@ func giveYouthStarts(squad []*Player, lineup map[int][]int64, unavailable map[in
 			if used[y.Id] {
 				continue
 			}
-			if best == nil || PositionValue(s.position, *y) > PositionValue(s.position, *best) ||
-				(PositionValue(s.position, *y) == PositionValue(s.position, *best) && y.Id < best.Id) {
+			if best == nil || CpuSlotValue(s.position, *y) > CpuSlotValue(s.position, *best) ||
+				(CpuSlotValue(s.position, *y) == CpuSlotValue(s.position, *best) && y.Id < best.Id) {
 				best = y
 			}
 		}
-		if best == nil || float64(PositionValue(s.position, *best)) < aiYouthMinValueRatio*float64(PositionValue(s.position, *s.player)) {
+		if best == nil || float64(CpuSlotValue(s.position, *best)) < aiYouthMinValueRatio*float64(CpuSlotValue(s.position, *s.player)) {
 			continue
 		}
 		ids := result[s.position]
@@ -323,13 +344,14 @@ func aiBench(squad []*Player, lineup map[int][]int64, unavailable map[int64]bool
 // slot) with bench (worth W there) at minute m: (90 - m) * (W * benchFactor - V * starterFactor).
 // The starter has already played m minutes and plays on to 90, so his average fatigue factor is
 // the multiplier at the midpoint (m + 90) / 2; the bench player plays 0 to 90 - m, midpoint
-// (90 - m) / 2. Both use FatigueMultiplierForPlayer, the engine's own formula (a Speedster or an Ironman tires at his own rate).
+// (90 - m) / 2. Both use FatigueMultiplierForPlayer, the engine's own formula (a Speedster or an Ironman tires at his own rate),
+// so V and W are the fresh values (CpuFreshValue: experience and specialty, no fatigue) and fatigue is counted once.
 func aiSubstitutionGain(starter aiStarter, bench *Player, minute int) float64 {
 	remaining := float64(aiMatchLength - minute)
 	starterFactor := FatigueMultiplierForPlayer(*starter.player, float64(minute+aiMatchLength)/2, FatigueMaxPenalty)
 	benchFactor := FatigueMultiplierForPlayer(*bench, remaining/2, FatigueMaxPenalty)
-	starterValue := float64(PositionValue(starter.position, *starter.player))
-	benchValue := float64(PositionValue(starter.position, *bench))
+	starterValue := float64(CpuFreshValue(starter.position, *starter.player))
+	benchValue := float64(CpuFreshValue(starter.position, *bench))
 	return remaining * (benchValue*benchFactor - starterValue*starterFactor)
 }
 
@@ -402,7 +424,7 @@ func planCompetitiveSubstitutions(squad []*Player, lineup map[int][]int64, unava
 		pairs := make([]aiPair, 0, len(fit)*len(bench))
 		for _, s := range fit {
 			for _, b := range bench {
-				value := float64(PositionValue(s.position, *s.player))
+				value := float64(CpuFreshValue(s.position, *s.player))
 				pairs = append(pairs, aiPair{
 					starter: s, bench: b, minute: aiManagerSubMinute,
 					gain:      aiSubstitutionGain(s, b, aiManagerSubMinute),
@@ -438,7 +460,7 @@ func planCaretakerSubstitution(starters []aiStarter, bench []*Player) []LineupSu
 	if best == nil {
 		return subs
 	}
-	if float64(PositionValue(tired.position, *best)) < aiCaretakerMinValueRatio*float64(PositionValue(tired.position, *tired.player)) {
+	if float64(CpuSlotValue(tired.position, *best)) < aiCaretakerMinValueRatio*float64(CpuSlotValue(tired.position, *tired.player)) {
 		return subs
 	}
 	return append(subs, LineupSubstitution{PlayerOutId: tired.player.Id, PlayerInId: best.Id, Minute: aiCaretakerSubMinute})
@@ -450,7 +472,7 @@ func planCaretakerSubstitution(starters []aiStarter, bench []*Player) []LineupSu
 func planDirectorSubstitutions(starters []aiStarter, bench []*Player) []LineupSubstitution {
 	pairs := make([]aiPair, 0, len(starters)*len(bench))
 	for _, s := range starters {
-		value := float64(PositionValue(s.position, *s.player))
+		value := float64(CpuFreshValue(s.position, *s.player))
 		for _, b := range bench {
 			best := aiPair{starter: s, bench: b, gain: -1e18}
 			for minute := aiDirectorFirstMinute; minute <= aiDirectorLastMinute; minute += aiDirectorMinuteStep {
@@ -482,7 +504,7 @@ func bestBenchPlayerFor(position int, bench []*Player) *Player {
 			best = b
 			continue
 		}
-		v, bv := PositionValue(position, *b), PositionValue(position, *best)
+		v, bv := CpuSlotValue(position, *b), CpuSlotValue(position, *best)
 		if v > bv || (v == bv && b.Id < best.Id) {
 			best = b
 		}

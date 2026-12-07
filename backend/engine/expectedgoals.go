@@ -21,9 +21,12 @@ type ExpectedGoals struct {
 // ProjectExpectedGoals rates two XIs (see ProjectZoneDuel for the sides and home advantage). Pure.
 func ProjectExpectedGoals(own ZoneDuelSide, opponent ZoneDuelSide, homeAdvantage float32, ownIsHome bool) ExpectedGoals {
 	duel := ProjectZoneDuel(own, opponent, homeAdvantage, ownIsHome)
+	// Shooters are judged as the match sees them at kickoff: with their experience and specialty applied.
+	ownPlayers := applyFatigue(playersToMapById(&own.Squad), nil, 0)
+	opponentPlayers := applyFatigue(playersToMapById(&opponent.Squad), nil, 0)
 	return expectedGoalsFromZones(
-		zoneSide{qua: duel.Own, keeper: duel.OwnGoalkeeper, lineup: own.Lineup, players: playersToMapById(&own.Squad)},
-		zoneSide{qua: duel.Opponent, keeper: duel.OpponentGoalkeeper, lineup: opponent.Lineup, players: playersToMapById(&opponent.Squad)},
+		zoneSide{qua: duel.Own, keeper: duel.OwnGoalkeeper, lineup: own.Lineup, players: ownPlayers},
+		zoneSide{qua: duel.Opponent, keeper: duel.OpponentGoalkeeper, lineup: opponent.Lineup, players: opponentPlayers},
 	)
 }
 
@@ -53,19 +56,24 @@ func expectedGoalsFromZones(own zoneSide, opponent zoneSide) ExpectedGoals {
 	openPlay := 1 - ProbPenaltyPerChance - ProbDirectFreeKickPerChance
 	perMinute := chance * openPlay * 90
 	return ExpectedGoals{
-		Own:      perMinute * ownShare * expectedConversion(own.qua, opponent.qua, opponent.keeper, own.lineup, own.players),
-		Opponent: perMinute * (1 - ownShare) * expectedConversion(opponent.qua, own.qua, own.keeper, opponent.lineup, opponent.players),
+		Own:      perMinute * ownShare * expectedConversion(own.qua, opponent.qua, opponent.keeper, own.lineup, own.players, opponent.lineup, opponent.players),
+		Opponent: perMinute * (1 - ownShare) * expectedConversion(opponent.qua, own.qua, own.keeper, opponent.lineup, opponent.players, own.lineup, own.players),
 	}
 }
 
 // expectedConversion is the average chance of a goal from one open-play chance of attacker
-// against defender (see processChance).
+// against defender (see processChance), shooters' specialties included (openspec player-specialties):
+// an Aerial's flank and central factors, a Dribbler's clear-cut bonus, a Speedster's breakaways and a
+// Maverick's forced quality, each with the counters the defending lineup holds on the pitch.
 func expectedConversion(attacker common.TeamQualification, defender common.TeamQualification, keeper float32,
-	lineup *common.Lineup, players *map[int64]common.Player) float64 {
+	lineup *common.Lineup, players *map[int64]common.Player, defendingLineup *common.Lineup, defenders *map[int64]common.Player) float64 {
 	shooters := shooterMix(lineup)
 	if len(shooters) == 0 {
 		return 0
 	}
+	defenderAerial := lineupHasSpecialty(defendingLineup, defenders, common.SpecialtyAerial, centralDefenderPositions)
+	centralSpeedster := lineupHasSpecialty(defendingLineup, defenders, common.SpecialtySpeedster, centralDefenderPositions)
+	anySpeedster := lineupHasSpecialty(defendingLineup, defenders, common.SpecialtySpeedster, defenderPositions)
 	zones := []struct {
 		weight          float64
 		attack, defense float32
@@ -78,19 +86,59 @@ func expectedConversion(attacker common.TeamQualification, defender common.TeamQ
 	total := 0.0
 	for _, z := range zones {
 		for _, s := range shooters {
-			attackValue := z.attack + getPlayerScorerValue(z.lateral, (*players)[s.id])
-			defenseValue := z.defense + keeper
-			edge := float32(0)
-			if sum := attackValue + defenseValue; sum > 0 {
-				edge = (attackValue - defenseValue) / sum
+			shooter := (*players)[s.id]
+			attackValue := z.attack + getPlayerScorerValue(z.lateral, shooter)
+			bonus := float32(0)
+			if shooter.Specialty != common.SpecialtyNone {
+				attackValue *= aerialAttackFactor(shooter.Specialty, z.lateral, shooter.Specialty == common.SpecialtyAerial && defenderAerial)
+				bonus = dribblerClearCutBonus(shooter.Specialty, shooter.Specialty == common.SpecialtyDribbler && centralSpeedster)
 			}
-			clearCut := float64(clampProbability(ProbClearCutChance+edge*ProbClearCutEdgeBonus, 0.05, 0.5))
-			p := clearCut*float64(chanceSuccessProbability(attackValue*ClearCutQualityMultiplier, defenseValue)) +
-				(1-clearCut)*float64(chanceSuccessProbability(attackValue*HalfChanceQualityMultiplier, defenseValue))
+			p := shotConversion(attackValue, z.defense+keeper, shooter.Specialty, bonus)
+			if shooter.Specialty == common.SpecialtySpeedster {
+				breakaway := float64(common.SpeedsterBreakawayProb)
+				if anySpeedster {
+					breakaway = common.SpeedsterBreakawayProbVsSpeedster
+				}
+				p = (1-breakaway)*p + breakaway*shotConversion(attackValue, breakawayDefenseValue(z.defense, keeper), shooter.Specialty, bonus)
+			}
 			total += z.weight * s.weight * p
 		}
 	}
 	return total
+}
+
+// shotConversion is the chance a shot of attackValue against defenseValue scores, over the
+// clear-cut/half-chance mixture of shotQuality: a Maverick's shot is forced clear-cut or half-chance
+// with their fixed probabilities and rolled as anyone else's otherwise; bonus is the Dribbler's.
+func shotConversion(attackValue float32, defenseValue float32, specialty common.Specialty, bonus float32) float64 {
+	edge := float32(0)
+	if sum := attackValue + defenseValue; sum > 0 {
+		edge = (attackValue - defenseValue) / sum
+	}
+	clearCut := float64(clampProbability(ProbClearCutChance+edge*ProbClearCutEdgeBonus+bonus, 0.05, 0.5))
+	clearP := float64(chanceSuccessProbability(attackValue*ClearCutQualityMultiplier, defenseValue))
+	halfP := float64(chanceSuccessProbability(attackValue*HalfChanceQualityMultiplier, defenseValue))
+	rolled := clearCut*clearP + (1-clearCut)*halfP
+	if specialty != common.SpecialtyMaverick {
+		return rolled
+	}
+	rest := 1 - common.MaverickClearCutProb - common.MaverickHalfChanceProb
+	return common.MaverickClearCutProb*clearP + common.MaverickHalfChanceProb*halfP + rest*rolled
+}
+
+// lineupHasSpecialty reports whether lineup fields a player with specialty in one of positions.
+func lineupHasSpecialty(lineup *common.Lineup, players *map[int64]common.Player, specialty common.Specialty, positions []int) bool {
+	if lineup == nil || players == nil {
+		return false
+	}
+	for _, p := range lineup.Positions {
+		for _, position := range positions {
+			if p.Position == position && (*players)[p.PlayerId].Specialty == specialty {
+				return true
+			}
+		}
+	}
+	return false
 }
 
 type weightedShooter struct {

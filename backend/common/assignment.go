@@ -81,7 +81,7 @@ func bestAssignmentLineup(players []*Player, slots []int) map[int][]int64 {
 	for s, position := range slots {
 		cost[s] = make([]int64, len(ordered))
 		for i, p := range ordered {
-			cost[s][i] = -int64(PositionValue(position, *p))*scale + int64(i)
+			cost[s][i] = -int64(CpuSlotValue(position, *p))*scale + int64(i)
 		}
 	}
 	lineup := make(map[int][]int64)
@@ -95,7 +95,7 @@ func bestAssignmentLineup(players []*Player, slots []int) map[int][]int64 {
 	}
 	for position, ids := range lineup {
 		sort.Slice(ids, func(a, b int) bool {
-			va, vb := PositionValue(position, *byId[ids[a]]), PositionValue(position, *byId[ids[b]])
+			va, vb := CpuSlotValue(position, *byId[ids[a]]), CpuSlotValue(position, *byId[ids[b]])
 			if va != vb {
 				return va > vb
 			}

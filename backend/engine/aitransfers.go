@@ -344,7 +344,7 @@ func planSellToBuy(profile common.AiTransferProfile, state *transferState, candi
 			continue
 		}
 		position := common.BestCorePosition(c.Player)
-		if common.PositionValue(position, c.Player) <= 0 || len(available)-1 < common.MinSquadSizeAfterSale ||
+		if common.CpuSlotValue(position, c.Player) <= 0 || len(available)-1 < common.MinSquadSizeAfterSale ||
 			positionDepth(available, position)-1 < common.MinPositionDepth[position] {
 			continue
 		}
@@ -354,11 +354,11 @@ func planSellToBuy(profile common.AiTransferProfile, state *transferState, candi
 			if common.BestCorePosition(*p) != position || state.LoanListed[p.Id] || state.Protected[p.Id] {
 				continue
 			}
-			if v := common.PositionValue(position, *p); seller == nil || v < sellerValue {
+			if v := common.CpuSlotValue(position, *p); seller == nil || v < sellerValue {
 				seller, sellerValue = p, v
 			}
 		}
-		if seller == nil || sellerValue >= common.PositionValue(position, c.Player) {
+		if seller == nil || sellerValue >= common.CpuSlotValue(position, c.Player) {
 			continue
 		}
 		asking := common.ListingAskingPrice(*seller, profile, false, 0)
@@ -454,7 +454,7 @@ func weakestStarterValue(squad []*common.Player, position int) int {
 			if !ok || common.BestCorePosition(*p) != position {
 				continue
 			}
-			if v := common.PositionValue(position, *p); lowest == -1 || v < lowest {
+			if v := common.CpuSlotValue(position, *p); lowest == -1 || v < lowest {
 				lowest = v
 			}
 		}
@@ -508,7 +508,7 @@ func radarCandidateIds(radar *common.NationalRadar, available []*common.Player, 
 			continue
 		}
 		position := common.BestCorePosition(e.Player)
-		if common.PositionValue(position, e.Player) <= weakestStarterValue(available, position) {
+		if common.CpuSlotValue(position, e.Player) <= weakestStarterValue(available, position) {
 			continue
 		}
 		found = append(found, scouted{e.Player.Id, common.AverageSkill(e.Player)})

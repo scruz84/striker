@@ -179,7 +179,7 @@ func pickProspectByPotential(cantera []*common.Player, caps map[int64]common.Pla
 		if bar <= 0 {
 			continue
 		}
-		margin := common.PositionValue(position, projected) - bar
+		margin := common.CpuSlotValue(position, projected) - bar
 		if margin < 0 {
 			continue
 		}

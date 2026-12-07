@@ -51,7 +51,7 @@ func planFriendlyRotation(squad []*Player, regulars map[int][]int64, formation i
 func managerRestedXI(squad []*Player, fit []*Player, regulars map[int][]int64, formation int) (map[int][]int64, []*Player) {
 	starters := aiStarters(squad, regulars, true)
 	sort.SliceStable(starters, func(i, j int) bool {
-		vi, vj := PositionValue(starters[i].position, *starters[i].player), PositionValue(starters[j].position, *starters[j].player)
+		vi, vj := CpuSlotValue(starters[i].position, *starters[i].player), CpuSlotValue(starters[j].position, *starters[j].player)
 		if vi != vj {
 			return vi > vj
 		}
@@ -172,12 +172,12 @@ func fillWithRegulars(squad []*Player, fit []*Player, xi map[int][]int64, regula
 }
 
 // lowerPriority reports whether candidate should start at position ahead of current: a non-key
-// regular beats a key one, then the lower PositionValue wins (the lower id on a tie).
+// regular beats a key one, then the lower CpuSlotValue wins (the lower id on a tie).
 func lowerPriority(position int, candidate *Player, current *Player, keyById map[int64]bool) bool {
 	if keyById[candidate.Id] != keyById[current.Id] {
 		return !keyById[candidate.Id]
 	}
-	cv, uv := PositionValue(position, *candidate), PositionValue(position, *current)
+	cv, uv := CpuSlotValue(position, *candidate), CpuSlotValue(position, *current)
 	if cv != uv {
 		return cv < uv
 	}
@@ -216,7 +216,7 @@ func friendlySubstitutions(squad []*Player, xi map[int][]int64, bench []*Player,
 		bestSlot, bestValue := -1, -1
 		for _, b := range pool {
 			for i, s := range open {
-				v := PositionValue(s.position, *b)
+				v := CpuSlotValue(s.position, *b)
 				if bestBench == nil || v > bestValue ||
 					(v == bestValue && (b.Id < bestBench.Id || (b.Id == bestBench.Id && s.player.Id < open[bestSlot].player.Id))) {
 					bestBench, bestSlot, bestValue = b, i, v
