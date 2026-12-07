@@ -43,6 +43,11 @@ const (
 	// thinPositionBonus is added to a target's score when it fills a position the squad is short
 	// at (fewer than MinPositionDepth players).
 	thinPositionBonus = 4.0
+	// leadershipBonusWeight is the bonus, in points of squad strength, for a signing who would
+	// start and whose leadership tops the XI's best by the whole 98-point range. It is what the
+	// extra cards his calming effect cancels are worth (16% of the cards of a side that gets about
+	// two a match, at about 0.01 goals a card), so it only ever settles a close call.
+	leadershipBonusWeight = 2.0
 	// valueForMoneyWeight/valueForMoneyCap turn "price vs. what the team thinks he's worth" into
 	// score points: a bargain earns up to the cap, an overpay costs up to the cap.
 	valueForMoneyWeight = 4.0
@@ -449,6 +454,9 @@ type TargetScore struct {
 	Projection    float64
 	ValueForMoney float64
 	Reputation    float64
+	// Leadership is the bonus for a signing who would start and make a better captain than anyone
+	// in the XI (loans earn it too: the armband works the same).
+	Leadership float64
 	// BuyOption is the bonus a loan earns for carrying a fair buy option (loans only).
 	BuyOption float64
 	// Value is the team's perceived worth of the candidate - what it would stop at when raising
@@ -464,6 +472,41 @@ type TargetScore struct {
 	BudgetShort bool
 	// Project is true when the signing is justified by growth rather than by the present.
 	Project bool
+}
+
+// bestXILeadership is the highest leadership among the outfield starters of squad's best XI (the
+// captain the CPU would name, see AiCaptain), and whether the XI has a given player.
+func bestXILeadership(squad []*Player, playerId int64) (best int, starts bool) {
+	byId := make(map[int64]*Player, len(squad))
+	for _, p := range squad {
+		byId[p.Id] = p
+	}
+	for position, ids := range SelectBestLineup(squad) {
+		for _, id := range ids {
+			if id == playerId {
+				starts = true
+			}
+			if p, ok := byId[id]; ok && position != GOALKEEPER && id != playerId && p.Leadership > best {
+				best = p.Leadership
+			}
+		}
+	}
+	return best, starts
+}
+
+// leadershipBonus values a signing for the captain's armband (openspec/specs/cpu-transfer-market
+// "Candidate score"): when he would start for squad and his leadership beats every other outfield
+// starter's, leadershipBonusWeight x the difference / LeadershipMax. Nothing for a keeper, a bench
+// player or a leadership that is not above the best the team already has.
+func leadershipBonus(squad []*Player, target *Player) float64 {
+	if target.Leadership <= 0 || BestCorePosition(*target) == GOALKEEPER {
+		return 0
+	}
+	best, starts := bestXILeadership(append(append([]*Player(nil), squad...), target), target.Id)
+	if !starts || target.Leadership <= best {
+		return 0
+	}
+	return leadershipBonusWeight * float64(target.Leadership-best) / LeadershipMax
 }
 
 // consolidation is the share of the squad's best XI aged 25 or more - how settled the starting
@@ -573,7 +616,9 @@ func ScoreTarget(profile AiTransferProfile, ctx TargetContext, rng *rand.Rand) T
 		score.Reputation = internationalBonusBase + internationalBonusPerCap*float64(caps)
 	}
 
-	score.Total = score.Improvement + score.Projection + score.ValueForMoney + score.Reputation + score.BuyOption
+	score.Leadership = leadershipBonus(ctx.Squad, &seen)
+
+	score.Total = score.Improvement + score.Projection + score.ValueForMoney + score.Reputation + score.BuyOption + score.Leadership
 	return score
 }
 

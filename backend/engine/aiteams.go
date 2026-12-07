@@ -201,7 +201,7 @@ func promoteFromAcademyForWeakestPosition(dbCtx *common.DatabaseContext, teamId 
 		if common.BestCorePosition(*p) != weakest.Position {
 			continue
 		}
-		if v := common.PositionValue(weakest.Position, *p); best == nil || v > bestValue {
+		if v := common.CpuSlotValue(weakest.Position, *p); best == nil || v > bestValue {
 			best, bestValue = p, v
 		}
 	}
@@ -944,7 +944,7 @@ func pickSurplusPlayerToList(owned []*common.Player, listed map[int64]bool, loan
 			if loanListed[p.Id] || protected[p.Id] || common.BestCorePosition(*p) != need.Position {
 				continue
 			}
-			if v := common.PositionValue(need.Position, *p); weakest == nil || v < weakestValue {
+			if v := common.CpuSlotValue(need.Position, *p); weakest == nil || v < weakestValue {
 				weakest, weakestValue = p, v
 			}
 		}

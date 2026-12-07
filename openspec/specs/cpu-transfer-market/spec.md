@@ -47,7 +47,7 @@ A Caretaker SHALL consider the best 60 free agents and the transfer list; a Mana
 - **THEN** its own loan listings are not candidates
 
 ### Requirement: Candidate score
-A candidate SHALL score the best-XI points he adds as perceived through the level's noise, +4 for filling a thin position, a value-for-money adjustment of up to ±4, and for a Director a 3-season growth projection for under-24s and a reputation bonus for internationals.
+A candidate SHALL score the best-XI points he adds as perceived through the level's noise, valued by his worth in a match (experience and specialty, see cpu-team-management "Abilities in CPU decisions"), +4 for filling a thin position, a value-for-money adjustment of up to ±4, up to +2 for a leadership that tops every other outfield starter of the XI he would join, and for a Director a 3-season growth projection for under-24s and a reputation bonus for internationals. The market search that feeds the pass SHALL rank players by the same value, so an experienced player or a specialist is found even when his skills alone would not clear the bar.
 
 #### Scenario: Minimum score
 - **WHEN** a candidate is scored
@@ -60,6 +60,14 @@ A candidate SHALL score the best-XI points he adds as perceived through the leve
 #### Scenario: Projects
 - **WHEN** a Director signs a player for his future
 - **THEN** it keeps at most 3 such projects and spends at most a quarter of its budget on one
+
+#### Scenario: Veteran in the market
+- **WHEN** a veteran of experience 99 has 3% fewer skill points than a plain striker
+- **THEN** the search and the score treat him as the better player
+
+#### Scenario: Leader
+- **WHEN** a candidate who would start has leadership 90 and the best outfield starter of the XI has 40
+- **THEN** he earns 2 × 50 / 99 ≈ 1 extra score point; with leadership 40 or less, or on the bench, nothing
 
 ### Requirement: Affordability
 A signing MUST leave the budget above the level's reserve: 50% for a Caretaker or a Manager, 15% for a Director, who also needs 20 rounds of the new payroll (scaled by its division wage factor).
@@ -255,6 +263,10 @@ A Manager or Director whose season objective is `relegation_fight` SHALL shop wi
   `candidateLoan` / `candidateBuyOption`, `loanListingCandidates`, `buyOptionCandidates`,
   `transferState.playingSquad`, the loan branches of `scoreOne`, `pickNextTarget` and
   `executeTransferMove`).
+- Abilities in the score: `common.CpuSlotValue` (`common/cpuvalue.go`) behind `SquadStrength`,
+  `leadershipBonus` / `leadershipBonusWeight` and `TargetScore.Leadership` in `ScoreTarget`; the SQL
+  search ranks by `cpuPositionSkillSQL` (`common/aimarket.go`, `MarketPreselectMargin`). Tests:
+  `common/cpuvalue_test.go`, `common/cpu_market_abilities_integration_test.go`.
 - `common/transferscoring.go` (`ScoreTarget` and its loan context `TargetContext.Loan`,
   `loanFairFeeShare`, `loanBuyOptionBonus`, `MaxAiSquadSize`, `MaxProjects`,
   `ListingAskingPrice`), loan readers in `common/loans.go` (`GetActiveLoanListings`,

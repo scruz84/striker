@@ -150,11 +150,13 @@ func TestPlaymakerMentalityFactor(t *testing.T) {
 }
 
 func TestAiSubstitutionGain_ReadsTheSpecialtyFatigue(t *testing.T) {
-	bench := &Player{Stamina: 80, Shot: 55, Dribbling: 55, Pass: 55}
-	plain := &Player{Stamina: 30, Shot: 60, Dribbling: 60, Pass: 60}
-	speedster := &Player{Stamina: 30, Shot: 60, Dribbling: 60, Pass: 60, Specialty: SpecialtySpeedster}
-	ironman := &Player{Stamina: 30, Shot: 60, Dribbling: 60, Pass: 60, Specialty: SpecialtyIronman}
-	gain := func(p *Player) float64 { return aiSubstitutionGain(aiStarter{player: p, position: STRIKER}, bench, 60) }
+	bench := &Player{Stamina: 80, Defense: 55, Shot: 55, Dribbling: 55, Pass: 55}
+	plain := &Player{Stamina: 30, Defense: 60, Shot: 60, Dribbling: 60, Pass: 60}
+	speedster := &Player{Stamina: 30, Defense: 60, Shot: 60, Dribbling: 60, Pass: 60, Specialty: SpecialtySpeedster}
+	ironman := &Player{Stamina: 30, Defense: 60, Shot: 60, Dribbling: 60, Pass: 60, Specialty: SpecialtyIronman}
+	// A defender, whose shots are rare, so a Speedster's breakaways (worth points at the striker slots)
+	// do not hide what is measured here: the fatigue.
+	gain := func(p *Player) float64 { return aiSubstitutionGain(aiStarter{player: p, position: DEFENSE}, bench, 60) }
 	if !(gain(speedster) > gain(plain) && gain(plain) > gain(ironman)) {
 		t.Fatalf("the planner should want to take off a tired Speedster more than a plain player and an Ironman least, gains %.1f / %.1f / %.1f",
 			gain(speedster), gain(plain), gain(ironman))

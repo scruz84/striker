@@ -100,9 +100,9 @@ func SelectBestLineupForFormation(players []*Player, formation int) map[int][]in
 			continue
 		}
 		bestIdx := 0
-		bestValue := PositionValue(position, *pool[0])
+		bestValue := CpuSlotValue(position, *pool[0])
 		for i := 1; i < len(pool); i++ {
-			if v := PositionValue(position, *pool[i]); v > bestValue {
+			if v := CpuSlotValue(position, *pool[i]); v > bestValue {
 				bestIdx = i
 				bestValue = v
 			}
@@ -134,7 +134,7 @@ func lineupStrength(lineup map[int][]int64, playersById map[int64]*Player) int {
 	for position, ids := range lineup {
 		for _, id := range ids {
 			if p, ok := playersById[id]; ok {
-				total += PositionValue(position, *p)
+				total += CpuSlotValue(position, *p)
 			}
 		}
 	}
