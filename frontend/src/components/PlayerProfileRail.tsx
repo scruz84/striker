@@ -17,6 +17,8 @@ import { overallRating, ratingTierColor } from '../utils/playerRating'
 import { CountryFlag } from './CountryFlag'
 import { daysUntilNextBirthday } from '../utils/playerBirthday'
 import { formatCurrency } from '../utils/formatCurrency'
+import { formatDateTime } from '../utils/formatDate'
+import { clausePayability } from '../utils/releaseClause'
 import { useConfirm } from './confirmDialogContext'
 import { CartoonAvatar } from './avatar/CartoonAvatar'
 import { ListPlayerForTransferDialog } from './ListPlayerForTransferDialog'
@@ -75,7 +77,8 @@ export function PlayerProfileRail({
   // player" form already enforces server-side (see backend common.CreateTransferListing) - not
   // borrowed on loan, not already listed for transfer or loan, and the window open - checked here
   // too so the button doesn't invite a click that's just going to fail.
-  const { data: windowStatus } = useTransferWindowStatus(canSeeFinancials && !isFreeAgent)
+  const hasClauseToPay = !canSeeFinancials && !isFreeAgent && player.releaseClause !== undefined
+  const { data: windowStatus } = useTransferWindowStatus((canSeeFinancials && !isFreeAgent) || hasClauseToPay)
   const canListForTransfer =
     canSeeFinancials &&
     !isFreeAgent &&
@@ -95,12 +98,11 @@ export function PlayerProfileRail({
   // pre-contracts).
   const canOfferPreContract = canMakeOffer && isLastSeason(player)
   const [preContractOpen, setPreContractOpen] = useState(false)
-  // Another club's player with a release clause past its lock-in can be signed by paying it
-  // (openspec/specs/release-clauses).
-  const clausePayable =
-    canMakeOffer &&
-    player.releaseClause !== undefined &&
-    (!player.releaseClausePayableAt || new Date(player.releaseClausePayableAt).getTime() <= Date.now())
+  // Another club's player with a release clause can be signed by paying it, once its 14-day lock-in
+  // has passed and the window is open (openspec/specs/release-clauses). The button is always there
+  // for a clause; when it can't be paid yet it is disabled and says why.
+  const clauseState = canMakeOffer && !isFreeAgent ? clausePayability(player, windowStatus?.open) : null
+  const clausePayable = clauseState?.state === 'payable'
   const [clauseOpen, setClauseOpen] = useState(false)
 
   // A buy-option fee only appears on PlayerStatus when the viewer's own team is the one
@@ -281,10 +283,26 @@ export function PlayerProfileRail({
             {t('team.makeOffer')}
           </Button>
         )}
-        {clausePayable && (
-          <Button size="small" variant="outlined" color="warning" fullWidth onClick={() => setClauseOpen(true)}>
-            {t('transfers.releaseClause.button')}
-          </Button>
+        {clauseState && (
+          <>
+            <Button
+              size="small"
+              variant="outlined"
+              color="warning"
+              fullWidth
+              disabled={!clausePayable}
+              onClick={() => setClauseOpen(true)}
+            >
+              {t('transfers.releaseClause.button')} ({formatCurrency(player.releaseClause ?? 0)})
+            </Button>
+            {clauseState.state !== 'payable' && (
+              <Typography variant="caption" color="text.secondary">
+                {clauseState.state === 'lockedIn'
+                  ? t('transfers.releaseClause.lockedIn', { date: formatDateTime(clauseState.until) })
+                  : t(`transfers.releaseClause.${clauseState.state}`)}
+              </Typography>
+            )}
+          </>
         )}
         {canOfferPreContract && (
           <Button size="small" variant="outlined" fullWidth onClick={() => setPreContractOpen(true)}>

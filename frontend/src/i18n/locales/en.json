@@ -946,6 +946,9 @@
       "submit": "Pay {{fee}}",
       "signed": "Done: he's your player.",
       "error": "Couldn't pay the clause. It may be too recent (14 days), your budget too short or the transfer window closed.",
+      "lockedIn": "Too recent: his clause can be paid from {{date}} (14 days after the contract was agreed).",
+      "windowClosed": "The transfer window is closed: clauses can only be paid while it is open.",
+      "onLoan": "He is out on loan, so his clause can't be paid.",
       "meta": "Release clause {{fee}}"
     },
     "lastSeason": {
