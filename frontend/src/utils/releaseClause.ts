@@ -1,4 +1,3 @@
-import type { Player } from '../api/types'
 
 /** Why another club's player's release clause can or cannot be paid right now
  * (openspec/specs/release-clauses "Paying a clause"). */
@@ -11,8 +10,14 @@ export type ClausePayability =
 /** The state of a player's clause for a viewer who is not his owner, or null when he has none.
  * The 14-day lock-in comes from the server (`releaseClausePayableAt`); an unknown window counts as
  * open, since the server is the one that settles it when the clause is paid. */
+export interface ClausePlayer {
+  releaseClause?: number
+  releaseClausePayableAt?: string
+  onLoanFromTeamId?: number
+}
+
 export function clausePayability(
-  player: Pick<Player, 'releaseClause' | 'releaseClausePayableAt' | 'onLoanFromTeamId'>,
+  player: ClausePlayer,
   windowOpen: boolean | undefined,
   now: number = Date.now(),
 ): ClausePayability | null {
