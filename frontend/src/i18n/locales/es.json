@@ -943,6 +943,9 @@
       "submit": "Pagar {{fee}}",
       "signed": "Hecho: ya es tu jugador.",
       "error": "No se pudo pagar la cláusula. Puede que sea demasiado reciente (14 días), que no te llegue el presupuesto o que el mercado esté cerrado.",
+      "lockedIn": "Demasiado reciente: su cláusula se podrá pagar a partir del {{date}} (14 días tras acordar el contrato).",
+      "windowClosed": "El mercado está cerrado: las cláusulas solo se pueden pagar con el mercado abierto.",
+      "onLoan": "Está cedido, así que no se puede pagar su cláusula.",
       "meta": "Cláusula {{fee}}"
     },
     "lastSeason": {

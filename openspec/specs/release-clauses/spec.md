@@ -61,6 +61,21 @@ Every transfer market card (listings, loans, free agents) and every row of the p
 - **WHEN** a listed player has no clause and 2 seasons left
 - **THEN** his card shows neither
 
+### Requirement: Paying a clause from the player's page
+The profile of another club's player who has a release clause SHALL always show a "Pay release clause" button with the fee. The button MUST be enabled only while the clause can be paid, and otherwise be disabled with the reason beneath it: the date from which it can be paid while its 14-day lock-in runs, the transfer window being closed, or the player being on loan.
+
+#### Scenario: Clause past its lock-in
+- **WHEN** a manager opens the profile of another club's player whose 900,000 clause was set 20 days ago and the window is open
+- **THEN** the button "Pay release clause (900,000)" is enabled and opens the payment dialog
+
+#### Scenario: Recent clause
+- **WHEN** the clause was set 5 days ago
+- **THEN** the button is disabled and says the clause can be paid from the date 14 days after it was set
+
+#### Scenario: Window closed
+- **WHEN** the clause is past its lock-in and the transfer window is closed
+- **THEN** the button is disabled and says clauses can only be paid while the window is open
+
 ## Code map
 
 - Core: `backend/common/releaseclauses.go` (`ClauseBaseValue`, `MinReleaseClause`,
@@ -79,7 +94,7 @@ Every transfer market card (listings, loans, free agents) and every row of the p
   string `transfers.releaseClause.meta`.
 - Frontend: clause field in `components/ContractTermsFields.tsx` (`clauseValue` in
   `utils/contractTerms.ts`), `components/PayReleaseClauseDialog.tsx`, clause row and button in
-  `components/PlayerProfileRail.tsx`, hook `usePayReleaseClause`, strings
+  `components/PlayerProfileRail.tsx` (state from `clausePayability` in `utils/releaseClause.ts`), hook `usePayReleaseClause`, strings
   `transfers.releaseClause.*`, `team.contractDialog.releaseClause*`.
 - Tests: `common/releaseclauses_test.go`, `engine/releaseclauses_integration_test.go`,
-  `handlers/releaseClauseHandlers_test.go`, `components/PayReleaseClauseDialog.test.tsx`.
+  `handlers/releaseClauseHandlers_test.go`, `components/PayReleaseClauseDialog.test.tsx`, `utils/releaseClause.test.ts`.
