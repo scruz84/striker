@@ -2725,6 +2725,63 @@
           }
         ]
       },
+      "zones": {
+        "title": "Habilidades y especialidades por zona del campo",
+        "items": [
+          {
+            "q": "¿Cómo se reparte el campo en zonas?",
+            "a": "Cada equipo se mide en nueve zonas: defensa, medio campo y ataque, y cada una por la izquierda, por el centro y por la derecha. Se recalculan cada minuto con los jugadores que hay en el campo, así que una expulsión, una lesión, un cambio o el cansancio las modifican al instante. Además, cada zona toma prestado un 15% de la fuerza media de las zonas contiguas de su misma línea: una banda muy fuerte arrastra un poco al centro y al revés. Con «Ver zonas» en el editor de alineación ves la fuerza de cada una."
+          },
+          {
+            "q": "¿Cómo se enfrentan las zonas entre sí?",
+            "a": "El medio campo decide cuántas ocasiones hay y quién se las lleva: con medios iguales hay ocasión en el 14% de los minutos y, cuanto más domina un equipo el medio, más ocasiones tiene (hasta el 68% de las ocasiones). Cada ocasión va por el centro el 50% de las veces y por cada banda el 25%. Por el centro, tu ataque central se mide con la defensa central rival. Por una banda, tu ataque de esa banda (con una ayuda de tu medio de ese lado frente al medio rival del lado contrario) se mide con la defensa rival de la banda opuesta, porque los dos equipos atacan en sentidos contrarios. A la defensa siempre se le suma el portero rival y a tu ataque, lo que vale el jugador que dispara."
+          },
+          {
+            "q": "¿Qué aporta el Portero?",
+            "a": "El portero no forma parte de ninguna de las nueve zonas: su habilidad de Portero se suma a la defensa rival en todas las ocasiones, vengan por el centro o por una banda, y es la que enfrenta los penaltis y las faltas directas. Un buen portero, por tanto, protege las tres zonas de defensa a la vez, y ninguna otra habilidad suya cuenta."
+          },
+          {
+            "q": "¿Qué aporta la Defensa?",
+            "a": "Es la habilidad de la zona de defensa. En el centro, cada central aporta su Defensa completa; además, cada medio centro presta un 10% de su Defensa y, en una defensa de tres, cada lateral aporta un 15% de la suya. En las bandas, el lateral aporta 50% Lateral y 50% Defensa (35% y 65% en una defensa de tres). Con cinco defensas (5-3-2) la defensa de cada banda gana además una parte de la fuerza de los centrales; con tres, la pierde. Un central con Defensa alta vale mucho; un delantero con Defensa alta no suma nada atrás."
+          },
+          {
+            "q": "¿Qué aporta la habilidad Lateral?",
+            "a": "Es la habilidad de las bandas, y solo cuenta en los jugadores que las ocupan: laterales, medios de banda y extremos. Reparte su peso al 50% con otra habilidad según la zona: en la defensa de banda con la Defensa, en el medio de banda con el valor de medio y en el ataque de banda con el valor de ataque. En una defensa de tres pesa más en el medio de banda (65%) y menos en la defensa (35%). Cuando un jugador dispara desde una banda, su Lateral también cuenta un 20% en su valor de remate. Los jugadores que ocupan el centro no la usan."
+          },
+          {
+            "q": "¿Qué aportan Medio y Pase?",
+            "a": "Juntas forman el valor de medio de un jugador: 70% Medio y 30% Pase. Es lo que suman los medios centro a la zona de medio campo; además los medios de banda meten un 65% de su valor en el medio central, y cada central y cada delantero centro prestan un 10% del suyo. El medio campo es la zona que decide cuántas ocasiones tienes. El Pase cuenta además en el valor de remate de quien dispara (un 15%), así que también pesa en el ataque."
+          },
+          {
+            "q": "¿Qué aportan Disparo y Regate?",
+            "a": "Juntas forman el valor de ataque de un jugador: 75% Disparo y 25% Regate. Es lo que suman los delanteros centro al ataque central, los extremos de un 4-3-3 (la mitad de su valor al centro y la otra mitad a su banda) y, en menor medida, los medios centro (10%). Además, en cada ocasión dispara un delantero el 70% de las veces, un medio el 20% y un defensa el 10%, y su valor de remate se suma al ataque: 70% Disparo, 15% Pase y 15% Regate por el centro; 50% Disparo, 20% Lateral, 15% Pase y 15% Regate por una banda."
+          },
+          {
+            "q": "¿Cómo influyen Resistencia, Experiencia y la mentalidad en las zonas?",
+            "a": "Afectan a todas las zonas a la vez, porque cambian a los jugadores que las forman. La Resistencia decide cuánto se cansan: un jugador con Resistencia 0 pierde hasta el 30% de sus habilidades al cabo de 90 minutos (más en un equipo ofensivo, menos en uno defensivo) y con Resistencia 99 no pierde nada. La Experiencia mejora todas sus habilidades, hasta un 5% con 99. La mentalidad ofensiva multiplica por 1,08 tus tres ataques y por 0,92 tus tres defensas; la defensiva, al revés. El medio campo no cambia."
+          },
+          {
+            "q": "¿Qué especialidades pesan en el ataque?",
+            "a": "Aéreo: sus tiros por las bandas valen un 8% más y los del centro un 5% menos (solo un 4% más por banda si el rival tiene un central Aéreo en el campo). Regateador: sus tiros son más a menudo ocasiones claras (+10 puntos, +5 si el rival tiene un central Velocista). Velocista: 1 de cada 10 de sus tiros es un contraataque que deja la línea defensiva rival en el 40% de su valor (el portero cuenta entero; 1 de cada 20 si el rival tiene un central o lateral Velocista). Fantasista: 1 de cada 10 tiros es ocasión clara y otro de cada 10 ocasión floja, pase lo que pase. Estos efectos se aplican al jugador que dispara, no a la fuerza de la zona, así que un medio o un defensa con estas especialidades también cuentan cuando disparan."
+          },
+          {
+            "q": "¿Qué especialidades pesan en el medio campo?",
+            "a": "Organizador: +8% de Pase y Medio (+10% en un equipo ofensivo, +4% en uno defensivo), lo que sube su valor de medio y su aporte al remate, a costa de un −20% de Defensa, por lo que rinde mal si lo pones atrás. Guerrero: +6% de Medio (y de Defensa), de modo que también refuerza el medio campo, aunque ve más tarjetas. Si el medio campo es tu punto fuerte, son las dos especialidades que más suben la zona que decide las ocasiones."
+          },
+          {
+            "q": "¿Qué especialidades pesan en la defensa?",
+            "a": "Guerrero: +6% de Defensa, la mejora directa más sencilla para la defensa central y de banda. Velocista: como central o lateral reduce a la mitad los contraataques de un Velocista rival y, como central, el bonus de un Regateador. Aéreo: como central reduce a la mitad la ventaja por banda de un Aéreo rival. Esos contrapesos dejan de funcionar si ese defensa es expulsado, se lesiona o sale del campo. Organizador resta un 20% de Defensa, así que no conviene en esta zona."
+          },
+          {
+            "q": "¿Hay especialidades que no pesan en ninguna zona?",
+            "a": "Sí. Incombustible no sube ninguna zona, pero se cansa un 40% menos, se lesiona poco y vuelve antes, así que mantiene el nivel de su zona hasta el final del partido (el Velocista, al contrario, se cansa un 25% más rápido). El Especialista a balón parado tampoco: solo cuenta en los penaltis y en las faltas directas que lanza, que no dependen de las zonas."
+          },
+          {
+            "q": "¿Dónde me conviene colocar a cada jugador?",
+            "a": "Donde mejor encaje su perfil: centrales con Defensa alta, laterales con Lateral y Defensa, medios con Medio y Pase, extremos con Lateral, Disparo y Regate y delanteros con Disparo y Regate. Una habilidad alta en un puesto que no la usa no suma: un delantero con mucha Defensa no ayuda atrás, y un central con mucho Disparo solo cuenta cuando dispara. Las formaciones cambian el peso de cada línea (por ejemplo, con cinco defensas ganas defensa de banda y pierdes medio campo), así que prueba y mira «Ver zonas» en el editor de alineación."
+          }
+        ]
+      },
       "transfers": {
         "title": "Mercado de fichajes",
         "items": [

@@ -73,3 +73,27 @@ describe('HelpPage experience and leadership', () => {
     expect(answer).toContain('leadership never changes')
   })
 })
+
+// Help section on how each skill and specialty feeds each zone of the pitch.
+describe('HelpPage zones', () => {
+  afterEach(async () => {
+    cleanup()
+    await i18n.changeLanguage('en')
+  })
+
+  it.each([
+    ['en', 'Skills and specialties by area of the pitch', ['How is the pitch split into zones?', 'What does Defense add?', 'Which specialties matter in attack?', 'Which specialties matter in midfield?', 'Which specialties matter in defense?']],
+    ['es', 'Habilidades y especialidades por zona del campo', ['¿Cómo se reparte el campo en zonas?', '¿Qué aporta la Defensa?', '¿Qué especialidades pesan en el ataque?', '¿Qué especialidades pesan en el medio campo?', '¿Qué especialidades pesan en la defensa?']],
+  ])('has the zones section in %s', async (language, title, questions) => {
+    await i18n.changeLanguage(language)
+    render(
+      <MemoryRouter>
+        <HelpPage />
+      </MemoryRouter>,
+    )
+    expect(screen.getByText(title, { exact: true })).toBeTruthy()
+    for (const question of questions) {
+      expect(screen.getByText(question, { exact: true }), question).toBeTruthy()
+    }
+  })
+})

@@ -2731,6 +2731,63 @@
           }
         ]
       },
+      "zones": {
+        "title": "Skills and specialties by area of the pitch",
+        "items": [
+          {
+            "q": "How is the pitch split into zones?",
+            "a": "Each team is measured in nine zones: defense, midfield and attack, each on the left, in the centre and on the right. They are recalculated every minute from the players on the pitch, so a red card, an injury, a substitution or tiredness changes them at once. Each zone also borrows 15% of the average strength of the neighbouring zones of its own line: a very strong flank pulls the centre up a little and the other way round. \"Show zones\" in the lineup editor shows the strength of each one."
+          },
+          {
+            "q": "How do the zones face each other?",
+            "a": "Midfield decides how many chances there are and who gets them: with equal midfields there is a chance in 14% of the minutes and the more a team dominates the midfield, the more chances it has (up to 68% of them). Each chance goes through the centre 50% of the time and down each flank 25%. Through the centre, your central attack is measured against the rival's central defense. Down a flank, your attack on that side (plus some help from your midfield on that side against the rival's midfield on the opposite side) is measured against the rival's defense on the opposite flank, because the two teams attack in opposite directions. The rival goalkeeper is always added to the defense, and the value of the player who shoots to your attack."
+          },
+          {
+            "q": "What does the Goalkeeper skill add?",
+            "a": "The goalkeeper is not part of any of the nine zones: his Goalkeeper skill is added to the rival's defense on every chance, whether it comes through the centre or down a flank, and it is the one that faces penalties and direct free kicks. A good goalkeeper therefore protects all three defensive zones at once, and none of his other skills count."
+          },
+          {
+            "q": "What does Defense add?",
+            "a": "It is the skill of the defensive zone. In the centre, each central defender adds his full Defense; each central midfielder also lends 10% of his Defense and, in a back three, each full-back adds 15% of his. On the flanks, the full-back adds 50% Lateral and 50% Defense (35% and 65% in a back three). With five at the back (5-3-2) each flank's defense also gains part of the centre-backs' strength; with three, it loses some. A centre-back with high Defense is worth a lot; a striker with high Defense adds nothing at the back."
+          },
+          {
+            "q": "What does the Lateral skill add?",
+            "a": "It is the skill of the flanks, and it only counts for the players who occupy them: full-backs, wide midfielders and wingers. It splits its weight 50/50 with another skill depending on the zone: with Defense in the flank defense, with the midfield value in the flank midfield and with the attack value in the flank attack. In a back three it weighs more in the flank midfield (65%) and less in the defense (35%). When a player shoots from a flank, his Lateral also counts for 20% of his shooting value. Players in the centre do not use it."
+          },
+          {
+            "q": "What do Midfield and Pass add?",
+            "a": "Together they make up a player's midfield value: 70% Midfield and 30% Pass. It is what central midfielders add to the midfield zone; wide midfielders also put 65% of their value into the central midfield, and each centre-back and central striker lends 10% of his. Midfield is the zone that decides how many chances you get. Pass also counts toward the shooter's own value (15%), so it matters in attack too."
+          },
+          {
+            "q": "What do Shot and Dribbling add?",
+            "a": "Together they make up a player's attack value: 75% Shot and 25% Dribbling. It is what central strikers add to the central attack, what the wingers of a 4-3-3 add (half of their value to the centre and the other half to their flank) and, to a lesser extent, what central midfielders add (10%). On top of that, on each chance a striker shoots 70% of the time, a midfielder 20% and a defender 10%, and the shooter's own value is added to the attack: 70% Shot, 15% Pass and 15% Dribbling through the centre; 50% Shot, 20% Lateral, 15% Pass and 15% Dribbling down a flank."
+          },
+          {
+            "q": "How do Stamina, Experience and mentality affect the zones?",
+            "a": "They affect every zone at once, because they change the players who make them up. Stamina decides how tired they get: a Stamina-0 player loses up to 30% of his skills after 90 minutes (more in an attacking side, less in a defensive one) and a Stamina-99 player loses nothing. Experience improves all his skills, by up to 5% at 99. An attacking mentality multiplies your three attacks by 1.08 and your three defenses by 0.92; a defensive one does the opposite. Midfield does not change."
+          },
+          {
+            "q": "Which specialties matter in attack?",
+            "a": "Aerial: his shots from the flanks are worth 8% more and those through the middle 5% less (only 4% more on a flank if the rival has an Aerial centre-back on the pitch). Dribbler: his shots are clear-cut chances more often (+10 points, +5 if the rival has a Speedster centre-back). Speedster: 1 in 10 of his shots is a breakaway that leaves the rival's defensive line at 40% of its value (the goalkeeper counts in full; 1 in 20 if the rival has a Speedster centre-back or full-back). Maverick: 1 in 10 shots is a clear-cut chance and another 1 in 10 a half-chance, whatever the situation. These effects apply to the player who shoots, not to the strength of the zone, so a midfielder or a defender with these specialties counts too when he shoots."
+          },
+          {
+            "q": "Which specialties matter in midfield?",
+            "a": "Playmaker: +8% Pass and Midfield (+10% in an attacking side, +4% in a defensive one), which raises his midfield value and his contribution to the shot, at the cost of −20% Defense, so he does poorly if you put him at the back. Enforcer: +6% Midfield (and Defense), so he also strengthens the midfield, although he picks up more cards. If midfield is your strong point, these are the two specialties that raise the zone that decides the chances the most."
+          },
+          {
+            "q": "Which specialties matter in defense?",
+            "a": "Enforcer: +6% Defense, the simplest direct boost for the central and flank defense. Speedster: as a centre-back or full-back he halves a rival Speedster's breakaways and, as a centre-back, a Dribbler's bonus. Aerial: as a centre-back he halves a rival Aerial's flank bonus. Those counters stop working if that defender is sent off, injured or leaves the pitch. Playmaker takes 20% off Defense, so he is a poor fit for this zone."
+          },
+          {
+            "q": "Are there specialties that matter in no zone?",
+            "a": "Yes. Ironman raises no zone, but he gets 40% less tired, is rarely injured and comes back sooner, so he keeps his zone's level up to the end of the match (a Speedster, on the contrary, tires 25% faster). The Set-piece specialist does not either: he only counts on the penalties and direct free kicks he takes, which do not depend on the zones."
+          },
+          {
+            "q": "Where should I put each player?",
+            "a": "Where his profile fits best: centre-backs with high Defense, full-backs with Lateral and Defense, midfielders with Midfield and Pass, wingers with Lateral, Shot and Dribbling, and strikers with Shot and Dribbling. A high skill in a position that does not use it adds nothing: a striker with a lot of Defense does not help at the back, and a centre-back with a lot of Shot only counts when he shoots. Formations change each line's weight (with five at the back, for example, you gain flank defense and lose midfield), so experiment and check \"Show zones\" in the lineup editor."
+          }
+        ]
+      },
       "transfers": {
         "title": "Transfer market",
         "items": [
