@@ -88,7 +88,7 @@ export function useNavGroups(): NavGroup[] {
       key: 'competitions',
       label: t('nav.groups.competitions'),
       items: [
-        { to: '/leagues', label: t('header.nav.leagues'), icon: <PublicOutlinedIcon />, selectedIcon: <PublicIcon />, alsoMatches: ['/division'] },
+        { to: '/leagues', label: t('header.nav.leagues'), icon: <PublicOutlinedIcon />, selectedIcon: <PublicIcon />, alsoMatches: ['/division', '/country'] },
         { to: '/cup', label: t('header.nav.cup'), icon: <EmojiEventsOutlinedIcon />, selectedIcon: <EmojiEventsIcon />, alsoMatches: ['/cup/ties'] },
         { to: '/international-cup', label: t('header.nav.internationalCup'), icon: <WorkspacePremiumOutlinedIcon />, selectedIcon: <WorkspacePremiumIcon /> },
         { to: '/national-teams', label: t('header.nav.nationalTeams'), icon: <FlagOutlinedIcon />, selectedIcon: <FlagIcon /> },

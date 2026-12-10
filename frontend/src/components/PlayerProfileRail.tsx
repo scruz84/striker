@@ -193,9 +193,7 @@ export function PlayerProfileRail({
 
         <Box>
           <Typography variant="h6" component="h1" sx={{ fontWeight: 700, lineHeight: 1.2 }}>
-            <Box component="span" sx={{ mr: 0.75 }}>
-              <CountryFlag code={player.birthCountry} height={18} />
-            </Box>
+            <CountryFlag code={player.birthCountry} height={18} link marginRight={0.25} />
             {player.firstName} {player.lastName}
           </Typography>
           {canSeeSkills && (

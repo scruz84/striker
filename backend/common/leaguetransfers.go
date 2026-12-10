@@ -42,7 +42,12 @@ var getRecentLeagueTransfersStmtSql = fmt.Sprintf("SELECT pt.player_id, pt.fee, 
 // GetRecentLeagueTransfers returns leagueId's most recent completed moves, newest first, capped
 // at limit - see LeagueTransfer.
 func GetRecentLeagueTransfers(dbCtx *DatabaseContext, leagueId int64, limit int) ([]LeagueTransfer, error) {
-	rows, err := dbCtx.Db.Query(getRecentLeagueTransfersStmtSql, leagueId, limit)
+	return queryLeagueTransfers(dbCtx, getRecentLeagueTransfersStmtSql, leagueId, limit)
+}
+
+// queryLeagueTransfers runs a recent-transfers statement (scope, limit) and loads each player.
+func queryLeagueTransfers(dbCtx *DatabaseContext, stmtSql string, scope any, limit int) ([]LeagueTransfer, error) {
+	rows, err := dbCtx.Db.Query(stmtSql, scope, limit)
 	if err != nil {
 		return nil, err
 	}

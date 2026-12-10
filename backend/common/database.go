@@ -1307,10 +1307,18 @@ func GetDivisionDetails(dbCtx *DatabaseContext, leagueId int64) (*DivisionDetail
 		playoff = make([]CupTie, 0)
 	}
 
+	country, err := GetCountryForLeague(dbCtx, leagueId)
+	if err != nil {
+		// Only the country page link in the header needs it.
+		log.Errorf("error reading the country of league %d: %s", leagueId, err)
+		country = ""
+	}
+
 	return &DivisionDetails{
-		Id:     leagueId,
-		Season: currentSeason,
-		Name:   leagueName,
+		Id:      leagueId,
+		Season:  currentSeason,
+		Name:    leagueName,
+		Country: country,
 		Classification: Classification{
 			Positions: positions,
 		},

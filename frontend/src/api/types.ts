@@ -833,6 +833,9 @@ export interface DivisionDetails {
   id: number
   season: number
   name: string
+  // The league's country code (links the header to the country page). Absent on responses cached
+  // before the field existed.
+  country?: string
   classification: Classification
   previousWeekMatches: WeekMatch[]
   nextWeekMatches: WeekMatch[]
@@ -2484,4 +2487,78 @@ export interface BestXi {
   week: number
   weeks: number[]
   players: BestXiPlayer[]
+}
+
+// --- Country page (openspec/specs/country-page) ---
+
+// Players of the year categories of GET /v1/countries/:code/leaders.
+export type CountryLeadersCategory = 'goals' | 'rating' | 'mvp'
+
+// Mirrors backend common.CountryPlayerLine: a player's league line this season, with the team and
+// league of his latest appearance.
+export interface CountryPlayerLine extends StatLine {
+  playerId: number
+  firstName: string
+  lastName: string
+  birthCountry?: string
+  retired?: boolean
+  teamId: number
+  teamName: string
+  teamCountry: string
+  leagueId: number
+  leagueName: string
+  leagueTier: number
+  // 3 x goals - yellows - 3 x reds.
+  mvpScore: number
+}
+
+// Backend common.WorldCupStage* values, best first.
+export type WorldCupStage = 'champion' | 'final' | 'semiFinal' | 'quarterFinal' | 'roundOf16' | 'knockout' | 'groupStage'
+
+export interface CountryNationalTeam {
+  teamId: number
+  nextMatch?: NationalMatch
+  recentResults: NationalMatch[]
+  worldCupAppearances: number
+  worldCupTitles: number
+  bestWorldCupFinish?: { stage: WorldCupStage; worldCupId: number; name: string; season: number }
+  mostCaps: { playerId: number; firstName: string; lastName: string; birthCountry?: string; retired?: boolean; caps: number }[]
+}
+
+// Backend common.AwardGoldenBoot / AwardPlayerOfSeason.
+export const AWARD_GOLDEN_BOOT = 1
+export const AWARD_PLAYER_OF_SEASON = 2
+
+// Mirrors backend common.CountryOverview - GET /v1/countries/:code.
+export interface CountryOverview {
+  country: string
+  season: number
+  counts: { divisions: number; clubs: number; humanClubs: number; players: number }
+  leagues: LeagueDirectoryEntry[]
+  nationalTeam?: CountryNationalTeam
+  champions: { season: number; leagueId: number; leagueName: string; groupNumber: number; teamId: number; teamName: string; points?: number }[]
+  mostTitles: { teamId: number; teamName: string; titles: number; lastSeason: number }[]
+  awards: {
+    season: number
+    award: number
+    leagueId: number
+    leagueName: string
+    playerId: number
+    firstName: string
+    lastName: string
+    birthCountry?: string
+    retired?: boolean
+    value: number
+  }[]
+  recordSigning?: {
+    playerId: number
+    playerName: string
+    fee: number
+    buyerTeamId: number
+    buyerTeamName: string
+    sellerTeamId?: number
+    sellerTeamName: string
+    occurredAt: string
+  }
+  humanClubs: { teamId: number; teamName: string; leagueId: number; leagueName: string; tier: number; groupNumber: number; position?: number }[]
 }

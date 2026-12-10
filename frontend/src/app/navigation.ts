@@ -17,6 +17,7 @@ export const DETAIL_ROUTES: DetailRoute[] = [
   { pattern: '/cup/ties/:id', fallback: '/cup', labelKey: 'nav.detail.cupTie' },
   { pattern: '/friendlies/:id', fallback: '/friendlies', labelKey: 'nav.detail.friendly' },
   { pattern: '/division/:id', fallback: '/leagues', labelKey: 'nav.detail.division' },
+  { pattern: '/country/:code', fallback: '/leagues', labelKey: 'nav.detail.country' },
   { pattern: '/players/evolutions', fallback: '/dashboard', labelKey: 'nav.detail.evolutions' },
   { pattern: '/team/:id', fallback: '/dashboard', labelKey: 'nav.detail.team' },
   { pattern: '/team/:id/matches', fallback: '/dashboard', labelKey: 'nav.detail.teamMatches' },

@@ -126,6 +126,11 @@ test.describe('mobile smoke (360px)', () => {
     routes = [
       ...STATIC_ROUTES,
       `/division/${ids.divisionId}`,
+      // The country page's four phone tabs (openspec country-page "Country page layout").
+      '/country/es',
+      '/country/es?tab=table',
+      '/country/es?tab=players',
+      '/country/es?tab=history',
       `/team/${ids.teamId}`,
       `/team/${ids.teamId}/matches`,
       `/player/${ids.playerId}`,
