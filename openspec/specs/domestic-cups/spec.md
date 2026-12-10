@@ -99,4 +99,5 @@ The cup page SHALL show the country's latest national cup and, when the user's l
   `cup.divisionTitle`, `cup.byesSummary`, `cup.*EntryCriteria`, `cup.names.division`,
   `team.cup.division`, the help answer `help.sections.cup.items[0]`.
 - Tests: `engine/domesticcups_test.go`, `engine/domesticcups_integration_test.go`,
+  `engine/economysim_cups_test.go` (prize sweep),
   `frontend/src/features/cup/CupPage.tabs.test.tsx`.

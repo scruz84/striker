@@ -9,7 +9,7 @@ import (
 )
 
 // A tie simulated by the real pass (SimulateCupTies, not simulateCupTie on a hand-built CupTie)
-// knows its round: winning round 2 pays CupPrizePerRound * 2 under "Cup round 2 prize money"
+// knows its round: winning round 2 of a national cup pays NationalCupPrizePerRound * 2 under "Cup round 2 prize money"
 // (issue #398 - GetSimulableCupTies never loaded the round, so every prize was 0). Needs
 // STRIKER_TEST_DB_DSN.
 func TestSimulateCupTies_PaysTheRoundPrize(t *testing.T) {
@@ -51,7 +51,7 @@ func TestSimulateCupTies_PaysTheRoundPrize(t *testing.T) {
 		winner, common.TRANSACTION_PRIZE_MONEY).Scan(&amount, &description); err != nil {
 		t.Fatalf("reading the winner's round prize: %s", err)
 	}
-	if want := int64(CupPrizePerRound * round); amount != want {
+	if want := int64(NationalCupPrizePerRound * round); amount != want {
 		t.Errorf("round prize = %d, want %d", amount, want)
 	}
 	if want := fmt.Sprintf("Cup round %d prize money", round); description != want {
