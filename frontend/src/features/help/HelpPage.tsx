@@ -3,6 +3,7 @@ import AccountBalanceWalletOutlinedIcon from '@mui/icons-material/AccountBalance
 import DashboardOutlinedIcon from '@mui/icons-material/DashboardOutlined'
 import EmojiEventsOutlinedIcon from '@mui/icons-material/EmojiEventsOutlined'
 import FlagOutlinedIcon from '@mui/icons-material/FlagOutlined'
+import GridViewOutlinedIcon from '@mui/icons-material/GridViewOutlined'
 import GroupsOutlinedIcon from '@mui/icons-material/GroupsOutlined'
 import HandshakeOutlinedIcon from '@mui/icons-material/HandshakeOutlined'
 import PublicOutlinedIcon from '@mui/icons-material/PublicOutlined'
@@ -32,6 +33,7 @@ const SECTIONS: { key: string; icon: SvgIconComponent }[] = [
   { key: 'dashboard', icon: DashboardOutlinedIcon },
   { key: 'lineup', icon: SportsSoccerOutlinedIcon },
   { key: 'matches', icon: SportsSoccerOutlinedIcon },
+  { key: 'zones', icon: GridViewOutlinedIcon },
   { key: 'transfers', icon: SwapHorizOutlinedIcon },
   { key: 'squadDevelopment', icon: SchoolOutlinedIcon },
   { key: 'finances', icon: AccountBalanceWalletOutlinedIcon },
