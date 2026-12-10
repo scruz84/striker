@@ -15,29 +15,42 @@ import { alpha, useTheme } from '@mui/material/styles'
 import useMediaQuery from '@mui/material/useMediaQuery'
 import { useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { useCupDetails, useLatestCupId, useMe, useUserTeam } from '../../api/hooks'
-import type { CupTie } from '../../api/types'
+import { useCupDetails, useLatestCupId, useLatestDivisionCupId, useMe, useUserTeam } from '../../api/hooks'
+import type { CupDetails, CupTie } from '../../api/types'
 import { isPast, mightStillBeLive } from '../../api/useLiveMatch'
 import { EmptyState } from '../../components/EmptyState'
 import { PageHeader } from '../../components/PageHeader'
 import { TeamBadge } from '../../components/TeamBadge'
 import { NestedTeamNameLink } from '../../components/TeamNameLink'
+import { formatDivisionName } from '../../utils/divisionName'
 import { formatDateTime } from '../../utils/formatDate'
 import { translateCupName } from '../../utils/ledgerDescription'
 import { localizedTeamName } from '../../utils/nationalTeamName'
 import { TeamNameWithFlag } from '../../components/TeamNameWithFlag'
 
+type DomesticCupTab = 'national' | 'division'
+
+// CupPage shows the country's National Cup and, when the user's league did not fit in it, the
+// division cup that league plays instead (openspec/specs/domestic-cups) - one tab each.
 export function CupPage() {
   const { t } = useTranslation()
   const { data: loggedUser } = useMe()
+  const { data: userTeam } = useUserTeam(!!loggedUser)
   const { data: latestCup, isLoading: cupIdLoading } = useLatestCupId(loggedUser?.country)
   const { data: cupDetails, isLoading: detailsLoading } = useCupDetails(latestCup?.cupId)
+  const { data: latestDivisionCup } = useLatestDivisionCupId(userTeam?.team.divisionId)
+  const { data: divisionDetails } = useCupDetails(latestDivisionCup?.cupId)
+  const [selectedTab, setSelectedTab] = useState<DomesticCupTab | null>(null)
 
   if (cupIdLoading || detailsLoading) {
     return <Skeleton variant="rectangular" height={300} />
   }
 
-  if (!cupDetails) {
+  // A division cup from an older season than the National Cup is history: the league plays in the
+  // National Cup now.
+  const division = divisionDetails && (!cupDetails || divisionDetails.cup.season >= cupDetails.cup.season) ? divisionDetails : undefined
+
+  if (!cupDetails && !division) {
     return (
       <Box>
         <PageHeader title={t('header.nav.cup')} />
@@ -46,11 +59,36 @@ export function CupPage() {
     )
   }
 
-  const { cup, ties } = cupDetails
+  const tab: DomesticCupTab = selectedTab ?? (division ? 'division' : 'national')
+  const shown = tab === 'division' && division ? division : (cupDetails ?? division)
 
   return (
     <Box>
-      <PageHeader title={t('cup.titleWithSeason', { name: translateCupName(t, cup.name), season: cup.season })} />
+      {cupDetails && division && (
+        <Tabs value={tab} onChange={(_event, value: DomesticCupTab) => setSelectedTab(value)} sx={{ mb: 2, borderBottom: 1, borderColor: 'divider' }}>
+          <Tab value="national" label={t('cup.tabs.national')} />
+          <Tab value="division" label={t('cup.tabs.division')} />
+        </Tabs>
+      )}
+      {shown && <DomesticCupView details={shown} />}
+    </Box>
+  )
+}
+
+function DomesticCupView({ details }: { details: CupDetails }) {
+  const { t } = useTranslation()
+  const { cup, ties } = details
+  const isDivision = cup.leagueId !== null && cup.leagueId !== undefined
+  const title = isDivision
+    ? t('cup.divisionTitle', { league: formatDivisionName(t, cup.leagueName), season: cup.season })
+    : t('cup.titleWithSeason', { name: translateCupName(t, cup.name), season: cup.season })
+
+  return (
+    <Box>
+      <PageHeader title={title} />
+      <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+        {isDivision ? t('cup.divisionEntryCriteria') : t('cup.nationalEntryCriteria')}
+      </Typography>
       {cup.completed && (
         <Chip color="success" label={t('cup.champion', { name: cup.championTeamName })} sx={{ mb: 2 }} />
       )}
@@ -68,6 +106,12 @@ const BRACKET_ROW_GAP = 20
 const BRACKET_ROW_UNIT = BRACKET_ROW_HEIGHT + BRACKET_ROW_GAP
 const BRACKET_COLUMN_WIDTH = 280
 const BRACKET_CONNECTOR_WIDTH = 32
+// A National Cup with several divisions has hundreds of round-1 slots: the tree would be thousands
+// of pixels tall, so past this many round-1 ties it is shown round by round on desktop too.
+const MAX_TREE_FIRST_ROUND_TIES = 16
+// Past this many byes in a round, the round-by-round list sums them up in one line instead of a
+// card each (the user's own bye still gets its card).
+const MAX_LISTED_BYES = 4
 
 // CupBracket renders a cup's ties as a bracket tree - each round a column of tie cards, connected
 // by lines to the pair of ties in the previous round that feed into them - rather than the
@@ -88,7 +132,7 @@ export function CupBracket({ ties }: { ties: CupTie[] }) {
 
   // The 608px tree does not fit a phone (names get cut to 6-8 letters), so below `md` the same
   // ties are shown round by round instead.
-  if (!isDesktop) {
+  if (!isDesktop || rounds[0].ties.length > MAX_TREE_FIRST_ROUND_TIES) {
     return <CupRoundsList rounds={rounds} totalRounds={totalRounds} playIn={playIn} />
   }
 
@@ -164,7 +208,10 @@ function CupRoundsList({ rounds, totalRounds, playIn }: { rounds: { round: numbe
   const active = rounds.find((r) => r.round === (selectedRound ?? currentRound)) ?? rounds[rounds.length - 1]
 
   const isMine = (tie: CupTie) => myTeamId !== undefined && (tie.homeTeamId === myTeamId || tie.awayTeamId === myTeamId)
-  const ordered = [...active.ties].sort((a, b) => Number(isMine(b)) - Number(isMine(a)))
+  const byes = active.ties.filter((tie) => tie.awayTeamId === null)
+  const summarizeByes = byes.length > MAX_LISTED_BYES
+  const listed = summarizeByes ? active.ties.filter((tie) => tie.awayTeamId !== null || isMine(tie)) : active.ties
+  const ordered = [...listed].sort((a, b) => Number(isMine(b)) - Number(isMine(a)))
 
   return (
     <Box>
@@ -184,6 +231,13 @@ function CupRoundsList({ rounds, totalRounds, playIn }: { rounds: { round: numbe
         {ordered.map((tie) => (
           <TieCard key={tie.tieId} tie={tie} mine={isMine(tie)} />
         ))}
+        {summarizeByes && (
+          <Paper variant="outlined" sx={{ p: 1.5 }}>
+            <Typography variant="body2" color="text.secondary" sx={{ fontStyle: 'italic' }}>
+              {t('cup.byesSummary', { count: byes.length })}
+            </Typography>
+          </Paper>
+        )}
       </Stack>
     </Box>
   )

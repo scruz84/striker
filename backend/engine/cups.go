@@ -36,8 +36,8 @@ func StartWorldCupIfDue(dbCtx *common.DatabaseContext) {
 	StartWorldCupForNewSeason(dbCtx, cycle)
 }
 
-// StartCupsForNewSeason creates a fresh single-elimination cup for every country, entrants
-// drawn from that country's tier-1 teams, and generates its first round. Used for the
+// StartCupsForNewSeason starts every country's domestic cups (its national cup and any division
+// cups, see startCupForCountry) and draws their first rounds. Used for the
 // every-country-at-once case (a freshly initialized world - see handlers.InitializeGame); a
 // single country's own rollover calls StartCupForCountry directly instead (see
 // advanceCountrySeasonIfComplete).
@@ -68,33 +68,6 @@ func StartCupsForNewSeason(dbCtx *common.DatabaseContext, season int) {
 // has no unique constraint on (country, season) to stop that).
 func StartCupForCountry(dbCtx *common.DatabaseContext, country string, season int) error {
 	return startCupForCountry(dbCtx, country, season)
-}
-
-func startCupForCountry(dbCtx *common.DatabaseContext, country string, season int) error {
-	leagues, err := common.GetLeaguesWithTier(dbCtx)
-	if err != nil {
-		return err
-	}
-
-	teamIds := make([]int64, 0)
-	for _, league := range leagues {
-		if league.Country != country || league.Tier != CupTier {
-			continue
-		}
-		teamIds = append(teamIds, common.GetDivisionTeams(dbCtx, league.LeagueId)...)
-	}
-	if len(teamIds) < 2 {
-		return nil // not enough tier-1 teams yet to run a cup
-	}
-
-	cupId, err := common.CreateCup(dbCtx, country, season, "Cup")
-	if err != nil {
-		return err
-	}
-
-	r := rand.New(rand.NewSource(time.Now().UnixNano()))
-	pairs := BuildFirstRoundPairings(teamIds, r, classificationPointsForSeeding(dbCtx, teamIds))
-	return createRoundTies(dbCtx, cupId, 1, pairs)
 }
 
 // classificationPointsForSeeding fetches each of teamIds' current league classification points,
@@ -456,6 +429,17 @@ func createRoundTies(dbCtx *common.DatabaseContext, cupId int64, round int, pair
 		return err
 	}
 	now := time.Now()
+	// A national or division cup planned this round on its league calendar (see
+	// planCupRoundKickoffs); the plan holds unless it no longer leaves cupMinimumLead.
+	var planned *time.Time
+	if cup.IsDomesticCup() {
+		if planned, err = common.GetCupRoundKickoff(dbCtx, cupId, round); err != nil {
+			return err
+		}
+		if planned != nil && planned.Before(now.Add(cupMinimumLead)) {
+			planned = nil
+		}
+	}
 	for i, pair := range pairs {
 		home, away := asTeamIdPtr(pair[0]), asTeamIdPtr(pair[1])
 		var scheduledAt *time.Time
@@ -467,6 +451,9 @@ func createRoundTies(dbCtx *common.DatabaseContext, cupId int64, round int, pair
 				}
 			}
 			matchDate := cupTieKickoff(cup, homeCountry, now)
+			if planned != nil {
+				matchDate = *planned
+			}
 			scheduledAt = &matchDate
 		}
 		tieId, err := common.CreateCupTie(dbCtx, cupId, round, i+1, home, away, scheduledAt)
@@ -581,13 +568,17 @@ func advanceCup(dbCtx *common.DatabaseContext, cup common.Cup) error {
 		if err := common.SetCupCompleted(dbCtx, cupId, winners[0]); err != nil {
 			return err
 		}
-		awardCupChampionBonus(dbCtx, winners[0])
+		awardCupChampionBonus(dbCtx, cup, winners[0])
 		recordCupTitle(dbCtx, cup, winners[0])
 		if team, err := common.GetTeamById(winners[0], dbCtx); err == nil {
 			msg := common.NotificationMessage{
 				Text:   team.TeamName + " won the cup!",
 				Key:    "notifications.messages.cupChampion",
 				Params: map[string]any{"team": team.TeamName},
+			}
+			if cup.IsDivisionCup() {
+				msg.Text = team.TeamName + " won the division cup!"
+				msg.Key = "notifications.messages.divisionCupChampion"
 			}
 			if err := common.NotifyTeamOwner(dbCtx, winners[0], common.NOTIFICATION_CUP, msg); err != nil {
 				log.Errorf("error notifying cup champion team %d: %s", winners[0], err)
@@ -597,18 +588,30 @@ func advanceCup(dbCtx *common.DatabaseContext, cup common.Cup) error {
 	}
 
 	pairs := BuildNextRoundPairings(winners, classificationPointsForSeeding(dbCtx, winners))
+	if cup.IsDomesticCup() && !cup.IsDivisionCup() {
+		// The national cup mixes tiers: the lower-division side plays at home (see orientCupPairs).
+		if tiers, err := common.GetTeamTiers(dbCtx, winners); err != nil {
+			log.Errorf("error reading the tiers of cup %d's round %d, keeping the draw's home sides: %s", cupId, round+1, err)
+		} else {
+			orientCupPairs(pairs, tiers)
+		}
+	}
 	return createRoundTies(dbCtx, cupId, round+1, pairs)
 }
 
 // recordCupTitle writes a completed cup's title into its champion's history (see
-// openspec/specs/team-history): a domestic cup under its own season (the country's league season),
+// openspec/specs/team-history): a national or division cup under its own season (the country's league season),
 // a regional cup under the league season the champion's country is playing now - never under
 // cups.season, which for a regional cup is the edition number. The World Cup knockout (national
 // teams) has its own roll of honour and writes nothing. Best-effort, like the notification.
 func recordCupTitle(dbCtx *common.DatabaseContext, cup common.Cup, championTeamId int64) {
 	switch {
 	case cup.Country != "":
-		if err := common.RecordSeasonHistoryCupResult(dbCtx, championTeamId, cup.Season, "Champion"); err != nil {
+		result := common.CupResultChampion
+		if cup.IsDivisionCup() {
+			result = common.CupResultDivisionChampion
+		}
+		if err := common.RecordSeasonHistoryCupResult(dbCtx, championTeamId, cup.Season, result); err != nil {
 			log.Errorf("error recording cup champion history for team %d season %d: %s", championTeamId, cup.Season, err)
 		}
 	case cup.Region == worldCupRegion:

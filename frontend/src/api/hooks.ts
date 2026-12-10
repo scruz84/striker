@@ -146,6 +146,7 @@ export const queryKeys = {
   availableTrainers: ['availableTrainers'] as const,
   teamTrainer: ['teamTrainer'] as const,
   latestCup: (country: string) => ['latestCup', country] as const,
+  latestDivisionCup: (leagueId: number) => ['latestDivisionCup', leagueId] as const,
   latestInternationalCup: (region: string) => ['latestInternationalCup', region] as const,
   cup: (id: string) => ['cup', id] as const,
   cupTie: (id: string) => ['cupTie', id] as const,
@@ -921,6 +922,17 @@ export function useLatestCupId(country: string | undefined) {
     queryKey: queryKeys.latestCup(country ?? ''),
     queryFn: () => api.get<{ cupId: number }>(`/v1/cups/latest/${country}`),
     enabled: !!country,
+  })
+}
+
+// The latest division cup of a league (openspec/specs/domestic-cups): a league whose tier did not
+// fit in the national cup plays one. 404 (no data) for a league that never had one.
+export function useLatestDivisionCupId(leagueId: number | undefined) {
+  return useQuery({
+    queryKey: queryKeys.latestDivisionCup(leagueId ?? 0),
+    queryFn: () => api.get<{ cupId: number }>(`/v1/cups/latest-division/${leagueId}`),
+    enabled: !!leagueId,
+    retry: false,
   })
 }
 

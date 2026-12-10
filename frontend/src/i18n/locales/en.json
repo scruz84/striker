@@ -150,7 +150,8 @@
       "playoffQualified": "{{team}} will play the promotion playoff against {{opponent}}",
       "restructureMoved": "{{team}} will play next season in {{league}} because of the league restructure",
       "teamOfTheWeek": "Team of the week (matchday {{week}}): {{names}}",
-      "teamOfTheSeason": "Team of the season {{season}}: {{names}}"
+      "teamOfTheSeason": "Team of the season {{season}}: {{names}}",
+      "divisionCupChampion": "{{team}} won the division cup!"
     },
     "account": {
       "releaseWarning": "You haven't played for a long time: {{team}} will be released in {{days}} days unless you come back",
@@ -653,7 +654,9 @@
         "all": "All",
         "income": "Income",
         "expense": "Expenses"
-      }
+      },
+      "divisionCupRoundPrize": "Division cup prize: round {{round}}",
+      "divisionCupChampionBonus": "Division cup champion bonus"
     },
     "kpi": {
       "weeklyIncome": "Income/wk",
@@ -980,15 +983,25 @@
       "title": "{{teamName}}'s lineup for this cup tie"
     },
     "names": {
-      "national": "Cup",
+      "national": "National Cup",
       "europe": "European Cup",
       "americas": "Copa America",
       "asia": "Asian Cup",
       "africa": "African Cup",
-      "international": "International Cup"
+      "international": "International Cup",
+      "division": "Division Cup"
     },
     "noCupTitle": "No cup yet",
-    "noInternationalCupTitle": "No edition yet"
+    "noInternationalCupTitle": "No edition yet",
+    "tabs": {
+      "national": "National Cup",
+      "division": "Division Cup"
+    },
+    "divisionTitle": "Division Cup ({{league}}) - Season {{season}}",
+    "byesSummary_one": "{{count}} team goes straight through to the next round",
+    "byesSummary_other": "{{count}} teams go straight through to the next round",
+    "nationalEntryCriteria": "Entrants: whole divisions from the top, as many as fit in the rounds that can be played before the last league matchday. In a tie between divisions the lower-division side plays at home.",
+    "divisionEntryCriteria": "This division did not fit in the National Cup, so its teams play their own cup."
   },
   "nationalTeams": {
     "title": "National teams",
@@ -1249,11 +1262,12 @@
     "classificationPosition": "Position {{position}} in the classification",
     "fanbase": "Fanbase:",
     "cup": {
-      "domestic": "Cup",
+      "domestic": "National Cup",
       "international": "International cup",
       "stillIn": "Still in",
       "eliminated": "Eliminated",
-      "champion": "Champion"
+      "champion": "Champion",
+      "division": "Division Cup"
     },
     "squad": "Squad",
     "nationalTeam": {
@@ -1377,7 +1391,9 @@
     "lastSeasonChip": "Last season",
     "lastSeasonTooltip": "In the last season of his contract: you can offer him a pre-contract",
     "signedForChip": "Leaving: {{team}}",
-    "signedForTooltip": "Signed a pre-contract with {{team}}: he leaves at the end of the season"
+    "signedForTooltip": "Signed a pre-contract with {{team}}: he leaves at the end of the season",
+    "divisionCupWinner": "Division cup winner",
+    "honoursDivisionCup": "Division cups"
   },
   "match": {
     "matchFinished": "Match finished - loading the result...",
@@ -2964,8 +2980,8 @@
         "title": "Cup & international cup",
         "items": [
           {
-            "q": "How does the domestic cup work?",
-            "a": "A straight knockout: quarterfinals, semifinals, and a final. If a tie is level after normal play, it's settled on penalties. A team can also get a bye through a round if the bracket doesn't fill evenly. Ties kick off at 17:00, the country's local time, one round a day."
+            "q": "How do the National Cup and the division cups work?",
+            "a": "Each season every country plays a National Cup: a straight knockout that whole divisions enter from the top, as many as fit in the rounds that can be played before the last league matchday (a round every 3 league matchdays, at 17:00 local time). The best-placed teams of the highest divisions get the byes of the first round, and in a tie between two divisions the lower-division side plays at home. Every league group of a division that did not fit plays its own Division Cup instead, with the same format. If a tie is level after normal play, it's settled on penalties."
           },
           {
             "q": "What is the international cup?",

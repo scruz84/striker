@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"hash/fnv"
 	"time"
 
 	log "github.com/sirupsen/logrus"
@@ -37,7 +38,18 @@ const (
 	// weekly cap and the kickoff-clash check hold under concurrent acceptances (see
 	// acceptFriendlyChallenge). Keyed by team id.
 	LockNamespaceTeamFriendlies int64 = 7
+	// LockNamespaceDomesticCupStart serializes starting one country's national and division cups
+	// for a season (see engine.StartCupForCountry), so two callers never create the national cup
+	// twice. Keyed by CountryLockId.
+	LockNamespaceDomesticCupStart int64 = 8
 )
+
+// CountryLockId turns a country code into the id part of a NamespacedLockKey.
+func CountryLockId(country string) int64 {
+	h := fnv.New64a()
+	h.Write([]byte(country))
+	return int64(h.Sum64() & (1<<48 - 1))
+}
 
 // NamespacedLockKey builds an advisory lock key for id inside namespace (see the constants above).
 func NamespacedLockKey(namespace int64, id int64) int64 {

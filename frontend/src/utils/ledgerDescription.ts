@@ -29,6 +29,12 @@ const PATTERNS: LedgerPattern[] = [
   { pattern: /^(\d+)(?:st|nd|rd|th) place finish$/i, key: 'finances.ledger.placeFinish', params: (m) => ({ position: Number(m[1]) }) },
   { pattern: /^Cup round (\d+) prize money$/i, key: 'finances.ledger.cupRoundPrize', params: (m) => ({ round: Number(m[1]) }) },
   { pattern: /^Cup champion bonus$/i, key: 'finances.ledger.cupChampionBonus' },
+  {
+    pattern: /^Division cup round (\d+) prize money$/i,
+    key: 'finances.ledger.divisionCupRoundPrize',
+    params: (m) => ({ round: Number(m[1]) }),
+  },
+  { pattern: /^Division cup champion bonus$/i, key: 'finances.ledger.divisionCupChampionBonus' },
   { pattern: /^Stadium expansion to (\d+) seats under construction$/i, key: 'finances.ledger.stadiumExpansion', params: (m) => ({ seats: Number(m[1]) }) },
   { pattern: /^Bought (.+?) from (.+)$/i, key: 'finances.ledger.bought', params: (m) => ({ player: m[1], team: m[2] }) },
   { pattern: /^Sold (.+?) to (.+)$/i, key: 'finances.ledger.sold', params: (m) => ({ player: m[1], team: m[2] }) },
@@ -54,6 +60,7 @@ export function translateLedgerDescription(t: TFunction, description: string): s
 /** Cup names arrive from the backend as English ("Cup", "European Cup"…); known ones are translated. */
 const CUP_NAME_KEYS: Record<string, string> = {
   Cup: 'cup.names.national',
+  'Division Cup': 'cup.names.division',
   'European Cup': 'cup.names.europe',
   'Asian Cup': 'cup.names.asia',
   'African Cup': 'cup.names.africa',

@@ -70,6 +70,24 @@ func LatestInternationalCupHandler(dbCtx *common.DatabaseContext) gin.HandlerFun
 	}
 }
 
+// LatestDivisionCupHandler points callers at a league's most recent division cup (see
+// openspec/specs/domestic-cups), 404 when the league never had one.
+func LatestDivisionCupHandler(dbCtx *common.DatabaseContext) gin.HandlerFunc {
+	return func(c *gin.Context) {
+		leagueId, err := common.StringToInt64(c.Param("leagueId"))
+		if err != nil {
+			c.JSON(http.StatusBadRequest, GetError(0, "invalid league id"))
+			return
+		}
+		cupId, err := common.GetLatestDivisionCup(dbCtx, leagueId)
+		if err != nil {
+			c.JSON(http.StatusNotFound, GetError(0, "no division cup found for league"))
+			return
+		}
+		c.JSON(http.StatusOK, LatestCupResponse{CupId: cupId})
+	}
+}
+
 // CupTieEventsHandler returns one tie's events (goals/cards/injuries) - the tie's score and
 // participants are already available from CupDetailsHandler's bracket view.
 func CupTieEventsHandler(dbCtx *common.DatabaseContext) gin.HandlerFunc {

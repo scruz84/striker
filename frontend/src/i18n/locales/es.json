@@ -150,7 +150,8 @@
       "playoffQualified": "{{team}} jugará la promoción contra {{opponent}}",
       "restructureMoved": "{{team}} jugará la próxima temporada en {{league}} por la reestructuración de las ligas",
       "teamOfTheWeek": "Once ideal de la jornada {{week}}: {{names}}",
-      "teamOfTheSeason": "Once ideal de la temporada {{season}}: {{names}}"
+      "teamOfTheSeason": "Once ideal de la temporada {{season}}: {{names}}",
+      "divisionCupChampion": "¡{{team}} ha ganado la copa de división!"
     },
     "account": {
       "releaseWarning": "Llevas mucho tiempo sin jugar: {{team}} se liberará en {{days}} días si no vuelves",
@@ -650,7 +651,9 @@
         "all": "Todos",
         "income": "Ingresos",
         "expense": "Gastos"
-      }
+      },
+      "divisionCupRoundPrize": "Premio de copa de división: ronda {{round}}",
+      "divisionCupChampionBonus": "Bonus de campeón de copa de división"
     },
     "kpi": {
       "weeklyIncome": "Ingresos/sem",
@@ -977,15 +980,25 @@
       "title": "Alineación de {{teamName}} para esta eliminatoria"
     },
     "names": {
-      "national": "Copa",
+      "national": "Copa Nacional",
       "europe": "Copa de Europa",
       "americas": "Copa América",
       "asia": "Copa de Asia",
       "africa": "Copa de África",
-      "international": "Copa Internacional"
+      "international": "Copa Internacional",
+      "division": "Copa de División"
     },
     "noCupTitle": "Aún no hay copa",
-    "noInternationalCupTitle": "Aún no hay edición"
+    "noInternationalCupTitle": "Aún no hay edición",
+    "tabs": {
+      "national": "Copa Nacional",
+      "division": "Copa de División"
+    },
+    "divisionTitle": "Copa de División ({{league}}) - Temporada {{season}}",
+    "byesSummary_one": "{{count}} equipo pasa directamente a la siguiente ronda",
+    "byesSummary_other": "{{count}} equipos pasan directamente a la siguiente ronda",
+    "nationalEntryCriteria": "Participantes: divisiones completas desde la primera, tantas como quepan en las rondas que se pueden jugar antes de la última jornada de liga. En una eliminatoria entre divisiones distintas juega en casa el equipo de categoría inferior.",
+    "divisionEntryCriteria": "Esta división no entró en la Copa Nacional, así que sus equipos juegan su propia copa."
   },
   "nationalTeams": {
     "title": "Selecciones",
@@ -1246,11 +1259,12 @@
     "classificationPosition": "Posición {{position}} en la clasificación",
     "fanbase": "Afición:",
     "cup": {
-      "domestic": "Copa",
+      "domestic": "Copa Nacional",
       "international": "Copa internacional",
       "stillIn": "En competición",
       "eliminated": "Eliminado",
-      "champion": "Campeón"
+      "champion": "Campeón",
+      "division": "Copa de División"
     },
     "squad": "Plantilla",
     "nationalTeam": {
@@ -1374,7 +1388,9 @@
     "lastSeasonChip": "Último año",
     "lastSeasonTooltip": "En la última temporada de su contrato: puedes ofrecerle un precontrato",
     "signedForChip": "Se va: {{team}}",
-    "signedForTooltip": "Ha firmado un precontrato con {{team}}: se marchará al final de la temporada"
+    "signedForTooltip": "Ha firmado un precontrato con {{team}}: se marchará al final de la temporada",
+    "divisionCupWinner": "Campeón de copa de división",
+    "honoursDivisionCup": "Copas de división"
   },
   "match": {
     "matchFinished": "Partido finalizado - cargando el resultado...",
@@ -2958,8 +2974,8 @@
         "title": "Copa y copa internacional",
         "items": [
           {
-            "q": "¿Cómo funciona la copa nacional?",
-            "a": "Es una eliminatoria directa: cuartos de final, semifinales y una final. Si una eliminatoria termina empatada tras el partido, se decide por penaltis. Un equipo también puede pasar de ronda con un \"bye\" si el cuadro no se completa de forma pareja. Los partidos se juegan a las 17:00, hora local del país, una ronda al día."
+            "q": "¿Cómo funcionan la Copa Nacional y las copas de división?",
+            "a": "Cada temporada cada país juega una Copa Nacional: una eliminatoria directa en la que entran divisiones completas desde la primera, tantas como quepan en las rondas que se pueden jugar antes de la última jornada de liga (una ronda cada 3 jornadas, a las 17:00 hora local). Los mejores clasificados de las divisiones más altas pasan directamente la primera ronda, y en una eliminatoria entre dos divisiones juega en casa el equipo de categoría inferior. Cada grupo de una división que no entra juega en su lugar su propia Copa de División, con el mismo formato. Si una eliminatoria acaba en empate, se decide por penaltis."
           },
           {
             "q": "¿Qué es la copa internacional?",

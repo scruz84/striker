@@ -126,10 +126,14 @@ A league's kickoff weekdays SHALL come from its own admin-set override, or else 
 - **THEN** IV.5 has no override and kicks off at 14:45 local time
 
 ### Requirement: Cup kickoff times
-A domestic cup tie SHALL kick off at 17:00 in its country's local time, a regional (international) cup tie at 20:45 in the home side's country, each at the first such local time at least 12 hours after its round is created (one round a day). A World Cup knockout tie kicks off 24 hours after its round is created.
+A national or division cup tie SHALL kick off at 17:00 in its country's local time on the cup day planned for its round (see domestic-cups "Cup round calendar"), or, with no plan or less than 12 hours left, at the first 17:00 local at least 12 hours after its round is created. A regional (international) cup tie kicks off at the first 20:45 in the home side's country at least 12 hours after its round is created. A World Cup knockout tie kicks off 24 hours after its round is created.
 
 #### Scenario: Domestic cup round
-- **WHEN** a Spanish cup round is created on Friday 13 Nov 2026 at 10:00 UTC
+- **WHEN** a Spanish national cup round planned for Wednesday 18 Nov 2026 is created on Sunday 15 Nov
+- **THEN** its ties kick off on Wednesday 18 Nov at 17:00 Madrid time (16:00 UTC)
+
+#### Scenario: Round without a plan
+- **WHEN** a Spanish cup round with no planned day is created on Friday 13 Nov 2026 at 10:00 UTC
 - **THEN** its ties kick off on Saturday 14 Nov at 17:00 Madrid time (16:00 UTC)
 
 #### Scenario: Regional cup across timezones
@@ -299,7 +303,10 @@ Each country SHALL have a league kickoff time on its local clock, from 00:00 to 
   mirrored by `isQuarterHour`/`kickoffErrorKey` (`frontend/src/utils/friendlyKickoff.ts`).
 - Cup kickoffs: `engine.cupTieKickoff` (`cupMinimumLead`, `cupRoundGap`, `engine/cups.go`) with
   `common.NextLocalKickoffAfter` and `NationalCupKickoffHour`/`InternationalCupKickoffHour`
-  (`common/timezones.go`); tests `TestCupTieKickoff`, `TestNextLocalKickoffAfter`.
+  (`common/timezones.go`); tests `TestCupTieKickoff`, `TestNextLocalKickoffAfter`. A domestic
+  cup's planned round kickoffs: `engine.planCupRoundKickoffs` (`engine/domesticcups.go`), stored in
+  `cup_round_kickoffs` (`common.SetCupRoundKickoffs`/`GetCupRoundKickoff`) and used by
+  `engine.createRoundTies`; see domestic-cups.
 - Added time in the replay: `engine.minutePublishOffset(minute, addedMinute)` (45+N one minute per
   added minute after 45, 46 always at kickoff + 59 minutes, 90+N after 90), `engine.MaxBroadcastDuration`
   and `TestLongestBroadcastFitsLiveWindow` (`engine/livematch_test.go`), which keeps the longest

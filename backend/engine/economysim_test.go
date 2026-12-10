@@ -29,6 +29,7 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/scruz84/striker/common"
 )
@@ -422,10 +423,19 @@ func runEconomySim(sc simScenario, seasons int, seed int64) simOutput {
 				t.add("merch", int64(float64(merchandisingForPosition(merchandisingPoolForTier(l.tier), i+1, n))*factor))
 				t.socios = driftSocios(t.socios, t.fanbase, i+1, n)
 			}
-			if l.tier == CupTier {
-				sc.simCup(l.teams, r)
+		}
+		// The national cup takes whole tiers from the top while they fit in the rounds planned before
+		// the last matchday; every other league plays its own division cup (openspec/specs/domestic-cups).
+		nationalTiers := nationalCupTierCount(simTierSizes(leagues), simPlannedCupRounds(leagues))
+		var nationalTeams []*simTeam
+		for _, l := range leagues {
+			if l.tier <= nationalTiers {
+				nationalTeams = append(nationalTeams, l.teams...)
+			} else {
+				sc.simCup(l.teams, r, DivisionCupPrizePerRound, DivisionCupChampionBonus)
 			}
 		}
+		sc.simCup(nationalTeams, r, CupPrizePerRound, CupChampionBonus)
 		// Skill progression nudges the wage bill up, saturating at each player's skill ceiling.
 		for _, l := range leagues {
 			for _, t := range l.teams {
@@ -519,10 +529,42 @@ func (sc simScenario) aiDailyTick(t *simTeam, day int) {
 	t.pendingDay = day + int(common.StadiumUpgradeDuration.Hours()/24)
 }
 
-// simCup plays the tier-1 domestic cup as a single-elimination bracket with byes: CupPrizePerRound
-// x round to every tie winner plus CupChampionBonus, plus the home side's gate and both sides'
-// sponsorship (cup ties go through UpdateTeamFinancesAfterMatch but never pay wages).
-func (sc simScenario) simCup(teams []*simTeam, r *rand.Rand) {
+// simTierSizes counts the teams of each tier, tier 1 first.
+func simTierSizes(leagues []*simLeague) []int {
+	sizes := []int{}
+	for _, l := range leagues {
+		for len(sizes) < l.tier {
+			sizes = append(sizes, 0)
+		}
+		sizes[l.tier-1] += len(l.teams)
+	}
+	return sizes
+}
+
+// simPlannedCupRounds is how many cup rounds planCupRoundKickoffs plans for a season of the
+// simulated leagues (one matchday a day, the cups starting the evening before matchday 1).
+func simPlannedCupRounds(leagues []*simLeague) int {
+	if len(leagues) == 0 {
+		return 0
+	}
+	matchdays := make([]time.Time, 2*(len(leagues[0].teams)-1))
+	first := time.Date(2026, 1, 5, 14, 0, 0, 0, time.UTC)
+	for i := range matchdays {
+		matchdays[i] = first.AddDate(0, 0, i)
+	}
+	if len(matchdays) == 0 {
+		return 0
+	}
+	return len(planCupRoundKickoffs(time.UTC, matchdays, matchdays[len(matchdays)-1], first.Add(-19*time.Hour), NationalCupMatchdaysPerRound))
+}
+
+// simCup plays one domestic cup as a single-elimination bracket with byes: perRound x round to
+// every tie winner plus championBonus, plus the home side's gate and both sides' sponsorship (cup
+// ties go through UpdateTeamFinancesAfterMatch but never pay wages).
+func (sc simScenario) simCup(teams []*simTeam, r *rand.Rand, perRound int, championBonus int64) {
+	if len(teams) < 2 {
+		return
+	}
 	alive := append([]*simTeam(nil), teams...)
 	r.Shuffle(len(alive), func(i, j int) { alive[i], alive[j] = alive[j], alive[i] })
 	for round := 1; len(alive) > 1; round++ {
@@ -546,12 +588,12 @@ func (sc simScenario) simCup(teams []*simTeam, r *rand.Rand) {
 			home.add("cupTicket", TicketRevenue(att, home.price))
 			home.add("cupSponsorship", sponsor(home, outcomeFor(hg, ag)))
 			away.add("cupSponsorship", sponsor(away, outcomeFor(ag, hg)))
-			winner.add("cupPrize", int64(CupPrizePerRound*round))
+			winner.add("cupPrize", int64(perRound*round))
 			next = append(next, winner)
 		}
 		alive = next
 	}
-	alive[0].add("cupPrize", CupChampionBonus)
+	alive[0].add("cupPrize", championBonus)
 }
 
 // ---------------------------------------------------------------- reporting

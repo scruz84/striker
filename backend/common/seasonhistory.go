@@ -79,6 +79,13 @@ func RecordSeasonHistoryLeagueResult(dbCtx *DatabaseContext, teamId int64, seaso
 	return err
 }
 
+// The season_history.cup_result values: the national cup's champion and a division cup's champion
+// (see openspec/specs/domestic-cups). A team plays only one of the two in a season.
+const (
+	CupResultChampion         = "Champion"
+	CupResultDivisionChampion = "DivisionChampion"
+)
+
 // RecordSeasonHistoryCupResult upserts a team's domestic cup result for one season (the cup's own
 // season), leaving any league data already recorded untouched.
 func RecordSeasonHistoryCupResult(dbCtx *DatabaseContext, teamId int64, season int, cupResult string) error {

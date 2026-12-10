@@ -1670,6 +1670,10 @@ export interface Cup {
   completed: boolean
   championTeamId: number | null
   championTeamName: string
+  // Set on a division cup (the cup of one league group whose tier did not fit in the national cup);
+  // null for the national cup and every other cup.
+  leagueId: number | null
+  leagueName: string
 }
 
 export interface CupTie {
