@@ -365,11 +365,22 @@ pools already loaded (see `resources/sql/init.sql`) but stay inactive until an a
 ### League directory
 
 `GET /v1/teams/leagues` lists every league in the game world, grouped by country - see
-`common.GetLeagueDirectory`. It's how the frontend's Leagues page lets any signed-in manager
+`common.GetLeagueDirectory`. It's how the frontend's country index (`/leagues`) lets any signed-in manager
 browse into a league they don't play in (via the existing `GET /v1/teams/division/:id/`, unchanged)
 and see its standings and squads, not just their own division. Purely public information, same as
 real football league tables - unlike a team's finances or a player's wage/contract, which stay
 owner-only (see "Player contracts & free agency" below).
+
+### Country page
+
+`GET /v1/countries/:code` is a country's summary for its current season (counts, leagues, national
+team with its next match, last results, World Cup record and most caps, tier-1 champions and
+awards, record signing, human-managed clubs - never a user's name); `/leaders?category=goals|rating|mvp`,
+`/nationals` and `/transfers` are its players of the year (every division), its best national
+players by this season's league form wherever they play, and the newest moves of its clubs. A code
+that is not a known country answers 400, an inactive one 404; the first three are cached 5 minutes.
+See `common/countrypage.go` and openspec/specs/country-page. The frontend's country index
+(`/leagues`) and country page (`/country/:code`) read them, alongside the league directory above.
 
 ### Schema changes on an already-running database
 

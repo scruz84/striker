@@ -7,7 +7,7 @@ import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
 import { useTranslation } from 'react-i18next'
 import { useRecentLeagueTransfers } from '../../api/hooks'
-import { PLAYER_TRANSFER_LOAN } from '../../api/types'
+import { PLAYER_TRANSFER_LOAN, type LeagueTransfer } from '../../api/types'
 import { PlayerNameLink } from '../../components/PlayerNameLink'
 import { TeamNameLink } from '../../components/TeamNameLink'
 import { formatCurrency } from '../../utils/formatCurrency'
@@ -19,8 +19,13 @@ import { CountryFlag } from '../../components/CountryFlag'
 // involving at least one team from the league), newest first. A loan gets a "Loan" chip, its fee
 // or "Free", and reads "{borrower} on loan from {lender}". See common.GetRecentLeagueTransfers.
 export function RecentLeagueTransfers({ leagueId }: { leagueId: string | undefined }) {
-  const { t } = useTranslation()
   const { data: transfers, isLoading } = useRecentLeagueTransfers(leagueId)
+  return <RecentTransfersPanel transfers={transfers} isLoading={isLoading} />
+}
+
+/** The panel itself, for any list of moves - a league's (above) or a country's (country page). */
+export function RecentTransfersPanel({ transfers, isLoading }: { transfers: LeagueTransfer[] | undefined; isLoading: boolean }) {
+  const { t } = useTranslation()
 
   return (
     <Paper variant="outlined">

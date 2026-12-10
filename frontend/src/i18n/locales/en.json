@@ -58,7 +58,7 @@
       "lineup": "Lineup",
       "finances": "Finances",
       "transferMarket": "Transfer market",
-      "leagues": "Leagues",
+      "leagues": "Countries",
       "cup": "Cup",
       "internationalCup": "International Cup",
       "nationalTeams": "National teams",
@@ -2471,10 +2471,14 @@
     "vu": "Vanuatu"
   },
   "leagues": {
-    "title": "Leagues",
-    "subtitle": "Browse every league in the game world and see its standings and squads - not just your own.",
+    "title": "Countries",
+    "subtitle": "Pick a country to see its league, its best players, its national team and its history.",
     "tier": "Tier {{tier}}",
-    "none": "No leagues have been generated yet."
+    "none": "No leagues have been generated yet.",
+    "search": "Search for a country",
+    "noMatch": "No country matches your search.",
+    "divisions_one": "{{count}} division",
+    "divisions_other": "{{count}} divisions"
   },
   "help": {
     "title": "Help & how to play",
@@ -2701,7 +2705,7 @@
         "items": [
           {
             "q": "How is the game world organized?",
-            "a": "Each country has several tiers, each tier split into groups (leagues) of teams. You can browse every country, tier, and league in the world from the Leagues page, including standings and squads - not just your own."
+            "a": "Each country has several tiers, each tier split into groups (leagues) of teams. From the Countries page you can open any country in the world: its top flight, its best players, its national team, its history and every league, with standings and squads - not just your own."
           },
           {
             "q": "How does promotion and relegation work?",
@@ -2815,7 +2819,8 @@
       "division": "Division",
       "evolutions": "Evolutions",
       "team": "Team",
-      "teamMatches": "Matches"
+      "teamMatches": "Matches",
+      "country": "Country"
     }
   },
   "divisionName": {
@@ -3172,5 +3177,111 @@
     "retiredInSeason": "Retired in season {{season}}, aged {{age}}",
     "retiredAtAge": "Retired aged {{age}}",
     "lastClub": "Last club:"
+  },
+  "country": {
+    "openCountry": "Open {{country}}'s country page",
+    "notFound": {
+      "title": "Country not found",
+      "text": "This country doesn't exist or isn't active in the game yet.",
+      "back": "See every country"
+    },
+    "tabs": {
+      "summary": "Summary",
+      "table": "Table",
+      "players": "Players",
+      "history": "History"
+    },
+    "header": {
+      "season": "Season {{season}}",
+      "divisions_one": "{{count}} division",
+      "divisions_other": "{{count}} divisions",
+      "clubs_one": "{{count}} club",
+      "clubs_other": "{{count}} clubs",
+      "humanClubs_one": "{{count}} human-managed",
+      "humanClubs_other": "{{count}} human-managed",
+      "players_one": "{{count}} player",
+      "players_other": "{{count}} players"
+    },
+    "standings": {
+      "title": "Top flight",
+      "viewDivision": "View division",
+      "empty": "This country has no top flight yet."
+    },
+    "leaders": {
+      "title": "Players of the year",
+      "categories": {
+        "goals": "Goals",
+        "rating": "Rating",
+        "mvp": "MVP"
+      },
+      "empty": {
+        "goals": "Nobody has scored this season yet.",
+        "rating": "Nobody has played enough minutes yet.",
+        "mvp": "No MVP candidates yet."
+      },
+      "notes": {
+        "goals": "League matches of every division of the country this season.",
+        "rating": "Average league rating, with at least 36 minutes per match of the busiest team.",
+        "mvp": "Player of the Season score: +3 per goal, −1 per yellow card, −3 per red card."
+      }
+    },
+    "nationals": {
+      "title": "Best national players",
+      "abroad": "Abroad",
+      "empty": "No player from this country has played enough matches this season yet.",
+      "note": "Born in the country, by average rating in their league this season (at least half of the matchdays played), wherever they play."
+    },
+    "nationalTeam": {
+      "title": "National team",
+      "open": "View team",
+      "none": "This country has no national team yet.",
+      "next": "Next match",
+      "noNext": "No match scheduled.",
+      "recent": "Latest results",
+      "noResults": "No match played yet.",
+      "worldCups": "World Cups",
+      "appearances": "Appearances",
+      "titles": "Titles",
+      "bestFinish": "Best finish",
+      "stages": {
+        "champion": "Champions",
+        "final": "Final",
+        "semiFinal": "Semi-final",
+        "quarterFinal": "Quarter-final",
+        "roundOf16": "Round of 16",
+        "knockout": "Knockout",
+        "groupStage": "Group stage"
+      },
+      "mostCaps": "Most caps",
+      "noCaps": "Nobody has played for the national team yet.",
+      "caps_one": "{{count}} cap",
+      "caps_other": "{{count}} caps"
+    },
+    "history": {
+      "title": "History",
+      "empty": "No season has finished in this country yet.",
+      "champions": "League champions",
+      "mostTitles": "Most titles",
+      "awards": "Awards",
+      "season": "S{{season}}",
+      "points": "{{points}} pts",
+      "titles_one": "{{count}} title",
+      "titles_other": "{{count}} titles",
+      "goldenBoot": "Golden Boot",
+      "playerOfSeason": "Player of the Season",
+      "goals_one": "{{count}} goal",
+      "goals_other": "{{count}} goals"
+    },
+    "market": {
+      "recordSigning": "Record signing",
+      "noRecord": "No club of the country has paid a fee yet."
+    },
+    "humanClubs": {
+      "title": "Human-managed clubs",
+      "empty": "No club of this country has a human manager."
+    },
+    "divisions": {
+      "title": "Divisions"
+    }
   }
 }

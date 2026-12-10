@@ -23,6 +23,7 @@ import useMediaQuery from '@mui/material/useMediaQuery'
 import ChevronLeftIcon from '@mui/icons-material/ChevronLeft'
 import ChevronRightIcon from '@mui/icons-material/ChevronRight'
 import IconButton from '@mui/material/IconButton'
+import Link from '@mui/material/Link'
 import MenuItem from '@mui/material/MenuItem'
 import TextField from '@mui/material/TextField'
 import { Link as RouterLink, useParams, useSearchParams } from 'react-router-dom'
@@ -35,7 +36,8 @@ import {
   useLeagueWeekMatches,
   useUserTeam,
 } from '../../api/hooks'
-import type { ClassificationPosition, LeagueLiveScore, LeagueSeasonTable, WeekMatch } from '../../api/types'
+import { COUNTRY_NAME_KEYS, type ClassificationPosition, type LeagueLiveScore, type LeagueSeasonTable, type WeekMatch } from '../../api/types'
+import { CountryFlag } from '../../components/CountryFlag'
 import { EmptyState } from '../../components/EmptyState'
 import { PageHeader } from '../../components/PageHeader'
 import { TeamBadge } from '../../components/TeamBadge'
@@ -180,9 +182,12 @@ export function DivisionDetailsPage() {
         title={formatDivisionName(t, divisionDetails.name)}
         titleText={divisionDetails.name}
         subtitle={
-          totalWeeks > 0
-            ? t('division.subtitle', { season: divisionDetails.season, week: currentWeek, total: totalWeeks })
-            : t('division.season', { season: divisionDetails.season })
+          <>
+            <CountryCrumb code={divisionDetails.country} />
+            {totalWeeks > 0
+              ? t('division.subtitle', { season: divisionDetails.season, week: currentWeek, total: totalWeeks })
+              : t('division.season', { season: divisionDetails.season })}
+          </>
         }
         action={<LeagueHistoryButton leagueId={id} />}
       />
@@ -361,6 +366,28 @@ function requestedXiWeek(param: string | null): number | undefined {
 }
 
 // The link from a division to its history and records page.
+// The league's country as a breadcrumb back to its country page ("[flag] Spain · ..."): one link
+// holding the flag and the name, so the flag is not a second link to the same place.
+function CountryCrumb({ code }: { code: string | undefined }) {
+  const { t } = useTranslation()
+  if (!code || !COUNTRY_NAME_KEYS[code]) return null
+  return (
+    <>
+      <Link
+        component={RouterLink}
+        to={`/country/${code}`}
+        underline="hover"
+        color="inherit"
+        sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.5, verticalAlign: 'middle', minHeight: 32 }}
+      >
+        <CountryFlag code={code} height={14} decorative />
+        {t(COUNTRY_NAME_KEYS[code])}
+      </Link>
+      {' · '}
+    </>
+  )
+}
+
 function LeagueHistoryButton({ leagueId }: { leagueId: string | undefined }) {
   const { t } = useTranslation()
   if (!leagueId) return null
@@ -629,7 +656,7 @@ export function hideStillLiveResults(positions: ClassificationPosition[], previo
 
 // Compact (phone) shows # Team PJ DG Pts; the full table adds G/E/P/GF/GC and scrolls
 // horizontally with the first two columns pinned.
-function ClassificationTable({
+export function ClassificationTable({
   positions,
   myTeamId,
   zoneOf,

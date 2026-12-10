@@ -335,6 +335,14 @@ func registerV1Routes(router *gin.Engine, dbCtx *common.DatabaseContext) {
 	v1NationalTeamGroup.GET("/world-cup/current", handlers.CurrentWorldCupHandler(dbCtx))
 	v1NationalTeamGroup.GET("/world-cups", handlers.WorldCupHistoryHandler(dbCtx))
 
+	v1CountryGroup := v1Group.Group("/countries")
+	v1CountryGroup.Use(authMiddleware.MiddlewareFunc())
+	v1CountryGroup.Use(activity)
+	v1CountryGroup.GET("/:"+handlers.CountryCode, handlers.CountryOverviewHandler(dbCtx))
+	v1CountryGroup.GET("/:"+handlers.CountryCode+"/leaders", handlers.CountryLeadersHandler(dbCtx))
+	v1CountryGroup.GET("/:"+handlers.CountryCode+"/nationals", handlers.CountryNationalsHandler(dbCtx))
+	v1CountryGroup.GET("/:"+handlers.CountryCode+"/transfers", handlers.CountryTransfersHandler(dbCtx))
+
 	v1CupGroup := v1Group.Group("/cups")
 	v1CupGroup.Use(authMiddleware.MiddlewareFunc())
 	v1CupGroup.Use(activity)

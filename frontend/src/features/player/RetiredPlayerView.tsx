@@ -36,7 +36,7 @@ export function RetiredPlayerView({ profile }: { profile: RetiredPlayerDetails }
           <CartoonAvatar seed={player.id} birthCountry={player.birthCountry} size={64} />
           <Box sx={{ minWidth: 0 }}>
             <Typography variant="h5" component="h1" sx={{ overflowWrap: 'anywhere' }}>
-              {player.birthCountry && <CountryFlag code={player.birthCountry} height={18} marginRight={0.75} />}
+              {player.birthCountry && <CountryFlag code={player.birthCountry} height={18} marginRight={0.25} link />}
               {player.firstName} {player.lastName}
             </Typography>
             <Stack direction="row" spacing={1} sx={{ alignItems: 'center', flexWrap: 'wrap', rowGap: 0.5, mt: 0.5 }}>

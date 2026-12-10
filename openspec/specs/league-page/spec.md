@@ -344,8 +344,8 @@ Each season of a team's history tab that has a recorded league SHALL link to `/d
   `getRecentLeagueTransfersStmtSql`, `LeagueTransfer`), read from `player_transfers`
   (`backend/common/playertransfers.go`); `backend/resources/sql/history/init93_player_transfers_recent_index.sql`;
   `backend/handlers/statsHandlers.go` (`RecentLeagueTransfersHandler`).
-- Frontend: `frontend/src/features/leagues/LeaguesPage.tsx`,
-  `frontend/src/features/leagues/RecentLeagueTransfers.tsx` (also on the dashboard),
+- Frontend: `frontend/src/features/leagues/RecentLeagueTransfers.tsx` (also on the dashboard;
+  `RecentTransfersPanel` is shared with the country page),
   `frontend/src/api/types.ts` (`LeagueTransfer`); strings under `recentTransfers.*` in
   `i18n/locales/{en,es}.json`.
 - Stats panels: `frontend/src/features/stats/LeagueLeadersCard.tsx` and `BestXiCard.tsx` (see

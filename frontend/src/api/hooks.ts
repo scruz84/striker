@@ -5,6 +5,9 @@ import { subscribeToPush, unsubscribeFromPush } from '../pushNotifications'
 import type { SupportedLanguage } from '../i18n'
 import type {
   BestXi,
+  CountryLeadersCategory,
+  CountryOverview,
+  CountryPlayerLine,
   ClubRecords,
   LeadersCategory,
   LeagueLeaders,
@@ -107,6 +110,10 @@ export const queryKeys = {
   teamRecords: (teamId: string) => ['teamRecords', teamId] as const,
   recentLeagueTransfers: (leagueId: string) => ['recentLeagueTransfers', leagueId] as const,
   leagueDirectory: ['leagueDirectory'] as const,
+  countryOverview: (code: string) => ['countryOverview', code] as const,
+  countryLeaders: (code: string, category: string) => ['countryLeaders', code, category] as const,
+  countryNationals: (code: string) => ['countryNationals', code] as const,
+  countryTransfers: (code: string) => ['countryTransfers', code] as const,
   match: (id: string) => ['match', id] as const,
   lineup: ['lineup'] as const,
   friendlyDefaultLineup: ['friendlyDefaultLineup'] as const,
@@ -524,6 +531,41 @@ export function useLeagueDirectory() {
   return useQuery({
     queryKey: queryKeys.leagueDirectory,
     queryFn: () => api.get<CountryLeagueDirectory[]>('/v1/teams/leagues'),
+  })
+}
+
+// The country page (openspec country-page): the summary, players of the year, best national players
+// and recent transfers of one country. The backend caches the first three for up to 5 minutes.
+export function useCountryOverview(code: string | undefined) {
+  return useQuery({
+    queryKey: queryKeys.countryOverview(code ?? ''),
+    queryFn: () => api.get<CountryOverview>(`/v1/countries/${code}`),
+    enabled: !!code,
+    retry: false,
+  })
+}
+
+export function useCountryLeaders(code: string | undefined, category: CountryLeadersCategory) {
+  return useQuery({
+    queryKey: queryKeys.countryLeaders(code ?? '', category),
+    queryFn: () => api.get<CountryPlayerLine[]>(`/v1/countries/${code}/leaders?category=${category}`),
+    enabled: !!code,
+  })
+}
+
+export function useCountryNationals(code: string | undefined) {
+  return useQuery({
+    queryKey: queryKeys.countryNationals(code ?? ''),
+    queryFn: () => api.get<CountryPlayerLine[]>(`/v1/countries/${code}/nationals`),
+    enabled: !!code,
+  })
+}
+
+export function useCountryTransfers(code: string | undefined) {
+  return useQuery({
+    queryKey: queryKeys.countryTransfers(code ?? ''),
+    queryFn: () => api.get<LeagueTransfer[]>(`/v1/countries/${code}/transfers`),
+    enabled: !!code,
   })
 }
 
