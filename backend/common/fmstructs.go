@@ -46,9 +46,11 @@ type LeagueTierInfo struct {
 }
 
 type DivisionDetails struct {
-	Id                  int64          `json:"id"`
-	Season              int            `json:"season"`
-	Name                string         `json:"name"`
+	Id     int64  `json:"id"`
+	Season int    `json:"season"`
+	Name   string `json:"name"`
+	// Country is the league's country code, linking the page to its country page.
+	Country             string         `json:"country"`
 	Classification      Classification `json:"classification"`
 	PreviousWeekMatches []WeekMatch    `json:"previousWeekMatches"`
 	NextWeekMatches     []WeekMatch    `json:"nextWeekMatches"`

@@ -86,3 +86,23 @@ describe('TeamNameWithFlag', () => {
     expect(container.querySelector('img')).toBeNull()
   })
 })
+
+describe('CountryFlag link', () => {
+  it('links to the country page, named after it', async () => {
+    const { MemoryRouter } = await import('react-router-dom')
+    render(
+      <MemoryRouter>
+        <CountryFlag code="sco" link />
+      </MemoryRouter>,
+    )
+    const link = screen.getByRole('link', { name: i18n.t('country.openCountry', { country: i18n.t('countries.sco') }) })
+    expect(link).toHaveAttribute('href', '/country/sco')
+    // The link names the flag, so the image itself is silent.
+    expect(link.querySelector('img')).toHaveAttribute('alt', '')
+  })
+
+  it('is not a link by default', () => {
+    render(<CountryFlag code="sco" />)
+    expect(screen.queryByRole('link')).not.toBeInTheDocument()
+  })
+})

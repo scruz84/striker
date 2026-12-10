@@ -318,9 +318,14 @@ func queryRecordPlayers(dbCtx *DatabaseContext, query string, id int64, cutoff t
 	return out, rows.Err()
 }
 
-// cachedRecords reads key from the object cache into dest, or computes it with compute and caches
-// it. A missing or failing cache just computes.
+// cachedRecords caches a set of records for RecordsCacheTTL (see cachedJSON).
 func cachedRecords(dbCtx *DatabaseContext, key string, dest any, compute func() error) error {
+	return cachedJSON(dbCtx, key, RecordsCacheTTL, dest, compute)
+}
+
+// cachedJSON reads key from the object cache into dest, or computes it with compute and caches it
+// for ttl. A missing or failing cache just computes.
+func cachedJSON(dbCtx *DatabaseContext, key string, ttl time.Duration, dest any, compute func() error) error {
 	if dbCtx.ObjectCache != nil {
 		if cached, err := dbCtx.ObjectCache.GetValue(key); err == nil && cached != "" {
 			if err := json.Unmarshal([]byte(cached), dest); err == nil {
@@ -333,7 +338,7 @@ func cachedRecords(dbCtx *DatabaseContext, key string, dest any, compute func() 
 	}
 	if dbCtx.ObjectCache != nil {
 		if encoded, err := json.Marshal(dest); err == nil {
-			dbCtx.ObjectCache.SetValueFor(key, string(encoded), RecordsCacheTTL)
+			dbCtx.ObjectCache.SetValueFor(key, string(encoded), ttl)
 		}
 	}
 	return nil

@@ -1,6 +1,7 @@
 import Box from '@mui/material/Box'
 import Tooltip from '@mui/material/Tooltip'
 import { useTranslation } from 'react-i18next'
+import { Link as RouterLink } from 'react-router-dom'
 import { COUNTRY_NAME_KEYS } from '../api/types'
 
 // Flags are SVG files in public/flags/<code>.svg named by the game's own country code (see
@@ -15,17 +16,22 @@ interface CountryFlagProps {
   decorative?: boolean
   /** Space after the flag in theme spacing units, for a flag placed inline before a name. */
   marginRight?: number
+  /** Make the flag a link to the country page (/country/:code). Only where it is not already
+   * inside another link (openspec country-flags "Flags link to the country page"). */
+  link?: boolean
 }
 
-export function CountryFlag({ code, height = 16, decorative = false, marginRight = 0 }: CountryFlagProps) {
+export function CountryFlag({ code, height = 16, decorative = false, marginRight = 0, link = false }: CountryFlagProps) {
   const { t } = useTranslation()
   if (!code || !COUNTRY_NAME_KEYS[code]) return null
   const name = t(COUNTRY_NAME_KEYS[code])
+  // A linked flag is named by its link, so the image itself stays silent.
+  const silent = decorative || link
   const img = (
     <Box
       component="img"
       src={`/flags/${code}.svg`}
-      alt={decorative ? '' : name}
+      alt={silent ? '' : name}
       loading="lazy"
       decoding="async"
       sx={{
@@ -37,9 +43,36 @@ export function CountryFlag({ code, height = 16, decorative = false, marginRight
         // A hairline keeps white-dominated flags (Japan, Poland) visible on a light card.
         boxShadow: '0 0 0 1px rgba(128, 128, 128, 0.35)',
         verticalAlign: 'middle',
-        mr: marginRight,
+        mr: link ? 0 : marginRight,
       }}
     />
   )
+  if (link) {
+    // The link pads the flag out to a 44 px tall target without moving the text around it.
+    return (
+      <Tooltip title={name}>
+        <Box
+          component={RouterLink}
+          to={`/country/${code}`}
+          aria-label={t('country.openCountry', { country: name })}
+          sx={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            verticalAlign: 'middle',
+            flexShrink: 0,
+            minHeight: 44,
+            minWidth: 44,
+            justifyContent: 'center',
+            my: `${Math.min(0, (height - 44) / 2)}px`,
+            mr: marginRight,
+            borderRadius: 1,
+            '&:hover img, &:focus-visible img': { boxShadow: '0 0 0 2px currentColor' },
+          }}
+        >
+          {img}
+        </Box>
+      </Tooltip>
+    )
+  }
   return decorative ? img : <Tooltip title={name}>{img}</Tooltip>
 }

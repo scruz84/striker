@@ -58,7 +58,7 @@
       "lineup": "Alineación",
       "finances": "Finanzas",
       "transferMarket": "Mercado de fichajes",
-      "leagues": "Ligas",
+      "leagues": "Países",
       "cup": "Copa",
       "internationalCup": "Copa Internacional",
       "nationalTeams": "Selecciones",
@@ -2599,10 +2599,14 @@
     "vu": "Vanuatu"
   },
   "leagues": {
-    "title": "Ligas",
-    "subtitle": "Explora todas las ligas del mundo del juego y consulta su clasificación y plantillas, no solo la tuya.",
+    "title": "Países",
+    "subtitle": "Elige un país para ver su liga, sus mejores jugadores, su selección y su historia.",
     "tier": "Nivel {{tier}}",
-    "none": "Todavía no se ha generado ninguna liga."
+    "none": "Todavía no se ha generado ninguna liga.",
+    "search": "Buscar país",
+    "noMatch": "Ningún país coincide con la búsqueda.",
+    "divisions_one": "{{count}} división",
+    "divisions_other": "{{count}} divisiones"
   },
   "help": {
     "title": "Ayuda y cómo jugar",
@@ -2954,7 +2958,7 @@
         "items": [
           {
             "q": "¿Cómo está organizado el mundo del juego?",
-            "a": "Cada país tiene varios niveles, y cada nivel se divide en grupos (ligas) de equipos. Puedes explorar todos los países, niveles y ligas del mundo desde la página de Ligas, incluidas sus clasificaciones y plantillas - no solo las tuyas."
+            "a": "Cada país tiene varios niveles, y cada nivel se divide en grupos (ligas) de equipos. Desde la página de Países puedes abrir cualquier país del mundo: su primera división, sus mejores jugadores, su selección, su historial y todas sus ligas, con sus clasificaciones y plantillas - no solo las tuyas."
           },
           {
             "q": "¿Cómo funcionan los ascensos y descensos?",
@@ -3068,7 +3072,8 @@
       "division": "División",
       "evolutions": "Evoluciones",
       "team": "Equipo",
-      "teamMatches": "Partidos"
+      "teamMatches": "Partidos",
+      "country": "País"
     }
   },
   "divisionName": {
@@ -3422,5 +3427,111 @@
     "retiredInSeason": "Se retiró en la temporada {{season}}, con {{age}} años",
     "retiredAtAge": "Se retiró con {{age}} años",
     "lastClub": "Último club:"
+  },
+  "country": {
+    "openCountry": "Abrir la página de {{country}}",
+    "notFound": {
+      "title": "País no encontrado",
+      "text": "Este país no existe o todavía no está activo en el juego.",
+      "back": "Ver todos los países"
+    },
+    "tabs": {
+      "summary": "Resumen",
+      "table": "Tabla",
+      "players": "Jugadores",
+      "history": "Historial"
+    },
+    "header": {
+      "season": "Temporada {{season}}",
+      "divisions_one": "{{count}} división",
+      "divisions_other": "{{count}} divisiones",
+      "clubs_one": "{{count}} club",
+      "clubs_other": "{{count}} clubes",
+      "humanClubs_one": "{{count}} con mánager humano",
+      "humanClubs_other": "{{count}} con mánager humano",
+      "players_one": "{{count}} jugador",
+      "players_other": "{{count}} jugadores"
+    },
+    "standings": {
+      "title": "Primera división",
+      "viewDivision": "Ver división",
+      "empty": "Este país todavía no tiene primera división."
+    },
+    "leaders": {
+      "title": "Jugadores del año",
+      "categories": {
+        "goals": "Goles",
+        "rating": "Nota",
+        "mvp": "MVP"
+      },
+      "empty": {
+        "goals": "Todavía no ha marcado nadie esta temporada.",
+        "rating": "Nadie ha jugado aún los minutos necesarios.",
+        "mvp": "Todavía no hay candidatos a MVP."
+      },
+      "notes": {
+        "goals": "Partidos de liga de todas las divisiones del país esta temporada.",
+        "rating": "Nota media en liga, con al menos 36 minutos por jornada del equipo que más ha jugado.",
+        "mvp": "Puntuación de Jugador de la Temporada: +3 por gol, −1 por amarilla, −3 por roja."
+      }
+    },
+    "nationals": {
+      "title": "Mejores jugadores nacionales",
+      "abroad": "Extranjero",
+      "empty": "Ningún jugador de este país ha jugado aún suficientes partidos esta temporada.",
+      "note": "Nacidos en el país, por nota media en su liga esta temporada (al menos la mitad de las jornadas jugadas), jueguen donde jueguen."
+    },
+    "nationalTeam": {
+      "title": "Selección nacional",
+      "open": "Ver selección",
+      "none": "Este país todavía no tiene selección.",
+      "next": "Próximo partido",
+      "noNext": "No hay ningún partido programado.",
+      "recent": "Últimos resultados",
+      "noResults": "Todavía no ha jugado ningún partido.",
+      "worldCups": "Mundiales",
+      "appearances": "Participaciones",
+      "titles": "Títulos",
+      "bestFinish": "Mejor resultado",
+      "stages": {
+        "champion": "Campeona",
+        "final": "Final",
+        "semiFinal": "Semifinal",
+        "quarterFinal": "Cuartos",
+        "roundOf16": "Octavos",
+        "knockout": "Eliminatorias",
+        "groupStage": "Fase de grupos"
+      },
+      "mostCaps": "Más internacionales",
+      "noCaps": "Nadie ha jugado aún con la selección.",
+      "caps_one": "{{count}} partido",
+      "caps_other": "{{count}} partidos"
+    },
+    "history": {
+      "title": "Historial",
+      "empty": "Todavía no ha terminado ninguna temporada en este país.",
+      "champions": "Campeones de liga",
+      "mostTitles": "Más títulos",
+      "awards": "Premios",
+      "season": "T{{season}}",
+      "points": "{{points}} pts",
+      "titles_one": "{{count}} título",
+      "titles_other": "{{count}} títulos",
+      "goldenBoot": "Bota de Oro",
+      "playerOfSeason": "Jugador de la Temporada",
+      "goals_one": "{{count}} gol",
+      "goals_other": "{{count}} goles"
+    },
+    "market": {
+      "recordSigning": "Fichaje récord",
+      "noRecord": "Ningún club del país ha pagado todavía por un fichaje."
+    },
+    "humanClubs": {
+      "title": "Clubes con mánager humano",
+      "empty": "Ningún club de este país tiene mánager humano."
+    },
+    "divisions": {
+      "title": "Divisiones"
+    }
   }
 }

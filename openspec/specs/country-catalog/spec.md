@@ -68,16 +68,31 @@ Every known country SHALL have: a region (`europe`, `americas`, `asia` or `afric
 - **WHEN** a code is added to the known countries without a timezone, region, name pool, place names, flag or locale name
 - **THEN** a backend or frontend test fails, naming the code
 
-### Requirement: Alphabetical country lists
-Every UI list, menu or tab strip of countries SHALL be sorted by the country's name in the current UI language, using that language's collation (accent- and case-insensitive). It SHALL show that localized name. This covers the Leagues page tabs, the onboarding country picker, the admin countries list and the admin seasons-by-country table.
+### Requirement: Country-typical avatars
+A player's generated avatar SHALL depend on their birth country, not only on its continent: every known country belongs to an appearance group whose odds shape skin tone, hair colour, hair style and facial hair, while every option stays reachable. A missing or unknown birth country SHALL fall back to central Europe's group.
 
-#### Scenario: Leagues tabs in Spanish
-- **WHEN** the active countries are `de`, `en`, `es` and `fr` and the UI is in Spanish
-- **THEN** the Leagues page tabs read "Alemania, España, Francia, Inglaterra"
+#### Scenario: Neighbours on one continent differ
+- **WHEN** many avatars are generated for Fiji (`fj`) and for Japan (`jp`)
+- **THEN** Fiji's skew to dark skin tones and curly hair, Japan's to lighter tones and straight black hair, although both are in the `asia` region for the international cup
 
-#### Scenario: Leagues tabs in English
+#### Scenario: New country has a group
+- **WHEN** the frontend tests iterate the 211 known country codes
+- **THEN** each resolves to an appearance group and no code relies on the fallback by accident
+
+#### Scenario: Stable face
+- **WHEN** the same player seed and birth country are used twice
+- **THEN** the same face is produced
+
+### Requirement: Alphabetical country names
+Every UI list, menu or tab strip of countries SHALL be sorted by the country's name in the current UI language, using that language's collation (accent- and case-insensitive). It SHALL show that localized name. This covers the country index's regions, the onboarding country picker, the admin countries list and the admin seasons-by-country table.
+
+#### Scenario: Country index in Spanish
+- **WHEN** the active European countries are `de`, `en`, `es` and `fr` and the UI is in Spanish
+- **THEN** the country index's Europe group reads "Alemania, España, Francia, Inglaterra"
+
+#### Scenario: Country index in English
 - **WHEN** the same countries are active and the UI is in English
-- **THEN** the tabs read "England, France, Germany, Spain"
+- **THEN** the group reads "England, France, Germany, Spain"
 
 #### Scenario: Accents do not push a name to the end
 - **WHEN** Austria, Azerbaijan and Belgium are listed in Spanish
@@ -93,19 +108,4 @@ Every UI list, menu or tab strip of countries SHALL be sorted by the country's n
 
 #### Scenario: Language switch
 - **WHEN** the user switches the UI language while a sorted country list is on screen
-- **THEN** the list re-sorts by the names in the new language, and the Leagues page keeps the same country selected
-
-### Requirement: Country-typical avatars
-A player's generated avatar SHALL depend on their birth country, not only on its continent: every known country belongs to an appearance group whose odds shape skin tone, hair colour, hair style and facial hair, while every option stays reachable. A missing or unknown birth country SHALL fall back to central Europe's group.
-
-#### Scenario: Neighbours on one continent differ
-- **WHEN** many avatars are generated for Fiji (`fj`) and for Japan (`jp`)
-- **THEN** Fiji's skew to dark skin tones and curly hair, Japan's to lighter tones and straight black hair, although both are in the `asia` region for the international cup
-
-#### Scenario: New country has a group
-- **WHEN** the frontend tests iterate the 211 known country codes
-- **THEN** each resolves to an appearance group and no code relies on the fallback by accident
-
-#### Scenario: Stable face
-- **WHEN** the same player seed and birth country are used twice
-- **THEN** the same face is produced
+- **THEN** the list re-sorts by the names in the new language

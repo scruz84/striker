@@ -166,7 +166,7 @@ export function TeamDetailsPage() {
             <Typography variant="pageTitle" component="h1" noWrap title={displayName} sx={{ fontSize: { xs: '1.375rem', sm: '1.75rem' } }}>
               {displayName}
             </Typography>
-            <CountryFlag code={teamDetails.team.country} height={22} />
+            <CountryFlag code={teamDetails.team.country} height={22} link />
           </Stack>
           {dissolvedSeason !== undefined && dissolvedSeason > 0 && (
             <Chip size="small" sx={{ mt: 0.5 }} label={t('team.dissolved', { season: dissolvedSeason })} />
