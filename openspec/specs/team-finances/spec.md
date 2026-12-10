@@ -62,19 +62,23 @@ After every league match and cup tie both sides SHALL receive sponsorship: a tie
 - **THEN** each preview uses the team's current tier and Fanbase, matching what will be paid
 
 ### Requirement: Prize money
-At season rollover each league SHALL split its tier's pool (500,000 / 200,000 / 50,000 for tiers 1 / 2 / 3, deeper tiers as tier 3) by final position, linearly from 2× the per-team average for 1st down to 0 for last. Each national or regional cup tie MUST pay its winner 5,000 × the round number and the champion a further 100,000; a division cup pays 2,000 × the round number and 25,000. A promotion playoff tie pays no prize of its own.
+At season rollover each league SHALL split its tier's pool (500,000 / 200,000 / 50,000 for tiers 1 / 2 / 3, deeper tiers as tier 3) by final position, linearly from 2× the per-team average for 1st down to 0 for last. A cup tie MUST pay its winner a prize × the round number, and the champion a bonus: 2,000 and 40,000 in a national cup, 100 and 1,000 in a division cup, 5,000 and 100,000 in a regional cup. A promotion playoff tie pays none.
 
 #### Scenario: Ten-team tier-1 league
 - **WHEN** a ten-team tier-1 league ends
 - **THEN** the champion receives 100,000 and the last team 0
 
-#### Scenario: Cup round 3 win
+#### Scenario: National cup round 3 win
 - **WHEN** a team wins a round-3 national cup tie
-- **THEN** it receives 15,000 as "Cup round 3 prize money"
+- **THEN** it receives 6,000 as "Cup round 3 prize money"
 
 #### Scenario: Division cup
 - **WHEN** a team wins round 2 of its division cup and then the cup
-- **THEN** it receives 4,000 as "Division cup round 2 prize money" and 25,000 as "Division cup champion bonus"
+- **THEN** it receives 200 as "Division cup round 2 prize money" and 1,000 as "Division cup champion bonus"
+
+#### Scenario: Regional cup round 3 win
+- **WHEN** a team wins a round-3 European Cup tie
+- **THEN** it receives 15,000 as "Cup round 3 prize money"
 
 #### Scenario: Promotion playoff win
 - **WHEN** a team wins its promotion playoff tie
@@ -226,9 +230,11 @@ A transfer offer's personal terms SHALL be judged with the same intelligence- an
 - Post-match money: `engine/database.go` (`UpdateTeamFinancesAfterMatch`), `engine/stadium.go`
   (gate, `creditFriendlyTicketRevenue`, maintenance), `engine/sponsorship.go`,
   `engine/wages.go` (`PayMatchdayWages`, `deductWages`, `deductTrainerWage`).
-- Season money: `engine/prizemoney.go` (`CupPrizePerRound`, `CupChampionBonus`,
-  `DivisionCupPrizePerRound`, `DivisionCupChampionBonus`, `awardCupRoundPrize`,
-  `awardCupChampionBonus`), `engine/seasonincome.go`.
+- Season money: `engine/prizemoney.go` (`CupPrizePerRound`, `CupChampionBonus` for regional cups,
+  `NationalCupPrizePerRound`, `NationalCupChampionBonus`, `DivisionCupPrizePerRound`,
+  `DivisionCupChampionBonus`, `awardCupRoundPrize`, `awardCupChampionBonus`),
+  `engine/seasonincome.go`. Cup prize sweep: `TestEconomySimulationCupPrizes`
+  (`engine/economysim_cups_test.go`, ECON_SIM=1).
 - Wages: `common.PlayerWageFromSkills` (`common/fmcommon.go`), `common/trainers.go`,
   `common/wagefactor.go` (`DivisionWageFactor`), `common.GetTeamWageBill`,
   `common.GetTeamLoanWageContribution`.

@@ -43,6 +43,33 @@ type simScenario struct {
 
 	wageTierMult map[int]float64 // multiplier on the wage bill by division tier (nil = the shipped common.DivisionWageFactor)
 	winBonus     map[int]int64   // squad bonus paid per league win, by tier (nil = none)
+
+	// tierOneCupOnly plays the domestic cup as it was before openspec/specs/domestic-cups: the
+	// tier-1 teams alone, no division cups. The baseline the cup prize sweep compares against.
+	tierOneCupOnly bool
+	// cupPrizes overrides the shipped cup prize constants (nil = shipped).
+	cupPrizes *simCupPrizes
+	// cupWages charges both sides of a cup tie a matchday wage bill, as a league match does
+	// (what-if: the shipped game pays no wages for a cup tie).
+	cupWages bool
+	// divisionCupWages is cupWages for division cup ties only (what-if).
+	divisionCupWages bool
+	// divisionCupNoSponsorship pays no sponsorship for a division cup tie (what-if).
+	divisionCupNoSponsorship bool
+}
+
+// simCupPrizes is one set of domestic cup prizes: per round won (× the round number) and the
+// champion's bonus, for the national cup and for a division cup.
+type simCupPrizes struct {
+	nationalRound, divisionRound int
+	nationalBonus, divisionBonus int64
+}
+
+func (sc simScenario) prizes() simCupPrizes {
+	if sc.cupPrizes != nil {
+		return *sc.cupPrizes
+	}
+	return simCupPrizes{NationalCupPrizePerRound, DivisionCupPrizePerRound, NationalCupChampionBonus, DivisionCupChampionBonus}
 }
 
 func shippedScenario() simScenario {
@@ -426,16 +453,20 @@ func runEconomySim(sc simScenario, seasons int, seed int64) simOutput {
 		}
 		// The national cup takes whole tiers from the top while they fit in the rounds planned before
 		// the last matchday; every other league plays its own division cup (openspec/specs/domestic-cups).
+		prizes := sc.prizes()
 		nationalTiers := nationalCupTierCount(simTierSizes(leagues), simPlannedCupRounds(leagues))
+		if sc.tierOneCupOnly {
+			nationalTiers = 1
+		}
 		var nationalTeams []*simTeam
 		for _, l := range leagues {
 			if l.tier <= nationalTiers {
 				nationalTeams = append(nationalTeams, l.teams...)
-			} else {
-				sc.simCup(l.teams, r, DivisionCupPrizePerRound, DivisionCupChampionBonus)
+			} else if !sc.tierOneCupOnly {
+				sc.simCup(l.teams, r, prizes.divisionRound, prizes.divisionBonus, !sc.divisionCupNoSponsorship, sc.cupWages || sc.divisionCupWages)
 			}
 		}
-		sc.simCup(nationalTeams, r, CupPrizePerRound, CupChampionBonus)
+		sc.simCup(nationalTeams, r, prizes.nationalRound, prizes.nationalBonus, true, sc.cupWages)
 		// Skill progression nudges the wage bill up, saturating at each player's skill ceiling.
 		for _, l := range leagues {
 			for _, t := range l.teams {
@@ -561,7 +592,7 @@ func simPlannedCupRounds(leagues []*simLeague) int {
 // simCup plays one domestic cup as a single-elimination bracket with byes: perRound x round to
 // every tie winner plus championBonus, plus the home side's gate and both sides' sponsorship (cup
 // ties go through UpdateTeamFinancesAfterMatch but never pay wages).
-func (sc simScenario) simCup(teams []*simTeam, r *rand.Rand, perRound int, championBonus int64) {
+func (sc simScenario) simCup(teams []*simTeam, r *rand.Rand, perRound int, championBonus int64, sponsorship bool, wages bool) {
 	if len(teams) < 2 {
 		return
 	}
@@ -586,8 +617,14 @@ func (sc simScenario) simCup(teams []*simTeam, r *rand.Rand, perRound int, champ
 			}
 			att := sc.attendance(home, away, home.price, round, r)
 			home.add("cupTicket", TicketRevenue(att, home.price))
-			home.add("cupSponsorship", sponsor(home, outcomeFor(hg, ag)))
-			away.add("cupSponsorship", sponsor(away, outcomeFor(ag, hg)))
+			if sponsorship {
+				home.add("cupSponsorship", sponsor(home, outcomeFor(hg, ag)))
+				away.add("cupSponsorship", sponsor(away, outcomeFor(ag, hg)))
+			}
+			if wages {
+				home.add("wages", -home.wageBill)
+				away.add("wages", -away.wageBill)
+			}
 			winner.add("cupPrize", int64(perRound*round))
 			next = append(next, winner)
 		}
