@@ -385,6 +385,11 @@ build, with bundled Postgres/Redis or ones that already run elsewhere.
   JSON in the DB used the old spelling - don't "fix" field-name typos in a JSON tag without
   checking whether historical data already used the old spelling.
 - **i18n keys go in both `en.json` and `es.json` together**, same turn.
+- **Engine changes update the in-app Help page in the same change.** Anything that alters how a
+  match is simulated (zone weights, skills, specialties, experience, fatigue, mentality, set
+  pieces, formations, their constants) must be reflected in `help.sections.*` of both locale files
+  (the `zones` section includes worked examples whose numbers must match the engine), alongside the
+  affected spec in `openspec/specs/`.
 - **The engine scales horizontally.** Production runs at least two `--engine` replicas, and every
   replica fires the same cron triggers at the same instant. Any engine step that reads state and
   then generates data must be safe when several replicas run it at once - an advisory lock with

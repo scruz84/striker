@@ -97,3 +97,27 @@ describe('HelpPage zones', () => {
     }
   })
 })
+
+// Worked examples of the zones section: one per zone, with the figures the engine gives.
+describe('HelpPage zone examples', () => {
+  afterEach(async () => {
+    cleanup()
+    await i18n.changeLanguage('en')
+  })
+
+  it.each([
+    ['en', [['Example: goalkeeper', '110 + 72 = 182'], ['Example: central defense', 'adds 70 to the central defense'], ['Example: flank defense', '= 60'], ['Example: central midfield', '= 65'], ['Example: flank midfield', '= 63.5'], ['Example: central attack', '= 70.5'], ['Example: flank attack', '= 68']]],
+    ['es', [['Ejemplo: portero', '110 + 72 = 182'], ['Ejemplo: defensa central', 'aporta 70 a la defensa central'], ['Ejemplo: defensa de banda', '= 60'], ['Ejemplo: medio campo central', '= 65'], ['Ejemplo: medio campo de banda', '= 63,5'], ['Ejemplo: ataque central', '= 70,5'], ['Ejemplo: ataque de banda', '= 68']]],
+  ])('has a worked example per zone in %s', async (language, examples) => {
+    await i18n.changeLanguage(language)
+    render(
+      <MemoryRouter>
+        <HelpPage />
+      </MemoryRouter>,
+    )
+    for (const [question, figure] of examples) {
+      const q = screen.getByText(question, { exact: true })
+      expect(q.nextElementSibling?.textContent, question).toContain(figure)
+    }
+  })
+})

@@ -2763,6 +2763,38 @@
             "a": "Together they make up a player's attack value: 75% Shot and 25% Dribbling. It is what central strikers add to the central attack, what the wingers of a 4-3-3 add (half of their value to the centre and the other half to their flank) and, to a lesser extent, what central midfielders add (10%). On top of that, on each chance a striker shoots 70% of the time, a midfielder 20% and a defender 10%, and the shooter's own value is added to the attack: 70% Shot, 15% Pass and 15% Dribbling through the centre; 50% Shot, 20% Lateral, 15% Pass and 15% Dribbling down a flank."
           },
           {
+            "q": "Examples: what score does a player add to his zone?",
+            "a": "The examples below use fictional players, a 4-4-2 and a balanced mentality unless stated otherwise. Each figure is what he adds to his zone before the 15% blend with the neighbouring zones, home advantage and mentality. Skills run from 0 to 99 and the result is compared with the rival's, so what matters is the difference."
+          },
+          {
+            "q": "Example: goalkeeper",
+            "a": "Hugo Ferrer, a goalkeeper with Goalkeeper 72: adds 72 to the defense of the zone each chance comes through. If the rival's central defense is worth 110, a shot through the centre faces 110 + 72 = 182. His other skills do not count."
+          },
+          {
+            "q": "Example: central defense",
+            "a": "Marcos Vidal, a centre-back with Defense 70, Midfield 40 and Pass 50: adds 70 to the central defense, his full Defense. He also lends 10% of his midfield value (0.7 × 40 + 0.3 × 50 = 43) to the midfield zone, that is 4.3 points. If he were an Enforcer, his effective Defense would be 74 (70 × 1.06) and he would add 74."
+          },
+          {
+            "q": "Example: flank defense",
+            "a": "Iván Cortés, a full-back with Lateral 65, Defense 55 and Midfield 45: adds 0.5 × 65 + 0.5 × 55 = 60 to his flank's defense (in a back three, 0.35 × 65 + 0.65 × 55 = 58.5). He also adds 0.5 × 65 + 0.5 × 45 = 55 to that flank's midfield."
+          },
+          {
+            "q": "Example: central midfield",
+            "a": "Álvaro Soto, a central midfielder with Midfield 68, Pass 58, Defense 40, Shot 50 and Dribbling 30: his midfield value is 0.7 × 68 + 0.3 × 58 = 65, which adds to the central midfield. He also lends 10% of his Defense (4 points) to the central defense and 10% of his attack value (0.75 × 50 + 0.25 × 30 = 45), that is 4.5 points, to the central attack."
+          },
+          {
+            "q": "Example: flank midfield",
+            "a": "Pablo Ruiz, a wide midfielder with Lateral 70, Midfield 60, Pass 50, Shot 55 and Dribbling 65: his midfield value is 0.7 × 60 + 0.3 × 50 = 57. For his flank's midfield he is worth 0.5 × 70 + 0.5 × 57 = 63.5 (the other half of the zone comes from the full-back), and he adds 65% of 57, that is 37.05, to the central midfield. Since in a 4-4-2 he is also his flank's attacker, his attack value (0.75 × 55 + 0.25 × 65 = 57.5) gives the flank attack 0.5 × 70 + 0.5 × 57.5 = 63.75."
+          },
+          {
+            "q": "Example: central attack",
+            "a": "Diego Navarro, a striker with Shot 74, Dribbling 60 and Pass 45: his attack value is 0.75 × 74 + 0.25 × 60 = 70.5, which adds to the central attack. If he is the one who shoots through the centre, his shooting value (0.7 × 74 + 0.15 × 45 + 0.15 × 60 = 67.55) is also added to that chance's attack."
+          },
+          {
+            "q": "Example: flank attack",
+            "a": "Leo Campos, a 4-3-3 winger with Lateral 72, Shot 62, Dribbling 70 and Pass 55: his attack value is 0.75 × 62 + 0.25 × 70 = 64. He adds 0.5 × 72 + 0.5 × 64 = 68 to his flank and half of his attack value, 32, to the central attack. If he shoots down the flank, his shooting value is 0.5 × 62 + 0.2 × 72 + 0.15 × 55 + 0.15 × 70 = 64.15."
+          },
+          {
             "q": "How do Stamina, Experience and mentality affect the zones?",
             "a": "They affect every zone at once, because they change the players who make them up. Stamina decides how tired they get: a Stamina-0 player loses up to 30% of his skills after 90 minutes (more in an attacking side, less in a defensive one) and a Stamina-99 player loses nothing. Experience improves all his skills, by up to 5% at 99. An attacking mentality multiplies your three attacks by 1.08 and your three defenses by 0.92; a defensive one does the opposite. Midfield does not change."
           },
@@ -2777,6 +2809,10 @@
           {
             "q": "Which specialties matter in defense?",
             "a": "Enforcer: +6% Defense, the simplest direct boost for the central and flank defense. Speedster: as a centre-back or full-back he halves a rival Speedster's breakaways and, as a centre-back, a Dribbler's bonus. Aerial: as a centre-back he halves a rival Aerial's flank bonus. Those counters stop working if that defender is sent off, injured or leaves the pitch. Playmaker takes 20% off Defense, so he is a poor fit for this zone."
+          },
+          {
+            "q": "Example: how a specialty and tiredness change those figures",
+            "a": "Marcos Vidal (Defense 70) as an Enforcer performs at 74 in the central defense. Álvaro Soto as a Playmaker in a balanced side becomes Midfield 73 and Pass 63 (and Defense 32): his midfield value rises from 65 to 70; in an attacking side, with Midfield 75 and Pass 64, to 71.7. And with Stamina 40, a player keeps 91% of his skills at 45 minutes and 82% at 90 in a balanced side: Marcos's Defense 70 drops to 64 and then to 57."
           },
           {
             "q": "Are there specialties that matter in no zone?",

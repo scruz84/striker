@@ -2757,6 +2757,38 @@
             "a": "Juntas forman el valor de ataque de un jugador: 75% Disparo y 25% Regate. Es lo que suman los delanteros centro al ataque central, los extremos de un 4-3-3 (la mitad de su valor al centro y la otra mitad a su banda) y, en menor medida, los medios centro (10%). Además, en cada ocasión dispara un delantero el 70% de las veces, un medio el 20% y un defensa el 10%, y su valor de remate se suma al ataque: 70% Disparo, 15% Pase y 15% Regate por el centro; 50% Disparo, 20% Lateral, 15% Pase y 15% Regate por una banda."
           },
           {
+            "q": "Ejemplos: ¿qué puntuación aporta un jugador a su zona?",
+            "a": "Los ejemplos siguientes usan jugadores ficticios, un 4-4-2 y mentalidad equilibrada, salvo que se diga otra cosa. La cifra de cada uno es lo que suma él a su zona antes de la mezcla del 15% con las zonas contiguas, de la ventaja de jugar en casa y de la mentalidad. Las habilidades van de 0 a 99 y el resultado se compara con el del rival, así que lo que importa es la diferencia."
+          },
+          {
+            "q": "Ejemplo: portero",
+            "a": "Hugo Ferrer, portero con Portero 72: suma 72 a la defensa de la zona por donde llegue cada ocasión. Si la defensa central rival vale 110, un tiro por el centro se enfrenta a 110 + 72 = 182. Sus demás habilidades no cuentan."
+          },
+          {
+            "q": "Ejemplo: defensa central",
+            "a": "Marcos Vidal, central con Defensa 70, Medio 40 y Pase 50: aporta 70 a la defensa central, su Defensa completa. Además presta a la zona de medio campo el 10% de su valor de medio (0,7 × 40 + 0,3 × 50 = 43), es decir 4,3 puntos. Si fuera Guerrero, su Defensa efectiva sería 74 (70 × 1,06) y aportaría 74."
+          },
+          {
+            "q": "Ejemplo: defensa de banda",
+            "a": "Iván Cortés, lateral con Lateral 65, Defensa 55 y Medio 45: aporta a la defensa de su banda 0,5 × 65 + 0,5 × 55 = 60 (en una defensa de tres, 0,35 × 65 + 0,65 × 55 = 58,5). Además aporta al medio de esa banda 0,5 × 65 + 0,5 × 45 = 55."
+          },
+          {
+            "q": "Ejemplo: medio campo central",
+            "a": "Álvaro Soto, medio centro con Medio 68, Pase 58, Defensa 40, Disparo 50 y Regate 30: su valor de medio es 0,7 × 68 + 0,3 × 58 = 65, que suma al medio campo central. También presta a la defensa central el 10% de su Defensa (4 puntos) y al ataque central el 10% de su valor de ataque (0,75 × 50 + 0,25 × 30 = 45), es decir 4,5 puntos."
+          },
+          {
+            "q": "Ejemplo: medio campo de banda",
+            "a": "Pablo Ruiz, medio de banda con Lateral 70, Medio 60, Pase 50, Disparo 55 y Regate 65: su valor de medio es 0,7 × 60 + 0,3 × 50 = 57. Para el medio de su banda vale 0,5 × 70 + 0,5 × 57 = 63,5 (la otra mitad de la zona la pone el lateral), y al medio central aporta el 65% de 57, es decir 37,05. Como en un 4-4-2 es también el atacante de su banda, su valor de ataque (0,75 × 55 + 0,25 × 65 = 57,5) le da al ataque de banda 0,5 × 70 + 0,5 × 57,5 = 63,75."
+          },
+          {
+            "q": "Ejemplo: ataque central",
+            "a": "Diego Navarro, delantero con Disparo 74, Regate 60 y Pase 45: su valor de ataque es 0,75 × 74 + 0,25 × 60 = 70,5, que suma al ataque central. Si es él quien dispara por el centro, su valor de remate (0,7 × 74 + 0,15 × 45 + 0,15 × 60 = 67,55) se suma además al ataque de esa ocasión."
+          },
+          {
+            "q": "Ejemplo: ataque de banda",
+            "a": "Leo Campos, extremo de un 4-3-3 con Lateral 72, Disparo 62, Regate 70 y Pase 55: su valor de ataque es 0,75 × 62 + 0,25 × 70 = 64. A su banda aporta 0,5 × 72 + 0,5 × 64 = 68 y al ataque central la mitad de su valor de ataque, 32. Si dispara él por la banda, su valor de remate es 0,5 × 62 + 0,2 × 72 + 0,15 × 55 + 0,15 × 70 = 64,15."
+          },
+          {
             "q": "¿Cómo influyen Resistencia, Experiencia y la mentalidad en las zonas?",
             "a": "Afectan a todas las zonas a la vez, porque cambian a los jugadores que las forman. La Resistencia decide cuánto se cansan: un jugador con Resistencia 0 pierde hasta el 30% de sus habilidades al cabo de 90 minutos (más en un equipo ofensivo, menos en uno defensivo) y con Resistencia 99 no pierde nada. La Experiencia mejora todas sus habilidades, hasta un 5% con 99. La mentalidad ofensiva multiplica por 1,08 tus tres ataques y por 0,92 tus tres defensas; la defensiva, al revés. El medio campo no cambia."
           },
@@ -2771,6 +2803,10 @@
           {
             "q": "¿Qué especialidades pesan en la defensa?",
             "a": "Guerrero: +6% de Defensa, la mejora directa más sencilla para la defensa central y de banda. Velocista: como central o lateral reduce a la mitad los contraataques de un Velocista rival y, como central, el bonus de un Regateador. Aéreo: como central reduce a la mitad la ventaja por banda de un Aéreo rival. Esos contrapesos dejan de funcionar si ese defensa es expulsado, se lesiona o sale del campo. Organizador resta un 20% de Defensa, así que no conviene en esta zona."
+          },
+          {
+            "q": "Ejemplo: cómo cambian las cifras una especialidad y el cansancio",
+            "a": "Marcos Vidal (Defensa 70) como Guerrero rinde 74 en la defensa central. Álvaro Soto como Organizador en un equipo equilibrado pasa a Medio 73 y Pase 63 (y a Defensa 32): su valor de medio sube de 65 a 70; en un equipo ofensivo, con Medio 75 y Pase 64, a 71,7. Y con Resistencia 40, un jugador conserva el 91% de sus habilidades a los 45 minutos y el 82% a los 90 en un equipo equilibrado: la Defensa 70 de Marcos queda en 64 y en 57."
           },
           {
             "q": "¿Hay especialidades que no pesan en ninguna zona?",

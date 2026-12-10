@@ -25,6 +25,10 @@ context: |
   - Nothing a team owner can see outside a match page (results, injuries, skill changes,
     notifications) may become visible before that match's live replay finishes.
   - CPU (AI) teams act only through the same production functions and validation a human uses.
+  - Any change to the game engine (match simulation, zone ratings, skills, specialties, experience,
+    fatigue, mentality, set pieces, formations or their constants) also updates the in-app Help page
+    (help.sections.* in the locale files, including the worked examples of the "zones" section) so
+    that it keeps agreeing with the specs and the code.
   - Every user-facing string is i18n'd in frontend/src/i18n/locales/{en,es}.json; a new
     notification also needs its Spanish template in backend/common/notificationtranslations.go.
   - Economy changes are checked with `ECON_SIM=1 go test ./engine -run TestEconomySimulation -v`.
@@ -42,4 +46,5 @@ rules:
     - Name the migration file, the TRANSACTION_* reasons and the notification keys a change adds
   tasks:
     - Include updating the affected specs' Code map and the en/es locale files when relevant
+    - When the change touches the game engine, include a task updating the Help page (help.sections.* in both locale files, with its worked examples and test)
     - End with backend `go build ./... && go vet ./... && go test ./...` and frontend `npx tsc --noEmit && npx oxlint && npx vitest run`
