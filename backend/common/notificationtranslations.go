@@ -41,6 +41,7 @@ var spanishNotificationTemplates = map[string]string{
 	"notifications.messages.preContractRetired":      "{{player}} se ha retirado: su precontrato contigo queda sin efecto",
 	"notifications.messages.counterExpiredBuyer":     "Tu oferta por {{player}} ha caducado: no respondiste a la contraoferta de {{counter}} de {{team}}",
 	"notifications.messages.cupChampion":             "¡{{team}} ha ganado la copa!",
+	"notifications.messages.divisionCupChampion":     "¡{{team}} ha ganado la copa de división!",
 	"notifications.messages.regionalCupQualified":    "{{team}} se ha clasificado para la copa internacional (edición {{edition}}) y se enfrenta a {{opponent}} en la primera ronda",
 	"notifications.messages.regionalCupQualifiedBye": "{{team}} se ha clasificado para la copa internacional (edición {{edition}}) y pasa directo en la primera ronda",
 	"notifications.messages.regionalCupWildcard":     "{{team}} entra como comodín en la copa internacional (edición {{edition}}) y se enfrenta a {{opponent}} en la primera ronda",

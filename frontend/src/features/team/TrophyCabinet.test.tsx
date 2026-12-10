@@ -67,6 +67,14 @@ describe('TrophyCabinet', () => {
   })
 })
 
+it('TrophyCabinet shows a division cup win as its own title', async () => {
+  await i18n.changeLanguage('en')
+  renderCabinet([entry(4, 12, 'Second', { cupResult: 'DivisionChampion' })])
+
+  expect(screen.getAllByText('Division cup winner').length).toBeGreaterThan(0)
+  expect(screen.queryByText('DivisionChampion')).toBeNull()
+})
+
 describe('HonoursSummary', () => {
   beforeEach(async () => {
     await i18n.changeLanguage('en')
@@ -84,6 +92,20 @@ describe('HonoursSummary', () => {
     )
 
     expect(screen.getByTestId('honours-summary')).toHaveTextContent('League titles 2 · Cups 1 · European Cup 1')
+  })
+
+  it('counts division cups apart from National Cups', () => {
+    render(
+      <HonoursSummary
+        history={[
+          entry(4, 12, 'Second', { cupResult: 'DivisionChampion' }),
+          entry(3, 12, 'Second', { cupResult: 'DivisionChampion' }),
+          entry(2, 7, 'First', { cupResult: 'Champion' }),
+        ]}
+      />,
+    )
+
+    expect(screen.getByTestId('honours-summary')).toHaveTextContent('Cups 1 · Division cups 2')
   })
 
   it('shows nothing for a club without titles', () => {

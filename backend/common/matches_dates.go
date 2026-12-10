@@ -43,3 +43,31 @@ func queryOptionalTime(dbCtx *DatabaseContext, query string, args ...any) (*time
 	}
 	return &latest.Time, nil
 }
+
+const getLeagueMatchdayDatesStmtSql = "SELECT league_id, week_number, min(match_date) FROM matches " +
+	"WHERE league_id = ANY($1) AND season = $2 GROUP BY league_id, week_number ORDER BY league_id, week_number"
+
+// GetLeagueMatchdayDates returns, for each of leagueIds that already has fixtures for season, the
+// kickoff of each of its matchdays in order (the earliest match of each week_number). A league
+// with no fixtures for season is left out.
+func GetLeagueMatchdayDates(dbCtx *DatabaseContext, leagueIds []int64, season int) (map[int64][]time.Time, error) {
+	dates := make(map[int64][]time.Time, len(leagueIds))
+	if len(leagueIds) == 0 {
+		return dates, nil
+	}
+	rows, err := dbCtx.Db.Query(getLeagueMatchdayDatesStmtSql, leagueIds, season)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var leagueId int64
+		var week int
+		var date time.Time
+		if err := rows.Scan(&leagueId, &week, &date); err != nil {
+			return nil, err
+		}
+		dates[leagueId] = append(dates[leagueId], date)
+	}
+	return dates, rows.Err()
+}

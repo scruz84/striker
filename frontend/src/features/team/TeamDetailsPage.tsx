@@ -31,6 +31,7 @@ import {
   useAcademy,
   useCupDetails,
   useLatestCupId,
+  useLatestDivisionCupId,
   useLatestInternationalCupId,
   useMe,
   usePromoteFromAcademy,
@@ -125,6 +126,8 @@ export function TeamDetailsPage() {
   const teamCountry = !isNationalTeam && !dissolvedSeason ? teamDetails?.team.country : undefined
   const { data: latestCup } = useLatestCupId(teamCountry)
   const { data: cupDetails } = useCupDetails(latestCup?.cupId)
+  const { data: latestDivisionCup } = useLatestDivisionCupId(teamCountry ? teamDetails?.team.divisionId : undefined)
+  const { data: divisionCupDetails } = useCupDetails(latestDivisionCup?.cupId)
   const region = teamCountry ? regionForCountry(teamCountry) : undefined
   const { data: latestInternationalCup } = useLatestInternationalCupId(region)
   const { data: internationalCupDetails } = useCupDetails(latestInternationalCup?.cupId)
@@ -135,6 +138,11 @@ export function TeamDetailsPage() {
 
   const isOwnTeam = userTeam?.team.id === teamDetails.team.id
   const cupStatus = teamCupStatus(cupDetails, teamDetails.team.id)
+  // A division cup of an older season than the National Cup is history (see CupPage).
+  const divisionCupStatus =
+    divisionCupDetails && (!cupDetails || divisionCupDetails.cup.season >= cupDetails.cup.season)
+      ? teamCupStatus(divisionCupDetails, teamDetails.team.id)
+      : 'none'
   const internationalCupStatus = teamCupStatus(internationalCupDetails, teamDetails.team.id)
   const displayName = isNationalTeam
     ? t(COUNTRY_NAME_KEYS[teamDetails.team.country] ?? teamDetails.team.country)
@@ -173,6 +181,7 @@ export function TeamDetailsPage() {
                 label={`${formatDivisionName(t, teamDetails.team.divisionName)} · ${t('subheader.position', { count: teamDetails.team.classificationPosition, ordinal: true })}`}
               />
               <CupStatusChip label={t('team.cup.domestic')} status={cupStatus} />
+              <CupStatusChip label={t('team.cup.division')} status={divisionCupStatus} />
               <CupStatusChip label={t('team.cup.international')} status={internationalCupStatus} />
             </Stack>
           )}
@@ -342,8 +351,9 @@ const CHAMPION_COLOR = '#D4AF37'
 // The regional cups in the International Cup page's tab order, for the honours summary.
 const INTERNATIONAL_CUP_ORDER = ['europe', 'americas', 'asia', 'africa']
 
-// The stored domestic cup result of a cup win (common.RecordSeasonHistoryCupResult).
+// The stored domestic cup results of a cup win (common.CupResultChampion / CupResultDivisionChampion).
 const CUP_WINNER_RESULT = 'Champion'
+const DIVISION_CUP_WINNER_RESULT = 'DivisionChampion'
 
 function internationalCupName(t: TFunction, region: string): string {
   return INTERNATIONAL_CUP_ORDER.includes(region) ? t(`cup.names.${region}`) : t('cup.names.international')
@@ -355,6 +365,7 @@ export function HonoursSummary({ history }: { history: SeasonHistoryEntry[] }) {
   const { t } = useTranslation()
   const leagues = history.filter((entry) => entry.finalPosition === 1 && entry.leagueTier === 1).length
   const cups = history.filter((entry) => entry.cupResult === CUP_WINNER_RESULT).length
+  const divisionCups = history.filter((entry) => entry.cupResult === DIVISION_CUP_WINNER_RESULT).length
   const international = new Map<string, number>()
   for (const entry of history) {
     if (entry.internationalCup) {
@@ -369,6 +380,7 @@ export function HonoursSummary({ history }: { history: SeasonHistoryEntry[] }) {
   const items = [
     ...(leagues > 0 ? [`${t('team.honoursLeague')} ${leagues}`] : []),
     ...(cups > 0 ? [`${t('team.honoursCup')} ${cups}`] : []),
+    ...(divisionCups > 0 ? [`${t('team.honoursDivisionCup')} ${divisionCups}`] : []),
     ...regions.map((region) => `${internationalCupName(t, region)} ${international.get(region)}`),
   ]
   if (items.length === 0) {
@@ -403,7 +415,13 @@ export function TrophyCabinet({ history }: { history: SeasonHistoryEntry[] }) {
         <Chip
           size="small"
           color="primary"
-          label={entry.cupResult === CUP_WINNER_RESULT ? t('team.cupWinner') : entry.cupResult}
+          label={
+            entry.cupResult === CUP_WINNER_RESULT
+              ? t('team.cupWinner')
+              : entry.cupResult === DIVISION_CUP_WINNER_RESULT
+                ? t('team.divisionCupWinner')
+                : entry.cupResult
+          }
         />
       )}
       {entry.internationalCup && (

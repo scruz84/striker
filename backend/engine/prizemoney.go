@@ -19,6 +19,11 @@ const PrizeMoneyPoolTier3 = 50000
 const CupPrizePerRound = 5000
 const CupChampionBonus = 100000
 
+// DivisionCupPrizePerRound and DivisionCupChampionBonus are CupPrizePerRound and CupChampionBonus
+// for a division cup, the cup of a league group whose tier did not fit in the national cup.
+const DivisionCupPrizePerRound = 2000
+const DivisionCupChampionBonus = 25000
+
 func prizePoolForTier(tier int) int64 {
 	switch tier {
 	case 1:
@@ -82,31 +87,43 @@ func awardLeaguePrizeMoney(dbCtx *common.DatabaseContext, tier int, standings []
 
 // awardCupRoundPrize pays a cup tie's winner for advancing - see simulateCupTie. A promotion
 // playoff tie pays nothing of its own (see openspec/specs/league-pyramid "Playoff match"): its
-// winner earns only the gate and sponsorship every match pays.
+// winner earns only the gate and sponsorship every match pays. A division cup pays
+// DivisionCupPrizePerRound instead of CupPrizePerRound.
 func awardCupRoundPrize(dbCtx *common.DatabaseContext, cupId int64, winnerTeamId int64, round int) {
-	if playoff, err := common.IsPlayoffCup(dbCtx, cupId); err != nil {
-		log.Errorf("error checking whether cup %d is a playoff before its round prize: %s", cupId, err)
-		return
-	} else if playoff {
+	cup, err := common.GetCup(dbCtx, cupId)
+	if err != nil {
+		log.Errorf("error reading cup %d before its round prize: %s", cupId, err)
 		return
 	}
-	amount := int64(CupPrizePerRound * round)
+	if cup.Kind == common.CupKindPlayoff {
+		return
+	}
+	perRound, label := CupPrizePerRound, "Cup"
+	if cup.IsDivisionCup() {
+		perRound, label = DivisionCupPrizePerRound, "Division cup"
+	}
+	amount := int64(perRound * round)
 	if amount <= 0 {
 		// No round is numbered below 1; a 0 here means the caller lost the tie's round, and a
 		// "Cup round 0 prize money" row of 0 would only clutter the ledger.
 		log.Errorf("cup %d: no round prize for round %d", cupId, round)
 		return
 	}
-	description := fmt.Sprintf("Cup round %d prize money", round)
+	description := fmt.Sprintf("%s round %d prize money", label, round)
 	if err := common.AdjustTeamBudget(dbCtx, winnerTeamId, amount, common.TRANSACTION_PRIZE_MONEY, description); err != nil {
 		log.Errorf("error awarding cup round prize money to team %d: %s", winnerTeamId, err)
 	}
 }
 
 // awardCupChampionBonus pays the cup's eventual winner a one-off bonus on top of what it
-// already earned advancing round by round - see advanceCup.
-func awardCupChampionBonus(dbCtx *common.DatabaseContext, championTeamId int64) {
-	if err := common.AdjustTeamBudget(dbCtx, championTeamId, CupChampionBonus, common.TRANSACTION_PRIZE_MONEY, "Cup champion bonus"); err != nil {
+// already earned advancing round by round - see advanceCup. A division cup's champion gets
+// DivisionCupChampionBonus.
+func awardCupChampionBonus(dbCtx *common.DatabaseContext, cup common.Cup, championTeamId int64) {
+	amount, description := int64(CupChampionBonus), "Cup champion bonus"
+	if cup.IsDivisionCup() {
+		amount, description = DivisionCupChampionBonus, "Division cup champion bonus"
+	}
+	if err := common.AdjustTeamBudget(dbCtx, championTeamId, amount, common.TRANSACTION_PRIZE_MONEY, description); err != nil {
 		log.Errorf("error awarding cup champion bonus to team %d: %s", championTeamId, err)
 	}
 }

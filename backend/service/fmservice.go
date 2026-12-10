@@ -352,6 +352,7 @@ func registerV1Routes(router *gin.Engine, dbCtx *common.DatabaseContext) {
 	v1CupGroup.Use(activity)
 	v1CupGroup.GET("/latest/:country", handlers.LatestCupHandler(dbCtx))
 	v1CupGroup.GET("/latest-international/:region", handlers.LatestInternationalCupHandler(dbCtx))
+	v1CupGroup.GET("/latest-division/:leagueId", handlers.LatestDivisionCupHandler(dbCtx))
 	v1CupGroup.GET("/:"+handlers.ID, handlers.CupDetailsHandler(dbCtx))
 	v1CupGroup.GET("/ties/:"+handlers.ID+"/events", handlers.CupTieEventsHandler(dbCtx))
 	v1CupGroup.GET("/ties/:"+handlers.ID+"/live", handlers.LiveCupTieHandler(dbCtx))
