@@ -147,13 +147,11 @@ func StartAiActivityScheduler(aiActivityJob quartz.Job) {
 }
 
 func StartLiveBroadcastRecoveryScheduler(liveBroadcastRecoveryJob quartz.Job) {
-	// Every 5 minutes is frequent enough to close a stale broadcast (see
-	// engine.RecoverStaleLiveBroadcasts) promptly after it crosses common.LiveMatchStaleTimeout
-	// (18 minutes) without needing per-minute granularity - staleness is itself only measured in
-	// minutes, so a few minutes' extra delay in detecting it is immaterial. Same cadence as
-	// StartAdvanceSeasonScheduler/StartAiActivityScheduler for the same reason: cheap per tick (a
-	// small, already-"live" set of matches plus a couple of Redis reads each).
-	scheduleJob(liveBroadcastRecoveryJob, "0 */5 * * * *", "live_broadcast_recovery")
+	// Every minute: a broadcaster's lease lapses within common.BroadcastLeaseTTL of an engine
+	// restart killing it, and each pass then resumes its replay (see engine.RecoverLiveBroadcasts) -
+	// so viewers miss at most a couple of minutes, which the resumed replay catches up at once.
+	// Cheap per tick: a small, already-"live" set of matches plus a few Redis reads each.
+	scheduleJob(liveBroadcastRecoveryJob, "0 * * * * *", "live_broadcast_recovery")
 }
 
 func WaitUntilFinish() {

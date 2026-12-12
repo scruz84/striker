@@ -27,12 +27,13 @@ func LiveBroadcastCutoff() time.Time {
 // LiveMatchStaleTimeout bounds how long a live broadcast's channel can go without a new message
 // before it's treated as dead rather than merely between minutes - shared by
 // handlers.serveLiveMatch (which falls back to reporting the already-known final result to its
-// one open connection once this elapses) and engine.RecoverStaleLiveBroadcasts (which closes the
-// channel itself, for every current and future viewer at once, once it does). Lives here rather
-// than in either of those packages so both can reference the same value without a cycle (handlers
-// and engine both already import common). A backend crash or redeploy kills
-// engine.BroadcastMatchLive's goroutine outright, with nothing left to ever publish a "complete"
-// for that channel again.
+// one open connection once this elapses) and engine.RecoverLiveBroadcasts (which closes the
+// channel itself, for every current and future viewer at once, once it does, but only for a replay
+// it cannot resume from the stored result). Lives here rather than in either of those packages so
+// both can reference the same value without a cycle (handlers and engine both already import
+// common). Both are last resorts: a backend crash or redeploy kills engine.BroadcastMatchLive's
+// goroutine outright, and engine.RecoverLiveBroadcasts resumes that replay within a couple of
+// minutes (see common.BroadcastLeaseTTL), long before this elapses.
 //
 // It has to clear the halftime pause (engine.liveMatchHalftimeDelay, 15 real minutes) by a
 // comfortable margin, or a perfectly healthy broadcast's halftime break would trip it - a var

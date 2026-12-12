@@ -1,8 +1,10 @@
 package engine
 
 import (
-	"github.com/scruz84/striker/common"
 	"time"
+
+	"github.com/scruz84/striker/common"
+	log "github.com/sirupsen/logrus"
 )
 
 // liveMatchMinuteDelay paces the broadcast of an already-simulated match's minutes: real
@@ -95,102 +97,195 @@ func MaxBroadcastDuration() time.Duration {
 // notification has no equivalent per-viewer gating, so it has to not exist yet instead). Pacing
 // minute 1 itself against matchDate (rather than publishing it immediately) keeps that guarantee
 // intact for an on-time match too: nothing publishes before kickoff has actually arrived.
+//
+// Every broadcast holds its channel's lease (common.LiveMatchHub.AcquireBroadcastLease) while it
+// runs and renews it while it sleeps, so an engine restart or crash - which kills this goroutine -
+// is noticed within common.BroadcastLeaseTTL and the replay resumed where it stopped (see
+// RecoverLiveBroadcasts) instead of leaving the channel silent. A broadcast whose lease another
+// broadcaster already holds (recovery got there first) publishes nothing: that one runs it.
 func BroadcastMatchLive(dbCtx *common.DatabaseContext, channel string, match *common.MatchSimulation, matchDate time.Time, onComplete func()) {
-	instants := append([]common.MatchInstant(nil), *match.MatchInstants...)
+	token, acquired, err := dbCtx.LiveHub.AcquireBroadcastLease(channel)
+	if err != nil {
+		// Redis is unreachable: publish as before leases existed, every Publish logs its own error.
+		log.Errorf("error acquiring the broadcast lease of %s, broadcasting anyway: %s", channel, err)
+	} else if !acquired {
+		log.Infof("live broadcast for %s is already running elsewhere, not starting a second one", channel)
+		return
+	}
+	go runBroadcast(dbCtx, channel, token, broadcastPlan(match), 0, matchDate, onComplete)
+}
+
+// plannedMessage is one message of a replay and when it publishes: matchDate + offset, or at once
+// when paced is false (the lineups, published as soon as the broadcast starts).
+type plannedMessage struct {
+	paced  bool
+	offset time.Duration
+	msg    common.LiveMatchMessage
+}
+
+// broadcastPlan lays out every message a match's replay publishes, in order: the lineups, then for
+// each minute its events and its instant (plus the half-time message after the first half's last
+// minute), and finally "complete". It is a pure function of the match, so a replay resumed from
+// the stored match (see RecoverLiveBroadcasts) publishes exactly the messages the interrupted one
+// had not reached yet.
+func broadcastPlan(match *common.MatchSimulation) []plannedMessage {
+	var instants []common.MatchInstant
+	if match.MatchInstants != nil {
+		instants = *match.MatchInstants
+	}
 	// Keyed by clock minute and added minute: 45 and 45+1 are different minutes of the replay.
 	eventsByMinute := make(map[[2]int][]common.Event)
-	for _, event := range *match.Events {
-		key := [2]int{event.Minute, event.AddedMinute}
-		eventsByMinute[key] = append(eventsByMinute[key], event)
+	if match.Events != nil {
+		for _, event := range *match.Events {
+			key := [2]int{event.Minute, event.AddedMinute}
+			eventsByMinute[key] = append(eventsByMinute[key], event)
+		}
 	}
 
 	// match.HomeLineup/AwayLineup are always the XI submitted before kickoff - nothing in the
 	// simulation pipeline ever updates them when a substitution happens (see
 	// common.ApplySubstitutionToLineup's doc comment) - so these two local copies are what
-	// actually evolve as the broadcast replays SUBSTITUTION events below, never the originals.
+	// actually evolve as the plan replays SUBSTITUTION events below, never the originals.
 	homeLineup := common.CopyLineup(match.HomeLineup)
 	awayLineup := common.CopyLineup(match.AwayLineup)
 	// Every viewer gets the broadcast: the captain's armband is public, the set-piece takers aren't.
 	common.RedactLineupTakers(homeLineup)
 	common.RedactLineupTakers(awayLineup)
 
-	go func() {
-		// Published once, before the first "instant". A cup tie or friendly missing either
-		// lineup (shouldn't normally happen, but the zero value leaves these nil either way) just
-		// skips it - a live viewer then falls back to the team-level qualification comparison
-		// only, same as before this existed.
-		if homeLineup != nil && awayLineup != nil && match.HomePlayers != nil && match.AwayPlayers != nil {
-			dbCtx.LiveHub.Publish(channel, common.LiveMatchMessage{
-				Type:        "lineups",
-				HomeLineup:  homeLineup,
-				AwayLineup:  awayLineup,
-				HomePlayers: match.HomePlayers,
-				AwayPlayers: match.AwayPlayers,
-			})
-		}
+	plan := make([]plannedMessage, 0, 2*len(instants)+len(eventsByMinute)+2)
+	// Published once, before the first "instant". A cup tie or friendly missing either lineup
+	// (shouldn't normally happen, but the zero value leaves these nil either way) just skips it - a
+	// live viewer then falls back to the team-level qualification comparison only.
+	if homeLineup != nil && awayLineup != nil && match.HomePlayers != nil && match.AwayPlayers != nil {
+		plan = append(plan, plannedMessage{msg: common.LiveMatchMessage{
+			Type:        "lineups",
+			HomeLineup:  common.CopyLineup(homeLineup),
+			AwayLineup:  common.CopyLineup(awayLineup),
+			HomePlayers: match.HomePlayers,
+			AwayPlayers: match.AwayPlayers,
+		}})
+	}
 
-		// homeGoals/awayGoals is tracked from each Event's own HomeGoals/AwayGoals (set from
-		// match.HomeGoals/match.AwayGoals at the instant it was recorded - see ScorerSimulation and
-		// friends), not from the MatchInstant snapshot below: InitialSimulation appends that
-		// snapshot at the start of its minute's pipeline stage, before ScorerSimulation runs for
-		// that same minute, so instant.HomeGoals/AwayGoals always lag a goal scored that minute by
-		// one full minute of broadcast - the scoreboard's minute counter would tick forward on
-		// schedule while the score itself stayed stuck at the pre-goal count until the next
-		// instant. Events, appended after whichever stage actually changed the score, don't have
-		// that lag.
-		homeGoals, awayGoals := 0, 0
-		// The minute the replay ended on, which the "complete" message carries (90+N for a full
-		// match, earlier for one abandoned for lack of players).
-		lastMinute, lastAddedMinute := secondHalfLastMinute, match.SecondHalfAddedTime
-		if len(instants) > 0 {
-			lastMinute, lastAddedMinute = 0, 0
+	// homeGoals/awayGoals is tracked from each Event's own HomeGoals/AwayGoals (set from
+	// match.HomeGoals/match.AwayGoals at the instant it was recorded - see ScorerSimulation and
+	// friends), not from the MatchInstant snapshot below: InitialSimulation appends that snapshot
+	// at the start of its minute's pipeline stage, before ScorerSimulation runs for that same
+	// minute, so instant.HomeGoals/AwayGoals always lag a goal scored that minute by one full
+	// minute of broadcast - the scoreboard's minute counter would tick forward on schedule while
+	// the score itself stayed stuck at the pre-goal count until the next instant. Events, appended
+	// after whichever stage actually changed the score, don't have that lag.
+	homeGoals, awayGoals := 0, 0
+	// The minute the replay ended on, which the "complete" message carries (90+N for a full
+	// match, earlier for one abandoned for lack of players).
+	lastMinute, lastAddedMinute := secondHalfLastMinute, match.SecondHalfAddedTime
+	if len(instants) > 0 {
+		lastMinute, lastAddedMinute = 0, 0
+	}
+	for _, instant := range instants {
+		offset := minutePublishOffset(instant.Minute, instant.AddedMinute)
+		for _, event := range eventsByMinute[[2]int{instant.Minute, instant.AddedMinute}] {
+			e := event
+			homeGoals, awayGoals = e.HomeGoals, e.AwayGoals
+			msg := common.LiveMatchMessage{
+				Type: "event", Event: &e, HomeGoals: homeGoals, AwayGoals: awayGoals,
+			}
+			// A substitution changes who's actually on the pitch - update this replay's own
+			// evolving lineup copies and publish a snapshot of them alongside the event itself, so
+			// a live viewer's head-to-head pitch (MatchHeadToHeadPitch, fed by these same
+			// homeLineup/awayLineup fields via useLiveMatch) reflects it instead of staying frozen
+			// at the starting XI for the rest of the match.
+			if e.EventType == common.SUBSTITUTION {
+				common.ApplySubstitutionToLineup(homeLineup, e)
+				common.ApplySubstitutionToLineup(awayLineup, e)
+				msg.HomeLineup = common.CopyLineup(homeLineup)
+				msg.AwayLineup = common.CopyLineup(awayLineup)
+			}
+			plan = append(plan, plannedMessage{paced: true, offset: offset, msg: msg})
 		}
-		for _, instant := range instants {
-			if wait := time.Until(matchDate.Add(minutePublishOffset(instant.Minute, instant.AddedMinute))); wait > 0 {
-				time.Sleep(wait)
-			}
-			for _, event := range eventsByMinute[[2]int{instant.Minute, instant.AddedMinute}] {
-				e := event
-				homeGoals, awayGoals = e.HomeGoals, e.AwayGoals
-				msg := common.LiveMatchMessage{
-					Type: "event", Event: &e, HomeGoals: homeGoals, AwayGoals: awayGoals,
-				}
-				// A substitution changes who's actually on the pitch - update this broadcast's
-				// own evolving lineup copies and publish them alongside the event itself, so a
-				// live viewer's head-to-head pitch (MatchHeadToHeadPitch, fed by these same
-				// homeLineup/awayLineup fields via useLiveMatch) reflects it instead of staying
-				// frozen at the starting XI for the rest of the match.
-				if e.EventType == common.SUBSTITUTION {
-					common.ApplySubstitutionToLineup(homeLineup, e)
-					common.ApplySubstitutionToLineup(awayLineup, e)
-					msg.HomeLineup = homeLineup
-					msg.AwayLineup = awayLineup
-				}
-				dbCtx.LiveHub.Publish(channel, msg)
-			}
-			i := instant
-			dbCtx.LiveHub.Publish(channel, common.LiveMatchMessage{
-				Type: "instant", Instant: &i, HomeGoals: homeGoals, AwayGoals: awayGoals,
-			})
-			// Half time comes after the last minute of the first half: 45 plus its added time.
-			if instant.Minute == liveMatchHalftimeMinute && instant.AddedMinute == match.FirstHalfAddedTime {
-				dbCtx.LiveHub.Publish(channel, common.LiveMatchMessage{
-					Type: "halftime", HomeGoals: homeGoals, AwayGoals: awayGoals,
-					Minute: instant.Minute, AddedMinute: instant.AddedMinute,
-				})
-			}
-			lastMinute, lastAddedMinute = instant.Minute, instant.AddedMinute
+		i := instant
+		plan = append(plan, plannedMessage{paced: true, offset: offset, msg: common.LiveMatchMessage{
+			Type: "instant", Instant: &i, HomeGoals: homeGoals, AwayGoals: awayGoals,
+		}})
+		// Half time comes after the last minute of the first half: 45 plus its added time.
+		if instant.Minute == liveMatchHalftimeMinute && instant.AddedMinute == match.FirstHalfAddedTime {
+			plan = append(plan, plannedMessage{paced: true, offset: offset, msg: common.LiveMatchMessage{
+				Type: "halftime", HomeGoals: homeGoals, AwayGoals: awayGoals,
+				Minute: instant.Minute, AddedMinute: instant.AddedMinute,
+			}})
 		}
-		// Falls back to the match's own authoritative final score rather than whatever the last
-		// event happened to leave homeGoals/awayGoals at - the two always agree except when the
-		// match was abandoned before kickoff for a side falling to MinPlayersToContinueMatch (see
-		// applyForfeitIfUnderstaffed), which leaves `instants` empty and the loop above never runs,
-		// so homeGoals/awayGoals would otherwise still be sitting at their initial 0-0 here.
-		homeGoals, awayGoals = match.HomeGoals, match.AwayGoals
-		dbCtx.LiveHub.Publish(channel, common.LiveMatchMessage{
-			Type: "complete", HomeGoals: homeGoals, AwayGoals: awayGoals,
-			Minute: lastMinute, AddedMinute: lastAddedMinute,
-		})
-		onComplete()
-	}()
+		lastMinute, lastAddedMinute = instant.Minute, instant.AddedMinute
+	}
+	// Falls back to the match's own authoritative final score rather than whatever the last event
+	// happened to leave homeGoals/awayGoals at - the two always agree except when the match was
+	// abandoned before kickoff for a side falling to MinPlayersToContinueMatch (see
+	// applyForfeitIfUnderstaffed), which leaves `instants` empty, so homeGoals/awayGoals would
+	// otherwise still be sitting at their initial 0-0 here. Published right after the last minute.
+	completeOffset := time.Duration(0)
+	if len(plan) > 0 {
+		completeOffset = plan[len(plan)-1].offset
+	}
+	plan = append(plan, plannedMessage{paced: true, offset: completeOffset, msg: common.LiveMatchMessage{
+		Type: "complete", HomeGoals: match.HomeGoals, AwayGoals: match.AwayGoals,
+		Minute: lastMinute, AddedMinute: lastAddedMinute,
+	}})
+	return plan
+}
+
+// resumeOffset is how many of plan's messages history (the channel's published messages so far)
+// already covers, so a resumed replay publishes only the rest. Every published message but the
+// lineups is counted one for one against the plan's own; the plan's lineups are skipped whenever
+// anything was published already, never sent again mid-match - they are the starting XI and would
+// undo every substitution a viewer has seen.
+func resumeOffset(plan []plannedMessage, history []common.LiveMatchMessage) int {
+	if len(history) == 0 {
+		return 0
+	}
+	published := 0
+	for _, msg := range history {
+		if msg.Type != "lineups" {
+			published++
+		}
+	}
+	skip := 0
+	if len(plan) > 0 && plan[0].msg.Type == "lineups" {
+		skip = 1
+	}
+	skip += published
+	if skip > len(plan) {
+		skip = len(plan)
+	}
+	return skip
+}
+
+// runBroadcast publishes plan[from:] on channel, each message at its time, renewing the lease
+// token holds while it waits. It stops without publishing more if another broadcaster has taken
+// the lease (this replica was presumed dead), and runs onComplete after the final "complete".
+func runBroadcast(dbCtx *common.DatabaseContext, channel string, token string, plan []plannedMessage, from int, matchDate time.Time, onComplete func()) {
+	for _, planned := range plan[from:] {
+		if planned.paced && !waitHoldingLease(dbCtx, channel, token, matchDate.Add(planned.offset)) {
+			log.Warnf("live broadcast for %s was taken over by another broadcaster, stopping this one", channel)
+			return
+		}
+		dbCtx.LiveHub.Publish(channel, planned.msg)
+	}
+	dbCtx.LiveHub.ReleaseBroadcastLease(channel, token)
+	onComplete()
+}
+
+// waitHoldingLease sleeps until at, renewing channel's lease every BroadcastLeaseRenewInterval.
+// It reports false as soon as a renewal finds another broadcaster holding the lease.
+func waitHoldingLease(dbCtx *common.DatabaseContext, channel string, token string, at time.Time) bool {
+	for {
+		wait := time.Until(at)
+		if wait <= 0 {
+			return true
+		}
+		if wait > common.BroadcastLeaseRenewInterval {
+			wait = common.BroadcastLeaseRenewInterval
+		}
+		time.Sleep(wait)
+		if !dbCtx.LiveHub.RenewBroadcastLease(channel, token) {
+			return false
+		}
+	}
 }
