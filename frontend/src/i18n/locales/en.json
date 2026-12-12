@@ -3444,6 +3444,10 @@
       "text": "This country doesn't exist or isn't active in the game yet.",
       "back": "See every country"
     },
+    "loadError": {
+      "title": "Couldn't load this country",
+      "text": "Something went wrong while loading this country's page. Try again in a moment."
+    },
     "tabs": {
       "summary": "Summary",
       "table": "Table",

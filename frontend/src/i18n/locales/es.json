@@ -3435,6 +3435,10 @@
       "text": "Este país no existe o todavía no está activo en el juego.",
       "back": "Ver todos los países"
     },
+    "loadError": {
+      "title": "No se pudo cargar el país",
+      "text": "Algo falló al cargar la página de este país. Inténtalo de nuevo en unos instantes."
+    },
     "tabs": {
       "summary": "Resumen",
       "table": "Tabla",
