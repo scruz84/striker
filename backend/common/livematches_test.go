@@ -154,7 +154,7 @@ func TestEnrichSuggestedLiveMatch_PrefersRealBroadcastOverFormula(t *testing.T) 
 
 // TestEnrichSuggestedLiveMatch_CompleteMessageReportsFinalMinute checks the other end of the same
 // fix: once the broadcast has actually closed itself out (a normal "complete", or one
-// engine.RecoverStaleLiveBroadcasts published after a stale timeout), the dashboard card reports
+// engine.RecoverLiveBroadcasts published after a stale timeout), the dashboard card reports
 // the match as finished (minute 90) with the final score, instead of an estimate that could still
 // show an in-progress-looking minute for a match that's actually done.
 func TestEnrichSuggestedLiveMatch_CompleteMessageReportsFinalMinute(t *testing.T) {

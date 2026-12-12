@@ -299,8 +299,8 @@ func NewFinishStuckSimulationsJob(dbCtx *common.DatabaseContext) *FinishStuckSim
 	return &FinishStuckSimulationsJob{desc: "finish stuck simulations job", dbCtx: dbCtx}
 }
 
-// LiveBroadcastRecoveryJob implements the quartz.Job interface: closes out any played match/cup
-// tie/friendly whose live broadcast has gone stale - see RecoverStaleLiveBroadcasts - and applies
+// LiveBroadcastRecoveryJob implements the quartz.Job interface: resumes the live broadcast of any
+// played match/cup tie/friendly whose broadcaster died - see RecoverLiveBroadcasts - and applies
 // the post-match effects its replay never got to (see ApplyDuePostMatchEffects).
 type LiveBroadcastRecoveryJob struct {
 	desc  string
@@ -312,7 +312,7 @@ func (lj *LiveBroadcastRecoveryJob) Description() string {
 }
 
 func (lj *LiveBroadcastRecoveryJob) Execute(context.Context) error {
-	RecoverStaleLiveBroadcasts(lj.dbCtx)
+	RecoverLiveBroadcasts(lj.dbCtx)
 	// Applies the post-match effects of any match whose replay never reached its completion - see
 	// ApplyDuePostMatchEffects.
 	if applied := ApplyDuePostMatchEffects(lj.dbCtx); applied > 0 {

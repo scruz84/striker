@@ -72,7 +72,7 @@ func LiveMatchHandler(dbCtx *common.DatabaseContext) gin.HandlerFunc {
 			return
 		}
 
-		serveLiveMatch(c, dbCtx, common.LeagueMatchChannel(matchId), match.Played, match.HomeGoals, match.AwayGoals)
+		serveLiveMatch(c, dbCtx, common.LeagueMatchChannel(matchId), match.Played, match.MatchDate, match.HomeGoals, match.AwayGoals)
 	}
 }
 
@@ -96,7 +96,11 @@ func LiveCupTieHandler(dbCtx *common.DatabaseContext) gin.HandlerFunc {
 			return
 		}
 
-		serveLiveMatch(c, dbCtx, common.CupTieChannel(tieId), tie.Played, tie.HomeGoals, tie.AwayGoals)
+		var matchDate time.Time
+		if tie.MatchDate != nil {
+			matchDate = *tie.MatchDate
+		}
+		serveLiveMatch(c, dbCtx, common.CupTieChannel(tieId), tie.Played, matchDate, tie.HomeGoals, tie.AwayGoals)
 	}
 }
 
@@ -120,7 +124,7 @@ func LiveFriendlyHandler(dbCtx *common.DatabaseContext) gin.HandlerFunc {
 			return
 		}
 
-		serveLiveMatch(c, dbCtx, common.FriendlyMatchChannel(matchId), match.Played, match.HomeGoals, match.AwayGoals)
+		serveLiveMatch(c, dbCtx, common.FriendlyMatchChannel(matchId), match.Played, match.MatchDate, match.HomeGoals, match.AwayGoals)
 	}
 }
 
@@ -132,7 +136,7 @@ func LiveFriendlyHandler(dbCtx *common.DatabaseContext) gin.HandlerFunc {
 // that (the common case - see issue #37) would otherwise be told the match is already "complete"
 // with no events at all, even while the broadcast is still very much in progress for everyone
 // else watching.
-func serveLiveMatch(c *gin.Context, dbCtx *common.DatabaseContext, channel string, played bool, homeGoals int, awayGoals int) {
+func serveLiveMatch(c *gin.Context, dbCtx *common.DatabaseContext, channel string, played bool, matchDate time.Time, homeGoals int, awayGoals int) {
 	conn, err := liveMatchUpgrader.Upgrade(c.Writer, c.Request, nil)
 	if err != nil {
 		log.Errorf("error upgrading live match websocket for %s: %s", channel, err)
@@ -172,12 +176,13 @@ func serveLiveMatch(c *gin.Context, dbCtx *common.DatabaseContext, channel strin
 		}
 	}
 
-	// No broadcast history at all and the match is already played: either its broadcast finished
-	// and its history has since expired out of Redis (see liveMatchHistoryTTL), or it was
-	// simulated before this ever broadcasts (shouldn't normally happen, but fail safe) - either
-	// way there's nothing left to stream, so report the final score directly rather than waiting
-	// forever on a channel nobody will ever publish to again.
-	if len(history) == 0 && played {
+	// No broadcast history at all for a played match whose broadcast window is over: its history
+	// has expired out of Redis (see liveMatchHistoryTTL), so there's nothing left to stream -
+	// report the final score directly rather than waiting forever on a channel nobody will ever
+	// publish to again. Inside the window an empty history means the replay has not reached Redis
+	// yet or Redis lost it (a restart): engine.RecoverLiveBroadcasts replays it from the stored
+	// result, so wait for it like any other live viewer instead of revealing the score mid-match.
+	if len(history) == 0 && played && !matchDate.After(common.LiveBroadcastCutoff()) {
 		_ = conn.WriteJSON(common.LiveMatchMessage{Type: "complete", HomeGoals: homeGoals, AwayGoals: awayGoals})
 		return
 	}
@@ -202,7 +207,9 @@ func serveLiveMatch(c *gin.Context, dbCtx *common.DatabaseContext, channel strin
 	// publishing for this channel (either it already had before we connected - non-empty
 	// history - or we've now seen a message live) - see the staleC comment below for why the
 	// stale-broadcast timeout must only apply once that's true.
-	broadcastStarted := len(history) > 0
+	// A played match whose kickoff has passed counts as started too: its replay should be
+	// publishing, so a channel that stays silent is caught by the same timeout.
+	broadcastStarted := len(history) > 0 || (played && !time.Now().Before(matchDate))
 
 	for {
 		// Rebuilt fresh every iteration (rather than Reset/Stop on a single shared Timer) so
