@@ -12,6 +12,7 @@ import { useTheme } from '@mui/material/styles'
 import useMediaQuery from '@mui/material/useMediaQuery'
 import { Link as RouterLink, useParams, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
+import { ApiError } from '../../api/client'
 import { useCountryOverview } from '../../api/hooks'
 import { COUNTRY_NAME_KEYS, type CountryOverview } from '../../api/types'
 import { regionForCountry } from '../../components/avatar/traits'
@@ -38,11 +39,28 @@ export function CountryPage() {
   const isDesktop = useMediaQuery(theme.breakpoints.up('md'))
   const { code } = useParams<{ code: string }>()
   const known = !!code && !!COUNTRY_NAME_KEYS[code]
-  const { data: overview, isLoading, isError } = useCountryOverview(known ? code : undefined)
+  const { data: overview, isLoading, isError, error, refetch } = useCountryOverview(known ? code : undefined)
   const [searchParams, setSearchParams] = useSearchParams()
   const tab = countryTab(searchParams.get('tab'))
 
-  if (!known || isError || (!isLoading && !overview)) {
+  // Only the backend saying so (400 invalid, 404 not active) means "not found"; any other failure
+  // (a 500, a dropped connection, an expired session) is a load error to retry, not a missing country.
+  const missing = !known || (error instanceof ApiError && (error.status === 400 || error.status === 404))
+  if (!missing && isError) {
+    return (
+      <EmptyState
+        icon={<PublicOffIcon fontSize="inherit" />}
+        title={t('country.loadError.title')}
+        text={t('country.loadError.text')}
+        action={
+          <Button variant="outlined" onClick={() => void refetch()}>
+            {t('common.tryAgain')}
+          </Button>
+        }
+      />
+    )
+  }
+  if (missing || isError || (!isLoading && !overview)) {
     return (
       <EmptyState
         icon={<PublicOffIcon fontSize="inherit" />}

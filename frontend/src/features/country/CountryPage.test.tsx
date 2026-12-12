@@ -1,6 +1,7 @@
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { ApiError } from '../../api/client'
 import type { CountryOverview, CountryPlayerLine } from '../../api/types'
 import i18n from '../../i18n'
 import { stubViewportWidth } from '../../testUtils/viewport'
@@ -62,13 +63,15 @@ const overview: CountryOverview = {
   humanClubs: [{ teamId: 11, teamName: 'Club Humano', leagueId: 2, leagueName: 'II.1', tier: 2, groupNumber: 1, position: 3 }],
 }
 
-const mocks = vi.hoisted(() => ({ overview: undefined as unknown, isError: false }))
+const mocks = vi.hoisted(() => ({ overview: undefined as unknown, isError: false, error: undefined as unknown, refetch: vi.fn() }))
 
 vi.mock('../../api/hooks', () => ({
   useCountryOverview: (code: string | undefined) => ({
     data: code ? mocks.overview : undefined,
     isLoading: false,
     isError: mocks.isError,
+    error: mocks.error,
+    refetch: mocks.refetch,
   }),
   useCountryLeaders: () => ({ data: [line({}), line({ playerId: 2, firstName: 'Bea', goals: 3, leagueName: 'II.1', leagueTier: 2 })], isLoading: false }),
   useCountryNationals: () => ({
@@ -95,6 +98,8 @@ describe('CountryPage (openspec country-page)', () => {
   beforeEach(async () => {
     mocks.overview = overview
     mocks.isError = false
+    mocks.error = undefined
+    mocks.refetch.mockReset()
     stubViewportWidth(360)
     await i18n.changeLanguage('es')
   })
@@ -148,7 +153,19 @@ describe('CountryPage (openspec country-page)', () => {
     expect(screen.getByText('País no encontrado')).toBeInTheDocument()
     cleanup()
     mocks.isError = true
+    mocks.error = new ApiError(404, 'GET /v1/countries/jm failed with status 404')
     renderAt('/country/jm')
+    expect(screen.getByText('País no encontrado')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Ver todos los países' })).toHaveAttribute('href', '/leagues')
+  })
+
+  it('does not call an active country missing when its page just failed to load', () => {
+    mocks.isError = true
+    mocks.error = new ApiError(500, 'GET /v1/countries/es failed with status 500')
+    renderAt('/country/es')
+    expect(screen.queryByText('País no encontrado')).not.toBeInTheDocument()
+    expect(screen.getByText('No se pudo cargar el país')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Intentar de nuevo' }))
+    expect(mocks.refetch).toHaveBeenCalledTimes(1)
   })
 })
