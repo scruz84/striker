@@ -2,6 +2,7 @@ package engine
 
 import (
 	"context"
+	"encoding/json"
 	"os"
 	"testing"
 	"time"
@@ -26,6 +27,44 @@ func rawRedisForTest(t *testing.T) *redis.Client {
 	client := redis.NewClient(&redis.Options{Addr: os.Getenv("REDIS_HOST") + ":" + os.Getenv("REDIS_PORT"), Password: os.Getenv("REDIS_PASSWORD")})
 	t.Cleanup(func() { _ = client.Close() })
 	return client
+}
+
+// collectLiveMessages records every message published on channel from now until its "complete",
+// through a plain Redis subscription that never drops a message (the hub's own Subscribe drops
+// what a slow reader can't take, and a resumed replay publishes its overdue minutes in a burst).
+func collectLiveMessages(t *testing.T, raw *redis.Client, channel string) func() []common.LiveMatchMessage {
+	t.Helper()
+	ctx := context.Background()
+	ps := raw.Subscribe(ctx, "livematch:"+channel)
+	if _, err := ps.Receive(ctx); err != nil {
+		t.Fatalf("subscribing to %s: %s", channel, err)
+	}
+	done := make(chan []common.LiveMatchMessage, 1)
+	go func() {
+		var got []common.LiveMatchMessage
+		for m := range ps.Channel() {
+			var msg common.LiveMatchMessage
+			if err := json.Unmarshal([]byte(m.Payload), &msg); err != nil {
+				continue
+			}
+			got = append(got, msg)
+			if msg.Type == "complete" {
+				break
+			}
+		}
+		done <- got
+	}()
+	return func() []common.LiveMatchMessage {
+		t.Helper()
+		defer ps.Close()
+		select {
+		case got := <-done:
+			return got
+		case <-time.After(15 * time.Second):
+			t.Fatalf("no complete message on %s", channel)
+			return nil
+		}
+	}
 }
 
 func TestLiveMatchChannelForSummary(t *testing.T) {
@@ -127,6 +166,7 @@ func TestResumeOffset_NeverResendsTheLineups(t *testing.T) {
 // resumed replay must publish exactly the messages the channel was still missing, in order.
 func TestRunBroadcast_ResumesWhereItStopped(t *testing.T) {
 	hub := liveHubForRecoveryTest(t)
+	raw := rawRedisForTest(t)
 	dbCtx := &common.DatabaseContext{LiveHub: hub}
 	channel := common.LeagueMatchChannel(time.Now().UnixNano())
 	plan := broadcastPlan(planTestMatch())
@@ -142,20 +182,18 @@ func TestRunBroadcast_ResumesWhereItStopped(t *testing.T) {
 	if err != nil || !acquired {
 		t.Fatalf("expected to take the lease of a dead broadcast: acquired=%v err=%v", acquired, err)
 	}
+	collect := collectLiveMessages(t, raw, channel)
 	done := make(chan struct{})
 	runBroadcast(dbCtx, channel, token, plan, resumeOffset(plan, history), time.Now().Add(-3*time.Hour), func() { close(done) })
 	<-done
 
-	history, err = hub.History(channel)
-	if err != nil {
-		t.Fatalf("History: %s", err)
+	resumed := collect()
+	if len(resumed) != len(plan)-6 {
+		t.Fatalf("expected the %d missing messages after resuming, got %d", len(plan)-6, len(resumed))
 	}
-	if len(history) != len(plan) {
-		t.Fatalf("expected %d messages after resuming, got %d", len(plan), len(history))
-	}
-	for i, msg := range history {
-		if msg.Type != plan[i].msg.Type {
-			t.Fatalf("message %d is %q, want %q", i, msg.Type, plan[i].msg.Type)
+	for i, msg := range resumed {
+		if msg.Type != plan[6+i].msg.Type {
+			t.Fatalf("resumed message %d is %q, want %q", i, msg.Type, plan[6+i].msg.Type)
 		}
 	}
 	if hub.HasBroadcastLease(channel) {
@@ -270,68 +308,68 @@ func TestCloseIfStale_ClosesAChannelThatCannotBeResumed(t *testing.T) {
 
 // TestRecoverLiveBroadcast_ResumesFromTheStoredResult plays a league match, cuts its live history
 // back to the first 40 messages as if the engine had died there, and checks the recovery resumes
-// it from the stored result: the channel ends with every message the original replay published,
-// in the same order and with the same content, none twice.
+// it from the stored result: it publishes exactly the messages the original replay published after
+// those 40, in the same order and with the same content.
 func TestRecoverLiveBroadcast_ResumesFromTheStoredResult(t *testing.T) {
 	requireRedisForTest(t)
 	e := newSimEnv(t, "zlr")
 	raw := rawRedisForTest(t)
 	matchId := e.leagueMatch(0)
 	channel := common.LeagueMatchChannel(matchId)
+
+	collectOriginal := collectLiveMessages(t, raw, channel)
 	if _, err := simulateMatch(e.dbCtx, e.weekMatch(matchId)); err != nil {
 		t.Fatalf("simulateMatch: %s", err)
 	}
-	waitFor(t, "the original replay", func() bool {
-		last, ok := e.dbCtx.LiveHub.LastMessage(channel)
-		return ok && last.Type == "complete"
-	})
-	original, err := e.dbCtx.LiveHub.History(channel)
-	if err != nil {
-		t.Fatalf("History: %s", err)
-	}
+	original := collectOriginal()
 
 	const cut = 40
-	ctx := context.Background()
-	if err := raw.LTrim(ctx, "livematch:history:"+channel, 0, cut-1).Err(); err != nil {
-		t.Fatalf("trimming the history: %s", err)
+	if len(original) <= cut {
+		t.Fatalf("expected a replay longer than %d messages, got %d", cut, len(original))
 	}
-	if err := raw.Del(ctx, "livematch:lastpublish:"+channel).Err(); err != nil {
-		t.Fatalf("clearing the last publish time: %s", err)
+	ctx := context.Background()
+	historyKey := "livematch:history:" + channel
+	if err := raw.Del(ctx, historyKey, "livematch:lastpublish:"+channel).Err(); err != nil {
+		t.Fatalf("clearing the channel: %s", err)
+	}
+	for _, msg := range original[:cut] {
+		payload, _ := json.Marshal(msg)
+		if err := raw.RPush(ctx, historyKey, payload).Err(); err != nil {
+			t.Fatalf("restoring the cut history: %s", err)
+		}
 	}
 
 	var homeGoals, awayGoals int
 	if err := e.db.QueryRow(`SELECT home_goals, away_goals FROM matches WHERE match_id = $1`, matchId).Scan(&homeGoals, &awayGoals); err != nil {
 		t.Fatalf("reading the score: %s", err)
 	}
+	collectResumed := collectLiveMessages(t, raw, channel)
 	recoverBroadcast(e.dbCtx, common.LiveMatchSummary{
 		Kind: common.MatchKindLeague, MatchId: matchId, MatchDate: time.Now().Add(-3 * time.Hour),
 		HomeGoals: homeGoals, AwayGoals: awayGoals,
 	})
-	waitFor(t, "the resumed replay", func() bool {
-		last, ok := e.dbCtx.LiveHub.LastMessage(channel)
-		return ok && last.Type == "complete"
-	})
+	resumed := collectResumed()
 
-	resumed, err := e.dbCtx.LiveHub.History(channel)
-	if err != nil {
-		t.Fatalf("History: %s", err)
+	want := original[cut:]
+	if len(resumed) != len(want) {
+		t.Fatalf("the resumed replay published %d messages, want the original's remaining %d", len(resumed), len(want))
 	}
-	if len(resumed) != len(original) {
-		t.Fatalf("resumed history has %d messages, the original replay had %d", len(resumed), len(original))
-	}
-	for i := range original {
-		o, r := original[i], resumed[i]
+	for i := range want {
+		o, r := want[i], resumed[i]
 		if o.Type != r.Type || o.HomeGoals != r.HomeGoals || o.AwayGoals != r.AwayGoals || o.Minute != r.Minute || o.AddedMinute != r.AddedMinute {
-			t.Fatalf("message %d differs: original %+v, resumed %+v", i, o, r)
+			t.Fatalf("message %d differs: original %+v, resumed %+v", cut+i, o, r)
 		}
 		if (o.Instant == nil) != (r.Instant == nil) || (o.Instant != nil && (o.Instant.Minute != r.Instant.Minute || o.Instant.AddedMinute != r.Instant.AddedMinute)) {
-			t.Fatalf("instant %d differs: original %+v, resumed %+v", i, o.Instant, r.Instant)
+			t.Fatalf("instant %d differs: original %+v, resumed %+v", cut+i, o.Instant, r.Instant)
 		}
 		if (o.Event == nil) != (r.Event == nil) || (o.Event != nil && (o.Event.EventType != r.Event.EventType || o.Event.Minute != r.Event.Minute)) {
-			t.Fatalf("event %d differs: original %+v, resumed %+v", i, o.Event, r.Event)
+			t.Fatalf("event %d differs: original %+v, resumed %+v", cut+i, o.Event, r.Event)
 		}
 		if (o.HomeLineup == nil) != (r.HomeLineup == nil) {
-			t.Fatalf("message %d lineups differ: original %v, resumed %v", i, o.HomeLineup != nil, r.HomeLineup != nil)
+			t.Fatalf("message %d lineups differ: original %v, resumed %v", cut+i, o.HomeLineup != nil, r.HomeLineup != nil)
+		}
+		if r.Seq <= original[cut-1].Seq {
+			t.Fatalf("resumed message %d has Seq %d, not above the last one already published (%d)", cut+i, r.Seq, original[cut-1].Seq)
 		}
 	}
 }

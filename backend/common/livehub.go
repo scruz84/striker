@@ -254,18 +254,7 @@ func (h *LiveMatchHub) HasSubscribers(channel string) bool {
 // happens to be published from the moment they connect onward.
 func (h *LiveMatchHub) Publish(channel string, msg LiveMatchMessage) {
 	ctx := context.Background()
-	sKey := seqKey(channel)
-	// Assigned from its own atomic counter (INCR), not the history list's own length: BroadcastMatchLive
-	// publishes every message for a match from a single goroutine, so this is already strictly
-	// increasing in publish order without needing to agree with a separate RPush's return value.
-	if seq, err := h.client.Incr(ctx, sKey).Result(); err != nil {
-		log.Errorf("error assigning live match sequence for %s: %s", channel, err)
-	} else {
-		msg.Seq = seq
-		if err := h.client.Expire(ctx, sKey, liveMatchHistoryTTL).Err(); err != nil {
-			log.Errorf("error setting live match sequence TTL for %s: %s", channel, err)
-		}
-	}
+	msg.Seq = h.nextSeq(ctx, channel)
 
 	payload, err := json.Marshal(msg)
 	if err != nil {
@@ -275,6 +264,18 @@ func (h *LiveMatchHub) Publish(channel string, msg LiveMatchMessage) {
 	hKey := historyKey(channel)
 	if err := h.client.RPush(ctx, hKey, payload).Err(); err != nil {
 		log.Errorf("error recording live match history for %s: %s", channel, err)
+	} else if msg.Type == "complete" {
+		// Once the replay is over nobody needs its minutes again - a viewer who connects now is
+		// sent "complete" and switches to the finished match's REST view - so keep only the final
+		// message (what LastMessage and serveLiveMatch read). A matchday's histories otherwise sit
+		// in Redis for liveMatchHistoryTTL after full time, on top of the next matchday's, and a
+		// Redis that runs out of memory refuses every history write while PUBLISH keeps working.
+		if err := h.client.LTrim(ctx, hKey, -1, -1).Err(); err != nil {
+			log.Errorf("error trimming the finished live match history of %s: %s", channel, err)
+		}
+		if err := h.client.Expire(ctx, hKey, liveMatchHistoryTTL).Err(); err != nil {
+			log.Errorf("error setting live match history TTL for %s: %s", channel, err)
+		}
 	} else if err := h.client.Expire(ctx, hKey, liveMatchHistoryTTL).Err(); err != nil {
 		log.Errorf("error setting live match history TTL for %s: %s", channel, err)
 	}
@@ -285,6 +286,31 @@ func (h *LiveMatchHub) Publish(channel string, msg LiveMatchMessage) {
 	if err := h.client.Publish(ctx, liveMatchKeyPrefix+channel, payload).Err(); err != nil {
 		log.Errorf("error publishing live match message for %s: %s", channel, err)
 	}
+}
+
+// nextSeqScript returns the channel's next sequence number: one more than the last, or the
+// caller's clock in microseconds (ARGV[1]) when that is higher. A counter alone restarts from 1
+// when Redis loses its data (a restart without persistence, or an older snapshot reloaded), and
+// serveLiveMatch would then drop every later message as an already-delivered duplicate, leaving a
+// connected viewer frozen until its stale timeout reported the final score.
+var nextSeqScript = redis.NewScript(`
+local nxt = tonumber(redis.call('GET', KEYS[1]) or '0') + 1
+local now = tonumber(ARGV[1])
+if now > nxt then nxt = now end
+redis.call('SET', KEYS[1], nxt, 'PX', ARGV[2])
+return nxt`)
+
+// nextSeq assigns the next Seq of channel (see LiveMatchMessage.Seq and nextSeqScript). When
+// Redis refuses the write (out of memory, unreachable) the message's history write fails too, so
+// it can never be delivered twice: the clock alone, still above every earlier Seq, is used.
+func (h *LiveMatchHub) nextSeq(ctx context.Context, channel string) int64 {
+	now := time.Now().UnixMicro()
+	seq, err := nextSeqScript.Run(ctx, h.client, []string{seqKey(channel)}, now, liveMatchHistoryTTL.Milliseconds()).Int64()
+	if err != nil {
+		log.Errorf("error assigning live match sequence for %s: %s", channel, err)
+		return now
+	}
+	return seq
 }
 
 // History returns every message published for channel so far, in order - see Publish. Callers

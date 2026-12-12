@@ -269,11 +269,19 @@ The minute scrubbers of the zone duel and the ratings by minute SHALL have one s
 - **THEN** the scrubber's last step is labelled `90+4'` and shows the stored ratings
 
 ### Requirement: Live broadcast survives an engine restart
-A match's live replay SHALL keep running when the engine that broadcasts it restarts, crashes or is redeployed mid-match. Each replay MUST hold a lease on its channel while it runs; once a channel inside its broadcast window has neither completed nor a lease holder, the engine SHALL resume its replay from the stored result within a couple of minutes, catching up at once on the minutes already due and keeping the normal pace afterwards, without sending any message twice or resending the lineups. The final score MUST NOT be revealed before the replay reaches it: a viewer whose channel is silent, or has no history yet, inside the broadcast window keeps the live view and waits. Closing a channel with its final score is a last resort for a replay that cannot be rebuilt, after 18 silent minutes.
+A match's live replay SHALL keep running when the engine that broadcasts it restarts, crashes or is redeployed mid-match. Each replay MUST hold a lease on its channel while it runs; once a channel inside its broadcast window has neither completed nor a lease holder, the engine SHALL resume its replay from the stored result within a couple of minutes, catching up at once on the minutes already due and keeping the normal pace afterwards, without sending any message twice or resending the lineups. The final score MUST NOT be revealed before the replay reaches it: a viewer whose channel is silent, or has no history yet, inside the broadcast window keeps the live view and waits. Closing a channel with its final score is a last resort for a replay that cannot be rebuilt, after 18 silent minutes. Once a replay completes, its channel history MUST keep only the final message, so finished matchdays don't hold Redis memory.
 
 #### Scenario: Engine restarted during the first half
 - **WHEN** the engine restarts at minute 12 of a matchday and a viewer is watching one of its matches
 - **THEN** every match of the matchday resumes its broadcast within about two minutes, the viewer receives the missed minutes in one burst and keeps watching live, and the final result is shown only at the final whistle
+
+#### Scenario: Redis out of memory during a matchday
+- **WHEN** Redis refuses writes for lack of memory while a matchday is being broadcast (its live messages still reach connected viewers, but nothing is recorded)
+- **THEN** no match is closed with its final score before its replay reaches the final whistle
+
+#### Scenario: Redis loses its data mid-match
+- **WHEN** Redis restarts without its data while a viewer is connected
+- **THEN** the replay's later messages still reach that viewer: message sequence numbers never go back, so none is mistaken for one already delivered
 
 #### Scenario: Reopening a match whose live history was lost
 - **WHEN** a viewer opens a played match 30 minutes after kickoff and its live history is empty

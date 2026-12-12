@@ -163,7 +163,7 @@ func TestLiveMatchHub_HistoryReturnsPublishedMessagesInOrder(t *testing.T) {
 
 	hub.Publish(channel, LiveMatchMessage{Type: "instant", HomeGoals: 0, AwayGoals: 0})
 	hub.Publish(channel, LiveMatchMessage{Type: "event", Event: &Event{Minute: 5}})
-	hub.Publish(channel, LiveMatchMessage{Type: "complete", HomeGoals: 1, AwayGoals: 0})
+	hub.Publish(channel, LiveMatchMessage{Type: "halftime", HomeGoals: 1, AwayGoals: 0})
 
 	history, err := hub.History(channel)
 	if err != nil {
@@ -172,7 +172,7 @@ func TestLiveMatchHub_HistoryReturnsPublishedMessagesInOrder(t *testing.T) {
 	if len(history) != 3 {
 		t.Fatalf("expected 3 history messages, got %d: %+v", len(history), history)
 	}
-	if history[0].Type != "instant" || history[1].Type != "event" || history[2].Type != "complete" {
+	if history[0].Type != "instant" || history[1].Type != "event" || history[2].Type != "halftime" {
 		t.Fatalf("history messages out of order: %+v", history)
 	}
 }
@@ -214,7 +214,7 @@ func TestLiveMatchHub_PublishAssignsStrictlyIncreasingSeq(t *testing.T) {
 
 	hub.Publish(channel, LiveMatchMessage{Type: "instant"})
 	hub.Publish(channel, LiveMatchMessage{Type: "event"})
-	hub.Publish(channel, LiveMatchMessage{Type: "complete"})
+	hub.Publish(channel, LiveMatchMessage{Type: "halftime"})
 
 	history, err := hub.History(channel)
 	if err != nil {
@@ -228,6 +228,49 @@ func TestLiveMatchHub_PublishAssignsStrictlyIncreasingSeq(t *testing.T) {
 	}
 	if !(history[0].Seq < history[1].Seq && history[1].Seq < history[2].Seq) {
 		t.Fatalf("expected strictly increasing Seq in publish order, got: %d, %d, %d", history[0].Seq, history[1].Seq, history[2].Seq)
+	}
+}
+
+// TestLiveMatchHub_CompleteKeepsOnlyTheFinalMessage: a finished replay's minutes are dropped from
+// Redis at full time - only "complete" is left for late viewers and LastMessage - so a matchday's
+// histories don't pile up on top of the next one's until Redis runs out of memory.
+func TestLiveMatchHub_CompleteKeepsOnlyTheFinalMessage(t *testing.T) {
+	hub := liveHubForTest(t)
+	channel := LeagueMatchChannel(time.Now().UnixNano() + 5)
+	t.Cleanup(func() { hub.client.Del(context.Background(), historyKey(channel), seqKey(channel)) })
+
+	hub.Publish(channel, LiveMatchMessage{Type: "instant"})
+	hub.Publish(channel, LiveMatchMessage{Type: "event"})
+	hub.Publish(channel, LiveMatchMessage{Type: "complete", HomeGoals: 2, AwayGoals: 1})
+
+	history, err := hub.History(channel)
+	if err != nil {
+		t.Fatalf("History: %s", err)
+	}
+	if len(history) != 1 || history[0].Type != "complete" || history[0].HomeGoals != 2 {
+		t.Fatalf("expected only the complete 2-1 message left, got: %+v", history)
+	}
+}
+
+// TestLiveMatchHub_SeqKeepsGrowingAfterRedisLosesItsData reproduces a frozen live viewer: when
+// Redis lost its data (a restart), the sequence counter started again from 1 and serveLiveMatch
+// dropped every later message as a duplicate of one the viewer had already seen, until its stale
+// timeout reported the final score. A Seq must stay above every earlier one.
+func TestLiveMatchHub_SeqKeepsGrowingAfterRedisLosesItsData(t *testing.T) {
+	hub := liveHubForTest(t)
+	channel := LeagueMatchChannel(time.Now().UnixNano() + 6)
+	t.Cleanup(func() { hub.client.Del(context.Background(), historyKey(channel), seqKey(channel)) })
+
+	hub.Publish(channel, LiveMatchMessage{Type: "instant"})
+	hub.Publish(channel, LiveMatchMessage{Type: "instant"})
+	before, _ := hub.LastMessage(channel)
+
+	hub.client.Del(context.Background(), historyKey(channel), seqKey(channel))
+	hub.Publish(channel, LiveMatchMessage{Type: "instant"})
+	after, _ := hub.LastMessage(channel)
+
+	if after.Seq <= before.Seq {
+		t.Fatalf("Seq went back from %d to %d after Redis lost the channel's keys", before.Seq, after.Seq)
 	}
 }
 
