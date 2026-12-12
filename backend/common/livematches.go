@@ -213,7 +213,7 @@ func minuteFromLiveMessage(msg LiveMatchMessage) (minute int, addedMinute int, o
 // whatever that match's own live-viewer page (handlers.serveLiveMatch) would show right now - a
 // time-based estimate (CurrentMatchMinute) drifts from the real broadcast whenever it stalls,
 // lags behind a scheduler backlog, or has already gone stale and been closed out (see
-// engine.RecoverStaleLiveBroadcasts), all of which the broadcast's own messages already reflect
+// engine.RecoverLiveBroadcasts), all of which the broadcast's own messages already reflect
 // without needing to be reasoned about separately here. Falls back to that same estimate, plus
 // the score-as-of-that-minute lookup this always used, only for the brief window before the
 // broadcast's first message has actually been published yet (match_date just passed) or (far

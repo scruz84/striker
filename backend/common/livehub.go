@@ -2,6 +2,8 @@ package common
 
 import (
 	"context"
+	"crypto/rand"
+	"encoding/hex"
 	"encoding/json"
 	"os"
 	"strconv"
@@ -67,7 +69,7 @@ const liveMatchHistoryTTL = 4 * time.Hour
 func historyKey(channel string) string { return liveMatchKeyPrefix + "history:" + channel }
 
 // lastPublishKey namespaces the timestamp Publish records of its own most recent call for
-// channel - see LastPublishedAt, which is what RecoverStaleLiveBroadcasts reads to decide whether
+// channel - see LastPublishedAt, which is what engine.RecoverLiveBroadcasts reads to decide whether
 // a channel has gone quiet for too long. A separate key from historyKey's list rather than a
 // field on the stored message itself, so adding this doesn't touch the message schema every
 // existing consumer (the frontend's useLiveMatch, History's callers) already decodes.
@@ -78,6 +80,91 @@ func lastPublishKey(channel string) string { return liveMatchKeyPrefix + "lastpu
 // the counter (a single INCR) never has to agree with the list's own length, which would require
 // combining both into one round trip to stay race-free.
 func seqKey(channel string) string { return liveMatchKeyPrefix + "seq:" + channel }
+
+// leaseKey namespaces the broadcaster lease of channel - see AcquireBroadcastLease.
+func leaseKey(channel string) string { return liveMatchKeyPrefix + "lease:" + channel }
+
+// BroadcastLeaseTTL is how long a broadcaster's lease on a channel outlives its last renewal. The
+// broadcaster renews it every BroadcastLeaseRenewInterval, so a live broadcaster never loses it,
+// and a dead one (an engine restart or crash kills its goroutine) lets it lapse within this long -
+// after which engine.RecoverLiveBroadcasts resumes the replay on whichever replica claims it.
+const BroadcastLeaseTTL = 60 * time.Second
+
+// BroadcastLeaseRenewInterval is how often a running broadcaster renews its lease - a third of
+// BroadcastLeaseTTL, so two missed renewals in a row still leave it held.
+const BroadcastLeaseRenewInterval = 20 * time.Second
+
+// renewLeaseScript extends the lease when the caller still holds it, takes it back when it has
+// vanished (a Redis restart that lost it), and refuses when another broadcaster holds it.
+var renewLeaseScript = redis.NewScript(`
+local v = redis.call('GET', KEYS[1])
+if v == ARGV[1] then
+  redis.call('PEXPIRE', KEYS[1], ARGV[2])
+  return 1
+end
+if not v then
+  redis.call('SET', KEYS[1], ARGV[1], 'PX', ARGV[2])
+  return 1
+end
+return 0`)
+
+// releaseLeaseScript deletes the lease only when the caller still holds it.
+var releaseLeaseScript = redis.NewScript(`
+if redis.call('GET', KEYS[1]) == ARGV[1] then
+  return redis.call('DEL', KEYS[1])
+end
+return 0`)
+
+func newLeaseToken() string {
+	b := make([]byte, 16)
+	_, _ = rand.Read(b)
+	return hex.EncodeToString(b)
+}
+
+// AcquireBroadcastLease claims the right to publish channel's replay, so exactly one broadcaster
+// (the one that simulated the match, or the one engine.RecoverLiveBroadcasts resumes it on) runs
+// at a time on any replica. It returns the token to renew and release the lease with, and whether
+// the lease was taken; a Redis error is returned as is, and callers that already own the match
+// (the simulation that just played it) carry on as if they held it, as before leases existed.
+func (h *LiveMatchHub) AcquireBroadcastLease(channel string) (string, bool, error) {
+	token := newLeaseToken()
+	ok, err := h.client.SetNX(context.Background(), leaseKey(channel), token, BroadcastLeaseTTL).Result()
+	if err != nil {
+		return token, false, err
+	}
+	return token, ok, nil
+}
+
+// RenewBroadcastLease extends the lease token holds on channel. It reports false only when another
+// broadcaster holds it now; a Redis error is logged and reported as still held, so a blip never
+// stops a healthy broadcast.
+func (h *LiveMatchHub) RenewBroadcastLease(channel string, token string) bool {
+	res, err := renewLeaseScript.Run(context.Background(), h.client, []string{leaseKey(channel)},
+		token, BroadcastLeaseTTL.Milliseconds()).Int()
+	if err != nil {
+		log.Errorf("error renewing the broadcast lease of %s: %s", channel, err)
+		return true
+	}
+	return res == 1
+}
+
+// ReleaseBroadcastLease frees channel's lease if token still holds it.
+func (h *LiveMatchHub) ReleaseBroadcastLease(channel string, token string) {
+	if err := releaseLeaseScript.Run(context.Background(), h.client, []string{leaseKey(channel)}, token).Err(); err != nil && err != redis.Nil {
+		log.Errorf("error releasing the broadcast lease of %s: %s", channel, err)
+	}
+}
+
+// HasBroadcastLease reports whether some broadcaster currently holds channel's lease. A Redis
+// error reads as held, so recovery never starts a second broadcaster on a guess.
+func (h *LiveMatchHub) HasBroadcastLease(channel string) bool {
+	n, err := h.client.Exists(context.Background(), leaseKey(channel)).Result()
+	if err != nil {
+		log.Errorf("error reading the broadcast lease of %s: %s", channel, err)
+		return true
+	}
+	return n > 0
+}
 
 // LiveMatchHub fans out a match's live messages to every WebSocket client currently watching
 // it. Backed by Redis pub/sub rather than an in-process map: the API server (svc, where clients
@@ -250,7 +337,7 @@ func (h *LiveMatchHub) LastMessage(channel string) (LiveMatchMessage, bool) {
 }
 
 // LastPublishedAt returns when Publish was last called for channel, if ever - see
-// RecoverStaleLiveBroadcasts, which uses this (rather than LastMessage's own content) to decide
+// engine.RecoverLiveBroadcasts, which uses this (rather than LastMessage's own content) to decide
 // whether a played match's broadcast has gone silent for longer than LiveMatchStaleTimeout,
 // including the case where nothing has ever been published for it at all (ok is false).
 func (h *LiveMatchHub) LastPublishedAt(channel string) (time.Time, bool) {

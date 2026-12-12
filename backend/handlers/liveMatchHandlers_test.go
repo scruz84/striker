@@ -31,14 +31,14 @@ func redisReachableForTest(t *testing.T) {
 // newLiveMatchTestServer wires serveLiveMatch straight up behind a single "/live" route, with a
 // fixed channel/played/score baked in - the surrounding id lookup that LiveMatchHandler and
 // siblings do (see WeekMatchById etc.) is irrelevant to what's under test here.
-func newLiveMatchTestServer(t *testing.T, channel string, played bool, homeGoals, awayGoals int) (*httptest.Server, *common.DatabaseContext) {
+func newLiveMatchTestServer(t *testing.T, channel string, played bool, matchDate time.Time, homeGoals, awayGoals int) (*httptest.Server, *common.DatabaseContext) {
 	t.Helper()
 	gin.SetMode(gin.TestMode)
 	dbCtx := &common.DatabaseContext{LiveHub: common.NewLiveMatchHub()}
 
 	router := gin.New()
 	router.GET("/live", func(c *gin.Context) {
-		serveLiveMatch(c, dbCtx, channel, played, homeGoals, awayGoals)
+		serveLiveMatch(c, dbCtx, channel, played, matchDate, homeGoals, awayGoals)
 	})
 	server := httptest.NewServer(router)
 	t.Cleanup(server.Close)
@@ -81,7 +81,7 @@ func TestServeLiveMatch_StaleBroadcastReportsFinalResult(t *testing.T) {
 	t.Cleanup(func() { common.LiveMatchStaleTimeout = old })
 
 	channel := common.LeagueMatchChannel(time.Now().UnixNano())
-	server, dbCtx := newLiveMatchTestServer(t, channel, true, 2, 1)
+	server, dbCtx := newLiveMatchTestServer(t, channel, true, time.Now().Add(-30*time.Minute), 2, 1)
 
 	// Simulates BroadcastMatchLive having started, then dying partway through: one "instant"
 	// published, nothing more ever comes.
@@ -119,7 +119,7 @@ func TestServeLiveMatch_SecondMessageInSameMinuteSurvivesReconnectCatchUp(t *tes
 	redisReachableForTest(t)
 
 	channel := common.LeagueMatchChannel(time.Now().UnixNano())
-	server, dbCtx := newLiveMatchTestServer(t, channel, false, 0, 0)
+	server, dbCtx := newLiveMatchTestServer(t, channel, false, time.Now().Add(time.Hour), 0, 0)
 
 	// Simulates the first of this minute's two messages having already been published (and thus
 	// already sitting in history) by the time this client connects.
@@ -160,7 +160,7 @@ func TestServeLiveMatch_QuietBeforeKickoffIsNotStale(t *testing.T) {
 	t.Cleanup(func() { common.LiveMatchStaleTimeout = old })
 
 	channel := common.LeagueMatchChannel(time.Now().UnixNano())
-	server, _ := newLiveMatchTestServer(t, channel, false, 0, 0)
+	server, _ := newLiveMatchTestServer(t, channel, false, time.Now().Add(time.Hour), 0, 0)
 
 	conn := dialLiveMatch(t, server)
 
@@ -171,6 +171,50 @@ func TestServeLiveMatch_QuietBeforeKickoffIsNotStale(t *testing.T) {
 	}
 }
 
+// TestServeLiveMatch_EmptyHistoryInsideWindowWaitsForTheReplay reproduces the reported bug: every
+// match of a matchday showing its final score 30 minutes into the broadcast. A played match whose
+// channel has no history yet - Redis lost it, or the replay is being resumed after an engine
+// restart (see engine.RecoverLiveBroadcasts) - must not be reported complete while it is still
+// inside its broadcast window: the viewer waits, and gets the replay once it is published.
+func TestServeLiveMatch_EmptyHistoryInsideWindowWaitsForTheReplay(t *testing.T) {
+	redisReachableForTest(t)
+
+	channel := common.LeagueMatchChannel(time.Now().UnixNano())
+	server, dbCtx := newLiveMatchTestServer(t, channel, true, time.Now().Add(-30*time.Minute), 2, 1)
+
+	conn := dialLiveMatch(t, server)
+
+	_ = conn.SetReadDeadline(time.Now().Add(300 * time.Millisecond))
+	var early common.LiveMatchMessage
+	if err := conn.ReadJSON(&early); err == nil {
+		t.Fatalf("expected no message while the replay has not been published, got: %+v", early)
+	}
+
+	conn = dialLiveMatch(t, server)
+	dbCtx.LiveHub.Publish(channel, common.LiveMatchMessage{
+		Type: "instant", HomeGoals: 0, AwayGoals: 0, Instant: &common.MatchInstant{Minute: 30},
+	})
+	msg := readLiveMatchMessage(t, conn, 2*time.Second)
+	if msg.Type != "instant" || msg.Instant.Minute != 30 {
+		t.Fatalf("expected the resumed replay's minute 30, got: %+v", msg)
+	}
+}
+
+// TestServeLiveMatch_EmptyHistoryAfterWindowReportsFinalResult: once the broadcast window is over
+// and the history has expired, the final score is reported at once.
+func TestServeLiveMatch_EmptyHistoryAfterWindowReportsFinalResult(t *testing.T) {
+	redisReachableForTest(t)
+
+	channel := common.LeagueMatchChannel(time.Now().UnixNano())
+	server, _ := newLiveMatchTestServer(t, channel, true, time.Now().Add(-common.LiveBroadcastWindow-time.Minute), 2, 1)
+
+	conn := dialLiveMatch(t, server)
+	msg := readLiveMatchMessage(t, conn, 2*time.Second)
+	if msg.Type != "complete" || msg.HomeGoals != 2 || msg.AwayGoals != 1 {
+		t.Fatalf("expected complete 2-1, got: %+v", msg)
+	}
+}
+
 // TestServeLiveMatch_CountsOpenConnections: striker.live.connections is 1 while a viewer is
 // connected and returns to its starting value once the viewer closes the tab.
 func TestServeLiveMatch_CountsOpenConnections(t *testing.T) {
@@ -178,7 +222,7 @@ func TestServeLiveMatch_CountsOpenConnections(t *testing.T) {
 	metrictest.Install()
 
 	channel := common.LeagueMatchChannel(time.Now().UnixNano())
-	server, _ := newLiveMatchTestServer(t, channel, false, 0, 0)
+	server, _ := newLiveMatchTestServer(t, channel, false, time.Now().Add(time.Hour), 0, 0)
 	before := metrictest.Sum(t, "striker.live.connections")
 
 	conn := dialLiveMatch(t, server)
