@@ -248,14 +248,16 @@ const getNationalTeamWorldCupsStmtSql = "SELECT wc.world_cup_id, wc.name, wc.sea
 	"WHERE g.world_cup_id = wc.world_cup_id AND gt.team_id = $1) ORDER BY wc.world_cup_id"
 
 // getNationalTeamMostCapsStmtSql counts the starts of national team $1 in played friendlies and
-// knockout ties kicked off at or before $2 - the same sources as a player's caps.
+// knockout ties kicked off at or before $2 - the same sources as a player's caps. A lineup slot
+// whose player was deleted keeps a NULL player_id (ON DELETE SET NULL); those starts belong to
+// nobody and are left out, or they would group into one NULL "player" that tops the list.
 var getNationalTeamMostCapsStmtSql = "SELECT t.player_id, " + statsPlayerNameColumnsSql + ", t.caps FROM (" +
 	"SELECT player_id, COUNT(*) AS caps FROM (" +
 	"SELECT flp.player_id FROM friendly_lineup_positions flp JOIN friendly_lineup fl ON fl.lineup_id = flp.lineup_id " +
-	"JOIN friendly_matches fm ON fm.match_id = fl.match_id WHERE fl.team_id = $1 AND fm.played AND fm.match_date <= $2 " +
+	"JOIN friendly_matches fm ON fm.match_id = fl.match_id WHERE fl.team_id = $1 AND flp.player_id IS NOT NULL AND fm.played AND fm.match_date <= $2 " +
 	"UNION ALL " +
 	"SELECT ctlp.player_id FROM cup_tie_lineup_positions ctlp JOIN cup_tie_lineup ctl ON ctl.lineup_id = ctlp.lineup_id " +
-	"JOIN cup_ties ct ON ct.tie_id = ctl.tie_id WHERE ctl.team_id = $1 AND ct.played AND ct.match_date <= $2" +
+	"JOIN cup_ties ct ON ct.tie_id = ctl.tie_id WHERE ctl.team_id = $1 AND ctlp.player_id IS NOT NULL AND ct.played AND ct.match_date <= $2" +
 	") x GROUP BY player_id) t " + statsPlayerNameJoinsSql +
 	"ORDER BY t.caps DESC, t.player_id LIMIT " + fmt.Sprint(CountryMostCaps)
 
