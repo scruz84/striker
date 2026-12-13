@@ -66,7 +66,7 @@ The page SHALL show the standings of the country's tier-1 league, from the divis
 - **THEN** he is not listed
 
 ### Requirement: National team summary
-The country summary SHALL carry the national team's id, its next fixture (unplayed or still on air, broadcast-safe), its last 5 results, its World Cup appearances, titles and best finish (champion, final, semi-final, quarter-final, round of 16, an earlier knockout round, group stage, the earliest World Cup on a tie), and its top 5 players by caps. Titles and best finish count only completed World Cups whose last tie kicked off at or before the cutoff.
+The country summary SHALL carry the national team's id, its next fixture (unplayed or still on air, broadcast-safe), its last 5 results, its World Cup appearances, titles and best finish (champion, final, semi-final, quarter-final, round of 16, an earlier knockout round, group stage, the earliest World Cup on a tie), and its top 5 players by caps (a lineup slot whose player was deleted counts for nobody). Titles and best finish count only completed World Cups whose last tie kicked off at or before the cutoff.
 
 #### Scenario: World Cup semi-final
 - **WHEN** a national team lost a semi-final of a 4-round bracket and never did better

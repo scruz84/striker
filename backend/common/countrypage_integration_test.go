@@ -173,6 +173,9 @@ func TestCountryPage_FromTheStoredData(t *testing.T) {
 		VALUES ($1, $2, $3, true, 2, 1) RETURNING match_id`, ntX, ntY, daysAgo(3))
 	mustScan(&lineup, `INSERT INTO friendly_lineup (match_id, team_id) VALUES ($1, $2) RETURNING lineup_id`, friendly, ntX)
 	mustExec(`INSERT INTO friendly_lineup_positions (lineup_id, player_id, position) VALUES ($1, $2, 1)`, lineup, pA)
+	// Slots whose player was deleted keep a NULL player_id (ON DELETE SET NULL) and count for nobody:
+	// they used to group into one NULL row that made the whole country page answer 500.
+	mustExec(`INSERT INTO friendly_lineup_positions (lineup_id, player_id, position) VALUES ($1, NULL, 2), ($1, NULL, 3)`, lineup)
 	mustScan(&upcoming, `INSERT INTO friendly_matches (home_team_id, away_team_id, match_date) VALUES ($2, $1, $3) RETURNING match_id`,
 		ntX, ntY, time.Now().Add(72*time.Hour))
 	var cupId, worldCupId, groupId int64
