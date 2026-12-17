@@ -35,7 +35,15 @@ Before entering countries into a new World Cup the engine MUST cancel every unpl
 - **THEN** that friendly is deleted so the country is not double-booked
 
 ### Requirement: Group stage
-Countries SHALL be split into balanced groups of about 4 (sizes differing by at most one), each playing a full round-robin, one matchday a week from the nearest Saturday. Every group match MUST be an ordinary friendly row linked to the group.
+Countries SHALL be split into balanced groups of about 4 (sizes differing by at most one), each playing a full round-robin, one matchday a day from the next UTC midnight after the World Cup starts. Each group match SHALL kick off at 21:00 in the home side's local timezone, on the first such time at or after the group stage's start plus one day per earlier matchday, and at least 20 hours after either side's previous group match. Every group match MUST be an ordinary friendly row linked to the group.
+
+#### Scenario: Daily matchdays
+- **WHEN** a group of countries a few hours apart is drawn
+- **THEN** its matchdays are played on consecutive days, every match at 21:00 local to the home side
+
+#### Scenario: Teams far apart
+- **WHEN** a team's consecutive group matches are hosted in timezones so far apart that both would kick off less than 20 hours apart
+- **THEN** the later match moves to the home side's next 21:00 instead
 
 #### Scenario: Group match played
 - **WHEN** a linked group friendly is simulated
