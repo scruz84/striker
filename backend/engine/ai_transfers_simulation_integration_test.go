@@ -17,7 +17,8 @@ import (
 // human managers who turn down everything offered to them, and a few good free agents - and
 // checks the invariants the transfer plan promises rather than exact outcomes (the CPU's choices
 // are randomized): moves happen when upgrades exist, a Caretaker only signs to fill a hole, only a Director
-// bids for unlisted players, no CPU squad drops under the minimum size or a position under its
+// bids for unlisted players, a listing priced far above its value still draws offers below its
+// price (openspec/specs/cpu-transfer-market "Offers on listed players"), no CPU squad drops under the minimum size or a position under its
 // minimum depth, the caps on open offers hold, a rejected team doesn't bid again straight away,
 // nobody is signed and sold on at once, and no international is put on the transfer list. The
 // second human counters every CPU offer instead (openspec/specs/transfer-negotiation): each
@@ -131,6 +132,16 @@ func TestAiTransferMarket_Simulation(t *testing.T) {
 		loanStar := newPlayer(h, common.STRIKER, 96, 24)
 		exec(`INSERT INTO loan_listings (player_id, lending_team_id, duration_seasons) VALUES ($1, $2, 1)`, loanStar, h)
 	}
+	// The first human lists a star midfielder at three times his market value: no CPU team pays
+	// that, but a Manager or a Director should still make an offer below it.
+	listedStar := newPlayer(humans[0], common.MIDFIELD, 97, 26)
+	listedStarPlayer, err := common.GetPlayerById(dbCtx, listedStar)
+	if err != nil {
+		t.Fatal(err)
+	}
+	listedStarAsking := common.MarketValue(*listedStarPlayer) * 3
+	exec(`INSERT INTO transfer_listings (player_id, selling_team_id, asking_price) VALUES ($1, $2, $3)`, listedStar, humans[0], listedStarAsking)
+	humanStars = append(humanStars, listedStar)
 	for i := 0; i < 6; i++ {
 		newPlayer(nil, []int{common.GOALKEEPER, common.DEFENSE, common.MIDFIELD, common.STRIKER}[i%4], 85+gen.Intn(10), 25)
 	}
@@ -231,10 +242,31 @@ func TestAiTransferMarket_Simulation(t *testing.T) {
 		return cpuBuyers
 	}
 
+	// listedEver is every player that has been on the transfer list, the only ones a Manager may
+	// make an offer on; noteListings adds the current listings to it.
+	listedEver := map[int64]bool{}
+	noteListings := func() {
+		t.Helper()
+		rows, err := db.Query(`SELECT player_id FROM transfer_listings`)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer rows.Close()
+		for rows.Next() {
+			var id int64
+			if err := rows.Scan(&id); err != nil {
+				t.Fatal(err)
+			}
+			listedEver[id] = true
+		}
+	}
+	listedStarOffers := 0 // CPU offers the listed star drew, all below his asking price
 	const days = 12
 	for day := 1; day <= days; day++ {
+		noteListings()
 		for _, c := range cpus {
 			RunAITeamManagement(dbCtx, c.id)
+			noteListings()
 		}
 		awaitingCpuBuyer := noteCpuCounters()
 		RespondToAllPendingOffers(dbCtx)
@@ -269,6 +301,13 @@ func TestAiTransferMarket_Simulation(t *testing.T) {
 				t.Fatal(err)
 			}
 			for _, o := range offers {
+				if o.Player.Id == listedStar {
+					listedStarOffers++
+					if o.Amount >= listedStarAsking {
+						t.Errorf("day %d: team %d offered %d for a player listed at %d, want an offer below the asking price",
+							day, o.FromTeamId, o.Amount, listedStarAsking)
+					}
+				}
 				if i == 1 && o.CounterAmount == nil {
 					if err := common.CounterOffer(dbCtx, o.OfferId, h, o.Amount*12/10+1); err != nil {
 						t.Fatal(err)
@@ -315,9 +354,27 @@ func TestAiTransferMarket_Simulation(t *testing.T) {
 		}
 	}
 	for _, manager := range isLevel(common.AiLevelManager) {
-		if n := count(`SELECT count(*) FROM player_offer_rejections WHERE from_team_id = $1`, manager); n != 0 {
-			t.Errorf("manager %d bid for unlisted players, want only Directors to", manager)
+		rows, err := db.Query(`SELECT player_id FROM player_offer_rejections WHERE from_team_id = $1
+			UNION SELECT player_id FROM transfer_offers WHERE from_team_id = $1`, manager)
+		if err != nil {
+			t.Fatal(err)
 		}
+		for rows.Next() {
+			var playerId int64
+			if err := rows.Scan(&playerId); err != nil {
+				t.Fatal(err)
+			}
+			if !listedEver[playerId] {
+				t.Errorf("manager %d bid for unlisted player %d, want only Directors to", manager, playerId)
+			}
+		}
+		rows.Close()
+	}
+	if listedStarOffers == 0 {
+		t.Error("nobody made an offer for the star listed at three times his value, want a Manager or a Director to bid below the price")
+	}
+	if !listedEver[listedStar] || count(`SELECT count(*) FROM players WHERE player_id = $1 AND team_id = $2`, listedStar, humans[0]) != 1 {
+		t.Error("the listed star should stay listed with his club: every offer was declined and no CPU pays three times his value")
 	}
 
 	// A signing isn't turned around and sold on at once: nobody moves more than once or twice in

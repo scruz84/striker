@@ -2858,6 +2858,10 @@
             "a": "Desde la ficha de un jugador, o sobre un anuncio del mercado, propones una cantidad a su club junto con el salario y la duración del contrato que le ofreces al jugador. El jugador valora las condiciones personales al instante, antes de que su club vea la oferta económica. Una oferta debe permanecer abierta un tiempo mínimo antes de poder aceptarse, para que el vendedor pueda comparar otras ofertas antes de decidir."
           },
           {
+            "q": "¿Me harán ofertas los equipos de la CPU por un jugador que tengo a la venta?",
+            "a": "Sí. Un equipo de la CPU de nivel Gerente o Director que quiera al jugador lo compra directamente si el precio de venta le parece razonable. Si le parece demasiado caro (más de una vez y media lo que cree que vale el jugador) o no puede pagarlo, te hace una oferta por debajo del precio, como si no estuviera a la venta: puedes aceptarla, rechazarla o hacer una contraoferta. Si la rechazas, ese equipo no vuelve a ofertar por él hasta pasados 3 días, y entonces ofrece al menos un 10% más. Un Cuidador nunca hace ofertas: solo compra al precio de venta."
+          },
+          {
             "q": "¿Cómo funcionan los préstamos?",
             "a": "Los préstamos son gratuitos, sin comisión de traspaso - puedes ceder a uno de tus jugadores o tomar prestado el de otro equipo durante un número de temporadas. Vuelven automáticamente a su club de origen cuando termina el préstamo."
           },

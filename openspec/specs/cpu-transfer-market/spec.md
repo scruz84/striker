@@ -9,7 +9,7 @@ plus how national-team status acts as a scouting radar.
 ## Requirements
 
 ### Requirement: Transfer pass
-Every CPU team SHALL run one shopping pass per management tick, after roster upkeep, with no signing quota, except while in financial crisis (budget below 0), when it runs none. A Caretaker or a Manager signs at most 1 player per pass; a Director up to 3, of which at most 2 new offers. Accepting a loan and exercising a buy option each count as one signing.
+Every CPU team SHALL run one shopping pass per management tick, after roster upkeep, with no signing quota, except while in financial crisis (budget below 0), when it runs none. A Caretaker or a Manager signs at most 1 player per pass (a Manager's may be a new offer on a listed player); a Director up to 3, of which at most 2 new offers. Accepting a loan and exercising a buy option each count as one signing.
 
 #### Scenario: Nothing worth buying
 - **WHEN** no candidate clears the team's minimum score
@@ -87,8 +87,23 @@ For an unlisted player a Director SHALL bid valuation × 1.1 × (1 + 0.02 per sc
 - **WHEN** a player the team values at 10,000 is listed at 30,000
 - **THEN** it does not buy him, however much he would improve the XI
 
+### Requirement: Offers on listed players
+A Manager or a Director that would not buy a listed player at his asking price (above 1.5 × its valuation, short of its minimum score, or beyond its spendable budget) SHALL make an offer below that price instead when the offer would clear its minimum score and be affordable: the same bid as for an unlisted player (valuation × 1.1 plus the interest bump, at most 1.5 × the valuation), never at or above the asking price. Such an offer counts as a new offer of the pass and follows the offer limits and the rejection cooldown like any other; a human seller is notified and may accept, reject or counter it. A listing the team would buy at its asking price is bought, not bid for. A Caretaker never bids.
+
+#### Scenario: Human lists above the CPU's valuation
+- **WHEN** a human lists a player a Manager values at 10,000 for 20,000 and he would improve its XI
+- **THEN** the Manager offers about 11,000 (more if it wants him badly, never 20,000 or more) instead of ignoring the listing
+
+#### Scenario: Listing at a fair price
+- **WHEN** a player a Director values at 10,000 is listed at 10,000 and clears its minimum score
+- **THEN** it buys him at 10,000 rather than bidding
+
+#### Scenario: Rejected offer on a listing
+- **WHEN** a human rejects a CPU offer of 11,000 on their listed player
+- **THEN** that team leaves him alone for 3 days and then only offers at least 12,100, and only below the asking price
+
 ### Requirement: Offer limits
-CPU offers MUST respect: at most 3 open on one human's player, from different teams (each notified to the human); at most 1 open on another CPU team's player; at most 4 open per CPU team; offers unanswered for 3 days are withdrawn.
+CPU offers (on unlisted players and below a listing's asking price alike) MUST respect: at most 3 open on one human's player, from different teams (each notified to the human); at most 1 open on another CPU team's player; at most 4 open per CPU team; offers unanswered for 3 days are withdrawn.
 
 #### Scenario: Fourth CPU bid on a human's player
 - **WHEN** three CPU teams already have offers open on a human's player
@@ -120,7 +135,7 @@ A player in his country's national-team pool SHALL count as an international; th
 - **THEN** internationals are never chosen
 
 ### Requirement: Observability
-Every CPU market action SHALL increment `striker.ai.market_actions` (by action) and log `ai-market team=… action=…`. Loan actions use the actions `loaned_in`, `exercised_buy_option`, `listed_for_loan` and `loan_listing_withdrawn`.
+Every CPU market action SHALL increment `striker.ai.market_actions` (by action) and log `ai-market team=… action=…`. Loan actions use the actions `loaned_in`, `exercised_buy_option`, `listed_for_loan` and `loan_listing_withdrawn`; an offer below a listing's asking price uses `offer_made_on_listing` (an offer on an unlisted player, `offer_made`).
 
 #### Scenario: Signing
 - **WHEN** a CPU team signs a free agent

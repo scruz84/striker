@@ -762,7 +762,7 @@ production rather than exhaustive coverage of every code path:
 - **Academy promotions** (`striker.academy.promotions`) - youth academy prospects promoted to the
   senior squad (`common.PromoteFromAcademy`).
 - **CPU market actions** (`striker.ai.market_actions`, labeled by `action`: `signed_free_agent`,
-  `bought_listed`, `offer_made`, `offer_expired`, `listed_surplus`, `listed_to_fund`,
+  `bought_listed`, `offer_made`, `offer_made_on_listing`, `offer_expired`, `listed_surplus`, `listed_to_fund`,
   `listed_in_crisis`, `released_veteran`) - what
   CPU-managed teams do on the transfer market, so a day's activity can be read off this series.
 - **CPU levels** (`striker.ai.teams`, `striker.ai.average_budget`, `striker.ai.insolvent_teams`,

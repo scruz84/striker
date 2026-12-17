@@ -46,6 +46,11 @@ type AiTransferProfile struct {
 	SearchesFreeAgents   bool
 	SearchesTransferList bool
 	SearchesUnlisted     bool
+	// BidsOnListings: when the team would not buy a listed player at his asking price (above
+	// its price ceiling, short of its minimum score or unaffordable) but would at its own bid,
+	// make an offer below the asking price instead (Manager and Director) - see
+	// openspec/specs/cpu-transfer-market "Offers on listed players".
+	BidsOnListings bool
 	// SearchesLoanList: also read the loan market - a loan listing is scored like a signing, and
 	// the team may exercise a buy option on a player on loan to it (Manager and Director).
 	SearchesLoanList bool
@@ -78,7 +83,8 @@ type AiTransferProfile struct {
 	BuysOnlyForNeeds bool
 
 	// MovesPerPass caps signings per management pass (0 = the team never shops);
-	// MaxNewOffersPerPass caps how many of those may be new offers for unlisted players.
+	// MaxNewOffersPerPass caps how many of those may be new offers (for unlisted players, or below
+	// the asking price of a listed one).
 	MovesPerPass        int
 	MaxNewOffersPerPass int
 }
@@ -113,6 +119,8 @@ func AiTransferProfileFor(level int) AiTransferProfile {
 		profile.BuysOnlyForNeeds = false
 		profile.MinScore = 5
 		profile.ListsSurplus = true
+		profile.BidsOnListings = true
+		profile.MaxNewOffersPerPass = 1
 	}
 	if level >= AiLevelDirector {
 		profile.Level = AiLevelDirector

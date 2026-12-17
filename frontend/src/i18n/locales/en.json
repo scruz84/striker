@@ -2864,6 +2864,10 @@
             "a": "From a player's page, or on a market listing, propose a fee to their club plus the wage and contract length you're offering the player. The player judges the personal terms on the spot, before their club ever sees the fee. An accepted offer needs to sit open for a minimum time first, so the seller has a chance to compare it against other offers before committing."
           },
           {
+            "q": "Will CPU teams make offers for a player I have listed?",
+            "a": "Yes. A Manager or Director CPU team that wants the player buys him outright when it finds the asking price reasonable. When it finds it too expensive (more than one and a half times what it thinks he is worth) or can't afford it, it makes you an offer below the price instead, as if he weren't listed: you can accept it, reject it or counter it. If you reject it, that team won't bid for him again for 3 days, and then offers at least 10% more. A Caretaker never makes offers: it only buys at the asking price."
+          },
+          {
             "q": "How do loans work?",
             "a": "Loans are free, with no transfer fee - list one of your players for loan, or take another team's player on loan for a set number of seasons. They return to their parent club automatically once the loan ends."
           },

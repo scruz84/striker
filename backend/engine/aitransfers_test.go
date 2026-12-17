@@ -647,3 +647,107 @@ func TestRankCandidates_CaretakerOnlyBuysToFillAHole(t *testing.T) {
 		t.Errorf("a filler who adds nothing isn't worth paying over the odds for, got %+v", ranked)
 	}
 }
+
+func biddableListing(id int64, p *common.Player, asking int64) transferCandidate {
+	c := listedCandidate(id, p)
+	c.AskingPrice = asking
+	c.Biddable = true
+	return c
+}
+
+func TestRankCandidates_ListingAboveTheCeilingGetsAnOfferBelowItsPrice(t *testing.T) {
+	// openspec/specs/cpu-transfer-market "Offers on listed players": a Manager or a Director that
+	// won't pay a listing's asking price bids for him as it would for an unlisted player.
+	star := midfielder(500, 99)
+	star.Age = 27
+	for _, level := range []int{common.AiLevelManager, common.AiLevelDirector} {
+		profile := exact(common.AiTransferProfileFor(level))
+		state := stateOf(adultSquad(), 500_000_000)
+		asking := common.MarketValue(*star) * 3
+
+		ranked := rankCandidates(profile, state, []transferCandidate{biddableListing(1, star, asking)}, map[int64]bool{}, rngSeed(1))
+		if len(ranked) != 1 || ranked[0].Kind != candidateListedBid {
+			t.Fatalf("level %d: a listing above the ceiling should become an offer, got %+v", level, ranked)
+		}
+		if ranked[0].Score.Price >= asking || ranked[0].Score.Price != int64(float64(ranked[0].Score.Value)*aiBaseBidMultiple+0.5) {
+			t.Errorf("level %d: the offer should be the usual bid (%vx the valuation %d), below the asking price %d, got %d",
+				level, aiBaseBidMultiple, ranked[0].Score.Value, asking, ranked[0].Score.Price)
+		}
+
+		notBiddable := listedCandidate(1, star)
+		notBiddable.AskingPrice = asking
+		if ranked := rankCandidates(profile, state, []transferCandidate{notBiddable}, map[int64]bool{}, rngSeed(1)); len(ranked) != 0 {
+			t.Errorf("level %d: a listing the team may not bid on (offer out, cooldown) is only ever bought, got %+v", level, ranked)
+		}
+
+		fair := biddableListing(1, star, common.MarketValue(*star))
+		if ranked := rankCandidates(profile, state, []transferCandidate{fair}, map[int64]bool{}, rngSeed(1)); len(ranked) != 1 || ranked[0].Kind != candidateListed {
+			t.Errorf("level %d: a listing worth its asking price is bought, not bid for, got %+v", level, ranked)
+		}
+
+		rebid := biddableListing(1, star, asking)
+		rebid.MinBid = asking // a rejected offer leaves a floor at the asking price: nothing to offer below it
+		if ranked := rankCandidates(profile, state, []transferCandidate{rebid}, map[int64]bool{}, rngSeed(1)); len(ranked) != 0 {
+			t.Errorf("level %d: a rebid floor at the asking price leaves no offer to make, got %+v", level, ranked)
+		}
+	}
+}
+
+func TestRankCandidates_UnaffordableListingGetsAnAffordableOffer(t *testing.T) {
+	profile := exact(common.AiTransferProfileFor(common.AiLevelManager))
+	star := midfielder(500, 99)
+	star.Age = 27
+	value := common.MarketValue(*star)
+	asking := value * 14 / 10 // under the ceiling, but more than the budget allows
+	// Spendable budget (beyond the reserve) between the bid and the asking price.
+	budget := int64(float64(value) * 1.3 / (1 - profile.BudgetReserve))
+	state := stateOf(adultSquad(), budget)
+
+	ranked := rankCandidates(profile, state, []transferCandidate{biddableListing(1, star, asking)}, map[int64]bool{}, rngSeed(1))
+	if len(ranked) != 1 || ranked[0].Kind != candidateListedBid {
+		t.Fatalf("a listing the team can't pay for but could bid on should get an offer, got %+v", ranked)
+	}
+}
+
+func TestRankCandidates_CaretakerNeverBidsOnListings(t *testing.T) {
+	profile := exact(common.AiTransferProfileFor(common.AiLevelCaretaker))
+	squad := adultSquad()[1:] // one keeper short: a hole the Caretaker fills
+	keeper := goalkeeper(500, 99)
+	keeper.Age = 27
+	ranked := rankCandidates(profile, stateOf(squad, 500_000_000),
+		[]transferCandidate{biddableListing(1, keeper, common.MarketValue(*keeper)*3)}, map[int64]bool{}, rngSeed(1))
+	if len(ranked) != 0 {
+		t.Errorf("a Caretaker only ever buys at the asking price, got %+v", ranked)
+	}
+}
+
+func TestPickNextTarget_AnOfferOnAListingCountsAsANewOffer(t *testing.T) {
+	star := midfielder(500, 99)
+	star.Age = 27
+	bid := scoredCandidate{transferCandidate: biddableListing(1, star, 1)}
+	bid.Kind = candidateListedBid
+	state := stateOf(adultSquad(), 50_000_000)
+
+	if got := pickNextTarget([]scoredCandidate{bid}, state, 0, 1); got != nil {
+		t.Error("with no offers left this pass the team makes no offer on a listing")
+	}
+	if got := pickNextTarget([]scoredCandidate{bid}, state, 1, 1); got == nil || got.Kind != candidateListedBid {
+		t.Errorf("with an offer left the team bids on the listing, got %v", got)
+	}
+	state.OpenOffers = common.AiMaxOpenOffersPerTeam
+	if got := pickNextTarget([]scoredCandidate{bid}, state, 1, 1); got != nil {
+		t.Error("a team with the maximum offers out makes no offer on a listing either")
+	}
+}
+
+func TestBidAmount_NeverAboveTheAskingPriceOfAListing(t *testing.T) {
+	profile := common.AiTransferProfileFor(common.AiLevelDirector)
+	state := stateOf(adultSquad(), 10_000_000)
+	keen := scoredCandidate{
+		transferCandidate: transferCandidate{Kind: candidateListedBid, AskingPrice: 11_000},
+		Score:             common.TargetScore{Total: profile.MinScore + 50, Price: 10_000, Value: 10_000},
+	}
+	if got := bidAmount(profile, state, keen); got != 11_000 {
+		t.Errorf("a keen offer on a listing stops at its asking price, got %d", got)
+	}
+}
