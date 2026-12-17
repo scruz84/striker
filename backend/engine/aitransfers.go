@@ -27,7 +27,8 @@ const (
 	aiFreeAgentCandidates = 60
 	// aiMaxPlayerAge keeps market searches off players too old to be worth a fee.
 	aiMaxPlayerAge = 36
-	// aiBaseBidMultiple is a first bid for an unlisted player, relative to the team's valuation.
+	// aiBaseBidMultiple is a first bid for an unlisted player (or a listed one the team won't buy at
+	// his asking price), relative to the team's valuation.
 	aiBaseBidMultiple = 1.1
 	// aiBidBumpPerScorePoint/aiMaxBidBump raise that bid for a target the team wants more than the
 	// minimum score asks for - interest buys a margin.
@@ -60,6 +61,11 @@ const (
 	// candidateReleaseClause is another club's player whose release clause the team can pay
 	// (openspec/specs/cpu-transfer-market "Paying release clauses"): AskingPrice is the clause.
 	candidateReleaseClause
+	// candidateListedBid is a listed player the team won't buy at his asking price but would at
+	// its own bid: it makes an offer below the asking price, like one for an unlisted player
+	// (openspec/specs/cpu-transfer-market "Offers on listed players"). It is never gathered:
+	// rankCandidates turns a Biddable candidateListed into one.
+	candidateListedBid
 )
 
 // transferCandidate is one player a CPU team could sign, and how.
@@ -72,6 +78,10 @@ type transferCandidate struct {
 	// players have none (the team bids). MinBid is the least a rebid may be after a rejection.
 	AskingPrice int64
 	MinBid      int64
+	// Biddable marks a listing the team may make an offer on instead of paying the asking price
+	// (its profile BidsOnListings, it has no offer out on him and isn't inside the cooldown of a
+	// rejected one); MinBid then applies to that offer.
+	Biddable bool
 	// LoanSeasons, LoanWageContributionPercent and BuyOptionFee are the terms of a loan listing
 	// (candidateLoan; AskingPrice is then its loan fee) or the buy option of a loan the team is
 	// already in (candidateBuyOption; BuyOptionFee is then the price).
@@ -184,7 +194,8 @@ func scoreOne(profile common.AiTransferProfile, state *transferState, c transfer
 		InternationalCaps: c.NationalCaps,
 	}
 	switch c.Kind {
-	case candidateUnlisted:
+	case candidateUnlisted, candidateListedBid:
+		ctx.Price = 0
 		ctx.BidMultiple = aiBaseBidMultiple
 	case candidateLoan:
 		ctx.Loan, ctx.LoanSeasons = true, c.LoanSeasons
@@ -197,7 +208,7 @@ func scoreOne(profile common.AiTransferProfile, state *transferState, c transfer
 		float64(score.Price) > float64(score.Value)*aiMaxBidValueMultiple {
 		return score, false
 	}
-	if c.Kind == candidateUnlisted && c.MinBid > score.Price {
+	if (c.Kind == candidateUnlisted || c.Kind == candidateListedBid) && c.MinBid > score.Price {
 		if float64(c.MinBid) > float64(score.Value)*aiMaxBidValueMultiple {
 			return score, false
 		}
@@ -222,8 +233,9 @@ func fillsNeed(state *transferState, p common.Player) bool {
 
 // rankCandidates scores every candidate not yet attempted and keeps the ones that clear the
 // profile's bar - affordable, a score of at least MinScore and, for a profile that
-// BuysOnlyForNeeds, filling a need - best first. Pure given the rng,
-// so the choice of targets can be tested without a database.
+// BuysOnlyForNeeds, filling a need - best first. A Biddable listing that doesn't clear it at its
+// asking price is scored again as an offer below it (candidateListedBid, see listedBid). Pure
+// given the rng, so the choice of targets can be tested without a database.
 func rankCandidates(profile common.AiTransferProfile, state *transferState, candidates []transferCandidate,
 	attempted map[int64]bool, rng *rand.Rand) []scoredCandidate {
 	ranked := make([]scoredCandidate, 0)
@@ -236,6 +248,9 @@ func rankCandidates(profile common.AiTransferProfile, state *transferState, cand
 		}
 		score, ok := scoreOne(profile, state, c, rng)
 		if !ok || !score.Affordable || score.Total < profile.MinScore {
+			if bid, ok := listedBid(profile, state, c, rng); ok {
+				ranked = append(ranked, bid)
+			}
 			continue
 		}
 		ranked = append(ranked, scoredCandidate{c, score})
@@ -249,11 +264,28 @@ func rankCandidates(profile common.AiTransferProfile, state *transferState, cand
 	return ranked
 }
 
+// listedBid is the offer a team makes for a listed player it won't buy at his asking price: c
+// scored as a bid (candidateListedBid), kept only when the profile BidsOnListings, c is Biddable,
+// the bid clears the profile's bar and it is below the asking price (at or above it, buying
+// outright would have scored better and already failed).
+func listedBid(profile common.AiTransferProfile, state *transferState, c transferCandidate, rng *rand.Rand) (scoredCandidate, bool) {
+	if !profile.BidsOnListings || c.Kind != candidateListed || !c.Biddable {
+		return scoredCandidate{}, false
+	}
+	c.Kind = candidateListedBid
+	score, ok := scoreOne(profile, state, c, rng)
+	if !ok || !score.Affordable || score.Total < profile.MinScore || score.Price >= c.AskingPrice {
+		return scoredCandidate{}, false
+	}
+	return scoredCandidate{c, score}, true
+}
+
 // pickNextTarget chooses the best-ranked candidate the team can act on right now: a team whose
 // effective squad - owned players it can count on plus the ones on loan to it - is at
 // common.MaxAiSquadSize takes on nobody (it has to sell first; exercising a buy option adds no
 // body, so that still goes ahead), a team with common.AiMaxLoanedIn players on loan accepts no
-// more loans, and only offersLeft more offers for unlisted players may be started this pass.
+// more loans, and only offersLeft more offers (for unlisted players or below a listing's asking
+// price) may be started this pass.
 func pickNextTarget(ranked []scoredCandidate, state *transferState, offersLeft int, preContractsLeft int) *scoredCandidate {
 	return pickNextTargetWithClauses(ranked, state, offersLeft, preContractsLeft, 0)
 }
@@ -277,7 +309,7 @@ func pickNextTargetWithClauses(ranked []scoredCandidate, state *transferState, o
 			if atCap || len(state.LoanedIn) >= common.AiMaxLoanedIn {
 				continue
 			}
-		case candidateUnlisted:
+		case candidateUnlisted, candidateListedBid:
 			if atCap || offersLeft <= 0 || state.OpenOffers >= common.AiMaxOpenOffersPerTeam {
 				continue
 			}
@@ -293,7 +325,7 @@ func pickNextTargetWithClauses(ranked []scoredCandidate, state *transferState, o
 
 // bidAmount is what a team offers for an unlisted player: the scored bid, raised by how far the
 // target's score clears the profile's bar, but never beyond aiMaxBidValueMultiple of the team's
-// valuation nor the budget it may spend.
+// valuation nor the budget it may spend - nor, for a listed player, his asking price.
 func bidAmount(profile common.AiTransferProfile, state *transferState, target scoredCandidate) int64 {
 	bump := math.Min(aiMaxBidBump, aiBidBumpPerScorePoint*(target.Score.Total-profile.MinScore))
 	if bump < 0 {
@@ -305,6 +337,9 @@ func bidAmount(profile common.AiTransferProfile, state *transferState, target sc
 	}
 	if spendable := state.Budget - int64(float64(state.Budget)*profile.BudgetReserve); amount > spendable {
 		amount = spendable
+	}
+	if target.Kind == candidateListedBid && target.AskingPrice > 0 && amount > target.AskingPrice {
+		amount = target.AskingPrice
 	}
 	if amount < target.Score.Price {
 		amount = target.Score.Price
@@ -577,7 +612,8 @@ func buyOptionCandidates(state *transferState) []transferCandidate {
 // gatherCandidates collects everyone the profile lets the team look at: the best free agents, the
 // transfer list, and - for a Director - the best players at each position anywhere in the world
 // (human managers' squads included) plus a scouting sample of youngsters. Players the team has an
-// offer out on, or that rejected it inside the cooldown, are left out.
+// offer out on, or that rejected it inside the cooldown, are left out - and a listed one is then
+// only bought at his asking price, never bid for (Biddable).
 func gatherCandidates(dbCtx *common.DatabaseContext, team *common.Team, profile common.AiTransferProfile,
 	state *transferState, radar *common.NationalRadar, now time.Time) []transferCandidate {
 	candidates := make([]transferCandidate, 0)
@@ -587,6 +623,22 @@ func gatherCandidates(dbCtx *common.DatabaseContext, team *common.Team, profile 
 	}
 	for _, p := range state.LoanedIn {
 		seen[p.Id] = true
+	}
+
+	var rejections map[int64]common.OfferRejection
+	var sentOffers map[int64]bool
+	if profile.SearchesUnlisted || profile.BidsOnListings {
+		var err error
+		rejections, err = common.GetRecentOfferRejections(dbCtx, team.Id, now.Add(-2*common.AiOfferCooldown))
+		if err != nil {
+			log.Errorf("error reading offer rejections of AI-managed team %d: %s", team.Id, err)
+			rejections = map[int64]common.OfferRejection{}
+		}
+		sentOffers, err = common.GetPlayersWithOfferFromTeam(dbCtx, team.Id)
+		if err != nil {
+			log.Errorf("error reading open offers of AI-managed team %d: %s", team.Id, err)
+			sentOffers = map[int64]bool{}
+		}
 	}
 
 	if profile.SearchesFreeAgents {
@@ -612,10 +664,17 @@ func gatherCandidates(dbCtx *common.DatabaseContext, team *common.Team, profile 
 					continue
 				}
 				seen[l.Player.Id] = true
-				candidates = append(candidates, transferCandidate{
+				c := transferCandidate{
 					Player: l.Player, Kind: candidateListed, ListingId: l.ListingId,
 					SellerTeamId: l.SellingTeamId, AskingPrice: l.AskingPrice,
-				})
+				}
+				if profile.BidsOnListings && !sentOffers[l.Player.Id] {
+					c.Biddable = true
+					if rejection, ok := rejections[l.Player.Id]; ok {
+						c.Biddable, c.MinBid = common.OfferRetryAllowed(&rejection, now)
+					}
+				}
+				candidates = append(candidates, c)
 			}
 		}
 	}
@@ -661,16 +720,6 @@ func gatherCandidates(dbCtx *common.DatabaseContext, team *common.Team, profile 
 				seen[id] = true
 				fresh = append(fresh, id)
 			}
-		}
-		rejections, err := common.GetRecentOfferRejections(dbCtx, team.Id, now.Add(-2*common.AiOfferCooldown))
-		if err != nil {
-			log.Errorf("error reading offer rejections of AI-managed team %d: %s", team.Id, err)
-			rejections = map[int64]common.OfferRejection{}
-		}
-		sentOffers, err := common.GetPlayersWithOfferFromTeam(dbCtx, team.Id)
-		if err != nil {
-			log.Errorf("error reading open offers of AI-managed team %d: %s", team.Id, err)
-			sentOffers = map[int64]bool{}
 		}
 		clauses := payableClauses(dbCtx, fresh, now)
 		for _, p := range loadPlayers(dbCtx, fresh) {
@@ -783,10 +832,10 @@ func executeTransferMove(dbCtx *common.DatabaseContext, team *common.Team, profi
 	}
 }
 
-// makeAiOffer opens an offer for an unlisted player, within the limits on open offers: no more
-// than common.AiMaxOpenOffersPerHumanPlayer CPU offers at once on a human manager's player (who
-// is told about each), and only one at a time on another CPU team's player, so CPU teams don't
-// all pile onto the same target.
+// makeAiOffer opens an offer for an unlisted player (or below a listed one's asking price), within
+// the limits on open offers: no more than common.AiMaxOpenOffersPerHumanPlayer CPU offers at once
+// on a human manager's player (who is told about each), and only one at a time on another CPU
+// team's player, so CPU teams don't all pile onto the same target.
 func makeAiOffer(dbCtx *common.DatabaseContext, team *common.Team, profile common.AiTransferProfile,
 	state *transferState, target scoredCandidate) bool {
 	owner, err := common.GetTeamOwner(dbCtx, target.SellerTeamId)
@@ -825,7 +874,11 @@ func makeAiOffer(dbCtx *common.DatabaseContext, team *common.Team, profile commo
 	if !result.Accepted {
 		return false
 	}
-	recordAiMarketAction(team, "offer_made", p.Id, amount)
+	action := "offer_made"
+	if target.Kind == candidateListedBid {
+		action = "offer_made_on_listing"
+	}
+	recordAiMarketAction(team, action, p.Id, amount)
 
 	if humanOwned {
 		playerName := p.FirstName + " " + p.LastName
@@ -841,9 +894,10 @@ func makeAiOffer(dbCtx *common.DatabaseContext, team *common.Team, profile commo
 // runAiTransferPass is one shopping pass of a CPU team: it looks at what its profile lets it see,
 // scores every candidate with common.ScoreTarget and signs the best one that clears the bar,
 // repeating up to the profile's MovesPerPass - there is no quota beyond that, and a team that finds
-// nothing worth having signs nobody. A Director starts by withdrawing its stale offers, and when
-// nothing is affordable (or the squad is full) lists the player a target would replace, to buy
-// him in a later pass. Called from RunAITeamManagement; a no-op for a profile that never shops.
+// nothing worth having signs nobody. A team that makes offers (a Manager or a Director) starts by
+// withdrawing its stale ones, and a Director, when nothing is affordable (or the squad is full),
+// lists the player a target would replace, to buy him in a later pass. Called from
+// RunAITeamManagement; a no-op for a profile that never shops.
 func runAiTransferPass(dbCtx *common.DatabaseContext, team *common.Team) {
 	profile := aiProfile(team)
 	if profile.MovesPerPass == 0 {
@@ -855,7 +909,7 @@ func runAiTransferPass(dbCtx *common.DatabaseContext, team *common.Team) {
 	now := time.Now()
 	rng := rand.New(rand.NewSource(now.UnixNano() + team.Id))
 
-	if profile.SearchesUnlisted {
+	if profile.SearchesUnlisted || profile.BidsOnListings {
 		if expired, err := common.ExpireStaleOffers(dbCtx, team.Id, now.Add(-common.AiOfferLifetime)); err != nil {
 			log.Errorf("error withdrawing stale offers of AI-managed team %d: %s", team.Id, err)
 		} else if expired > 0 {
@@ -926,7 +980,7 @@ func runAiSignings(dbCtx *common.DatabaseContext, team *common.Team, profile com
 			continue
 		}
 		movesLeft--
-		if target.Kind == candidateUnlisted {
+		if target.Kind == candidateUnlisted || target.Kind == candidateListedBid {
 			offersLeft--
 		}
 		if target.Kind == candidateReleaseClause {

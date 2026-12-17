@@ -121,3 +121,25 @@ describe('HelpPage zone examples', () => {
     }
   })
 })
+
+// openspec cpu-transfer-market "Offers on listed players".
+describe('HelpPage CPU offers on listed players', () => {
+  afterEach(async () => {
+    cleanup()
+    await i18n.changeLanguage('en')
+  })
+
+  it.each([
+    ['en', 'Will CPU teams make offers for a player I have listed?', 'offer below the price'],
+    ['es', '¿Me harán ofertas los equipos de la CPU por un jugador que tengo a la venta?', 'oferta por debajo del precio'],
+  ])('answers it in %s', async (language, question, answer) => {
+    await i18n.changeLanguage(language)
+    render(
+      <MemoryRouter>
+        <HelpPage />
+      </MemoryRouter>,
+    )
+    expect(screen.getByText(question, { exact: true })).toBeTruthy()
+    expect(screen.getByText(new RegExp(answer))).toBeTruthy()
+  })
+})

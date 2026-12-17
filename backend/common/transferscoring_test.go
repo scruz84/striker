@@ -90,6 +90,13 @@ func TestAiTransferProfileFor_EachLevelIncludesTheOnesBelow(t *testing.T) {
 	if !director.SearchesFreeAgents || !director.SearchesTransferList || !director.SearchesUnlisted {
 		t.Error("a Director shops the whole market")
 	}
+	if caretaker.BidsOnListings || !manager.BidsOnListings || !director.BidsOnListings {
+		t.Error("a Manager and a Director make offers below a listing's asking price, a Caretaker never does")
+	}
+	if caretaker.MaxNewOffersPerPass != 0 || manager.MaxNewOffersPerPass < 1 || director.MaxNewOffersPerPass < manager.MaxNewOffersPerPass {
+		t.Errorf("new offers per pass: Caretaker %d, Manager %d, Director %d - want none, at least one, and the Director at least the Manager's",
+			caretaker.MaxNewOffersPerPass, manager.MaxNewOffersPerPass, director.MaxNewOffersPerPass)
+	}
 	if manager.SignsProjects || !director.SignsProjects || manager.SellsToBuy || !director.SellsToBuy {
 		t.Error("projects and selling-to-buy are Director-only")
 	}
