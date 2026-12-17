@@ -3015,7 +3015,7 @@
         "items": [
           {
             "q": "What's the national teams page?",
-            "a": "It shows the weekly friendlies between national teams and, once one is running, the national-team World Cup: its group stage and knockout bracket. It's a spectator feature - you don't manage the national team yourself."
+            "a": "It shows the weekly friendlies between national teams and, once one is running, the national-team World Cup: its group stage and knockout bracket, with a matchday every day. It's a spectator feature - you don't manage the national team yourself."
           },
           {
             "q": "How does a national team call up my players?",

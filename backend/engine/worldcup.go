@@ -13,11 +13,51 @@ import (
 // the game's own international cycle counter.
 const WorldCupFrequencySeasons = common.WorldCupEveryInternationalCycles
 
-// worldCupGroupMatchdayGap mirrors cupRoundGap's own spacing logic: a group's first matchday
-// kicks off on the nearest Saturday (see common.NextLocalSaturdayKickoff), and each subsequent
-// matchday a full week after that, so the group stage visibly plays out "once a week" the same
-// way ordinary national-team friendlies do rather than all at once.
-const worldCupGroupMatchdayGap = 7 * 24 * time.Hour
+// worldCupGroupMatchdayGap is the spacing between a World Cup group's matchdays: one a day, like
+// the knockout rounds (see cupRoundGap), so a tournament takes days rather than weeks.
+const worldCupGroupMatchdayGap = 24 * time.Hour
+
+// worldCupGroupMinRest is the least time between two of a team's group kick-offs. Matches kick
+// off at 21:00 in the home side's timezone and the game's countries span UTC-11 to UTC+13, so a
+// team playing one matchday at home in the far west and the next at home in the far east could
+// otherwise get two kick-offs at the same instant; such a match moves to the next day's 21:00
+// instead (see scheduleWorldCupGroupKickoffs). Twenty hours leaves a group of countries only a
+// few hours apart - every European group, say - with its matches exactly a day apart.
+const worldCupGroupMinRest = 20 * time.Hour
+
+// worldCupFirstMatchday is when a World Cup started at now opens its group stage: the next UTC
+// midnight. Every group match kicks off at 21:00 local at or after it (see
+// scheduleWorldCupGroupKickoffs), so no fixture is ever created in the past.
+func worldCupFirstMatchday(now time.Time) time.Time {
+	u := now.UTC()
+	return time.Date(u.Year(), u.Month(), u.Day()+1, 0, 0, 0, 0, time.UTC)
+}
+
+// scheduleWorldCupGroupKickoffs dates every fixture of a group's round-robin (rounds, as
+// common.BuildRoundRobinRounds returns it, over indices into countries): matchday r's matches kick
+// off at the usual national-team time (21:00) in the home side's local timezone (see
+// common.NextLocalKickoffAfter, which keeps that local time across a daylight-saving change), at
+// the first such time at or after firstMatchday plus r days - and at least worldCupGroupMinRest
+// after either side's previous match. The result mirrors rounds: kickoffs[r][i] is rounds[r][i]'s.
+func scheduleWorldCupGroupKickoffs(countries []string, rounds [][][2]int, firstMatchday time.Time) [][]time.Time {
+	lastKickoff := make([]time.Time, len(countries))
+	kickoffs := make([][]time.Time, len(rounds))
+	for roundIndex, pairs := range rounds {
+		kickoffs[roundIndex] = make([]time.Time, len(pairs))
+		for i, pair := range pairs {
+			earliest := firstMatchday.Add(time.Duration(roundIndex) * worldCupGroupMatchdayGap)
+			for _, team := range pair {
+				if last := lastKickoff[team]; !last.IsZero() && last.Add(worldCupGroupMinRest).After(earliest) {
+					earliest = last.Add(worldCupGroupMinRest)
+				}
+			}
+			kickoff := common.NextLocalKickoffAfter(countries[pair[0]], common.NationalTeamFriendlyKickoffHour, common.NationalTeamFriendlyKickoffMinute, earliest)
+			kickoffs[roundIndex][i] = kickoff
+			lastKickoff[pair[0]], lastKickoff[pair[1]] = kickoff, kickoff
+		}
+	}
+	return kickoffs
+}
 
 // StartWorldCupForNewSeason starts a fresh World Cup for season if it's actually time for one
 // (see WorldCupFrequencySeasons), none is already running (see common.HasActiveWorldCup), and
@@ -78,8 +118,9 @@ func startWorldCupLocked(dbCtx *common.DatabaseContext, season int) {
 	}
 	log.Infof("World Cup %d started for season %d with %d countries in %d groups", worldCupId, season, len(active), len(groups))
 
+	firstMatchday := worldCupFirstMatchday(time.Now())
 	for i, countries := range groups {
-		if err := startWorldCupGroup(dbCtx, worldCupId, groupLetter(i), countries); err != nil {
+		if err := startWorldCupGroup(dbCtx, worldCupId, groupLetter(i), countries, firstMatchday); err != nil {
 			log.Errorf("error starting World Cup %d group %s: %s", worldCupId, groupLetter(i), err)
 		}
 	}
@@ -93,10 +134,10 @@ func groupLetter(i int) string {
 }
 
 // startWorldCupGroup creates one group, enters its countries' national teams, and schedules its
-// full round-robin fixture list (see common.BuildRoundRobinRounds), one matchday per week -
-// immediately setting both sides' lineups for every fixture (see common.SetNationalTeamLineup),
-// same as a weekly national-team friendly.
-func startWorldCupGroup(dbCtx *common.DatabaseContext, worldCupId int64, groupName string, countries []string) error {
+// full round-robin fixture list (see common.BuildRoundRobinRounds), one matchday a day from
+// firstMatchday (see scheduleWorldCupGroupKickoffs) - immediately setting both sides' lineups for
+// every fixture (see common.SetNationalTeamLineup), same as a weekly national-team friendly.
+func startWorldCupGroup(dbCtx *common.DatabaseContext, worldCupId int64, groupName string, countries []string, firstMatchday time.Time) error {
 	groupId, err := common.CreateWorldCupGroup(dbCtx, worldCupId, groupName)
 	if err != nil {
 		return err
@@ -115,15 +156,12 @@ func startWorldCupGroup(dbCtx *common.DatabaseContext, worldCupId int64, groupNa
 	}
 
 	rounds := common.BuildRoundRobinRounds(len(teamIds))
+	kickoffs := scheduleWorldCupGroupKickoffs(countries, rounds, firstMatchday)
 	for roundIndex, pairs := range rounds {
-		for _, pair := range pairs {
+		for i, pair := range pairs {
 			homeTeamId, awayTeamId := teamIds[pair[0]], teamIds[pair[1]]
 			homeCountry, awayCountry := countries[pair[0]], countries[pair[1]]
-			// Local to the home side, same as an ordinary weekly friendly (see
-			// common.ScheduleNationalTeamFriendlies) - each round lands on the Saturday
-			// roundIndex weeks out, so a team only ever plays one group match per round.
-			matchDate := common.NextLocalSaturdayKickoff(homeCountry, common.NationalTeamFriendlyKickoffHour, common.NationalTeamFriendlyKickoffMinute).
-				Add(time.Duration(roundIndex) * worldCupGroupMatchdayGap)
+			matchDate := kickoffs[roundIndex][i]
 
 			var matchId int64
 			if err := dbCtx.Db.QueryRow(common.InsertNationalTeamFriendlyMatchStmtSql, homeTeamId, awayTeamId, matchDate).Scan(&matchId); err != nil {
