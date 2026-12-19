@@ -133,10 +133,13 @@ func groupLetter(i int) string {
 	return string(rune('A' + i))
 }
 
-// startWorldCupGroup creates one group, enters its countries' national teams, and schedules its
-// full round-robin fixture list (see common.BuildRoundRobinRounds), one matchday a day from
-// firstMatchday (see scheduleWorldCupGroupKickoffs) - immediately setting both sides' lineups for
-// every fixture (see common.SetNationalTeamLineup), same as a weekly national-team friendly.
+// startWorldCupGroup creates one group, enters its countries' national teams, names each one's
+// squad for the whole tournament (see common.CallUpWorldCupSquad - its players' clubs are notified
+// once, here), and schedules its full round-robin fixture list (see common.BuildRoundRobinRounds),
+// one matchday a day from firstMatchday (see scheduleWorldCupGroupKickoffs). No lineup is saved
+// yet: like any national-team friendly, each fixture's XI is picked within a day of kickoff (see
+// common.CallUpNationalTeamSquads), from the squad's then-fit players, so an injury picked up on one
+// matchday keeps the player out of the next.
 func startWorldCupGroup(dbCtx *common.DatabaseContext, worldCupId int64, groupName string, countries []string, firstMatchday time.Time) error {
 	groupId, err := common.CreateWorldCupGroup(dbCtx, worldCupId, groupName)
 	if err != nil {
@@ -153,6 +156,10 @@ func startWorldCupGroup(dbCtx *common.DatabaseContext, worldCupId int64, groupNa
 		if err := common.AddWorldCupGroupTeam(dbCtx, groupId, teamId); err != nil {
 			return err
 		}
+		if err := common.CallUpWorldCupSquad(dbCtx, worldCupId, teamId, country, true); err != nil {
+			// Not fatal: the squad is called up on first use instead (see common.EnsureWorldCupSquad).
+			log.Errorf("error calling up %s's squad for World Cup %d: %s", country, worldCupId, err)
+		}
 	}
 
 	rounds := common.BuildRoundRobinRounds(len(teamIds))
@@ -160,7 +167,6 @@ func startWorldCupGroup(dbCtx *common.DatabaseContext, worldCupId int64, groupNa
 	for roundIndex, pairs := range rounds {
 		for i, pair := range pairs {
 			homeTeamId, awayTeamId := teamIds[pair[0]], teamIds[pair[1]]
-			homeCountry, awayCountry := countries[pair[0]], countries[pair[1]]
 			matchDate := kickoffs[roundIndex][i]
 
 			var matchId int64
@@ -169,12 +175,6 @@ func startWorldCupGroup(dbCtx *common.DatabaseContext, worldCupId int64, groupNa
 			}
 			if err := common.LinkWorldCupGroupMatch(dbCtx, groupId, roundIndex+1, matchId); err != nil {
 				return err
-			}
-			if err := common.SetNationalTeamLineup(dbCtx, matchId, homeTeamId, homeCountry); err != nil {
-				log.Errorf("error setting World Cup group lineup for %s (match %d): %s", homeCountry, matchId, err)
-			}
-			if err := common.SetNationalTeamLineup(dbCtx, matchId, awayTeamId, awayCountry); err != nil {
-				log.Errorf("error setting World Cup group lineup for %s (match %d): %s", awayCountry, matchId, err)
 			}
 		}
 	}

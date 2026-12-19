@@ -69,7 +69,7 @@ Moving a World Cup from groups to knockout SHALL run under a session lock keyed 
 - **THEN** one knockout cup is created
 
 ### Requirement: National-team fixtures and call-ups
-Friendly pairing SHALL run under one global session lock (also taken by the World Cup start). The call-up pass SHALL run under its own global lock, with its "side has no lineup yet" query inside it, so each side is called up and notified once.
+Friendly pairing SHALL run under one global session lock (also taken by the World Cup start). The call-up pass SHALL run under its own global lock, with its "side has no lineup yet" query inside it, so each side is called up and notified once. A World Cup squad SHALL be saved in a transaction holding a per-national-team transaction lock (`LockNamespaceWorldCupSquad`) that re-checks the squad is still empty, so it is saved and notified once.
 
 #### Scenario: Two replicas pair friendlies
 - **WHEN** two replicas run the pairing pass at once
@@ -78,6 +78,10 @@ Friendly pairing SHALL run under one global session lock (also taken by the Worl
 #### Scenario: Two replicas run call-ups
 - **WHEN** two replicas run the call-up pass at once
 - **THEN** each called-up player's club is notified once
+
+#### Scenario: Two callers name the same World Cup squad
+- **WHEN** two callers find a side's World Cup squad missing at once
+- **THEN** one squad of at most 23 is saved and notified once
 
 ### Requirement: Simulation claims and stuck recovery
 League matches and friendlies SHALL be claimed (`in_simulation = true`, `in_simulation_since = now()`) in the same transaction that selects them `FOR UPDATE`. Stuck recovery MUST only take rows claimed at least 10 minutes ago (or never stamped) and re-claim them in one statement.

@@ -124,6 +124,7 @@
       "loanBuyOptionExercised": "{{team}} ha ejecutado la opción de compra de {{player}}",
       "loanBuyOptionUsed": "Fichado {{player}} de forma permanente desde {{team}}",
       "calledUp": "{{player}} ha sido convocado por {{team}} para el amistoso internacional de esta semana",
+      "worldCupCalledUp": "{{player}} ha sido convocado por {{team}} para el Mundial",
       "loanEndedFreeAgent": "La cesión de {{name}} ha terminado y ahora es agente libre",
       "counterOffer": "{{team}} ha contraofertado tu oferta de {{amount}} por {{player}}: pide {{counter}}",
       "counterDeclined": "{{team}} ha rechazado tu contraoferta de {{counter}} por {{player}}",
@@ -1066,6 +1067,19 @@
       "qualifiersNote": "Los dos primeros de cada grupo pasan a las eliminatorias.",
       "rollOfHonour": "Palmarés",
       "inProgress": "En juego",
+      "squads": {
+        "title": "Convocatorias",
+        "note": "Cada selección convoca a {{size}} jugadores para todo el Mundial. El once de cada partido sale de esta lista, sin los lesionados.",
+        "players_one": "{{count}} jugador",
+        "players_other": "{{count}} jugadores",
+        "myPlayers_one": "{{count}} tuyo",
+        "myPlayers_other": "{{count}} tuyos",
+        "injured": "Lesionado",
+        "goalkeepers": "Porteros",
+        "defenders": "Defensas",
+        "midfielders": "Centrocampistas",
+        "forwards": "Delanteros"
+      },
       "standings": {
         "team": "Equipo",
         "played": "PJ",
@@ -3013,11 +3027,15 @@
         "items": [
           {
             "q": "¿Qué es la página de selecciones nacionales?",
-            "a": "Muestra los amistosos semanales entre selecciones nacionales y, una vez en marcha, el Mundial de selecciones: su fase de grupos y el cuadro eliminatorio, con una jornada cada día. Es un espectáculo automático - no gestionas la selección tú mismo."
+            "a": "Muestra los amistosos semanales entre selecciones nacionales y, una vez en marcha, el Mundial de selecciones: su fase de grupos, el cuadro eliminatorio y las convocatorias, con una jornada cada día. Mientras se juega un Mundial no hay amistosos de selección. Es un espectáculo automático - no gestionas la selección tú mismo."
           },
           {
             "q": "¿Cómo convoca una selección a mis jugadores?",
-            "a": "Cada selección nacional convoca automáticamente a los mejores jugadores elegibles nacidos en ese país, sin importar en qué club juegan. Si uno de tus jugadores es convocado y titular, tu club recibe una notificación."
+            "a": "Cada selección nacional convoca automáticamente a los mejores jugadores elegibles nacidos en ese país, sin importar en qué club juegan, dejando fuera a los lesionados. En un amistoso el once se elige un día antes del partido y, si uno de tus jugadores es titular, tu club recibe una notificación. El Mundial funciona de otra forma - mira la pregunta siguiente."
+          },
+          {
+            "q": "¿Cómo se eligen las convocatorias del Mundial?",
+            "a": "Al empezar un Mundial, cada selección convoca a 23 jugadores para todo el torneo: su mejor once, un segundo once para tener recambio en cada puesto y un último jugador (un tercer portero si aún le falta, o si no el mejor que quede), todos entre sus jugadores sanos nacidos en ese país. Tu club recibe un único aviso por cada jugador convocado, y todas las listas aparecen en la pestaña Mundial. El once de cada partido sale solo de esa lista, sin los lesionados de ese momento; un lesionado no se sustituye y nadie de fuera de la lista puede jugar hasta que acabe el Mundial."
           },
           {
             "q": "¿Qué son las internacionalidades?",

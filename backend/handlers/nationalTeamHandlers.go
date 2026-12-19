@@ -101,9 +101,10 @@ func isCountryCodeShape(code string) bool {
 // CurrentWorldCupHandler returns the most recently started World Cup - its groups (broadcast-safe
 // standings and fixtures, see common.GetWorldCupGroups) plus, once the group stage is done, the
 // id of its knockout cup, which the frontend fetches separately via the existing /v1/cups/:id
-// endpoint (CupPage already knows how to render any cup's bracket). While no World Cup is
-// running it also carries nextWorldCupEstimate (see common.GetNextWorldCupEstimate); worldCup is
-// null when none has ever been played.
+// endpoint (CupPage already knows how to render any cup's bracket), and every national team's
+// squad for it (see common.GetWorldCupSquads), with the caller's own club's players marked when
+// the caller owns one. While no World Cup is running it also carries nextWorldCupEstimate (see
+// common.GetNextWorldCupEstimate); worldCup is null when none has ever been played.
 func CurrentWorldCupHandler(dbCtx *common.DatabaseContext) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		worldCup, err := common.GetLatestWorldCup(dbCtx)
@@ -114,10 +115,23 @@ func CurrentWorldCupHandler(dbCtx *common.DatabaseContext) gin.HandlerFunc {
 		}
 
 		groups := make([]common.WorldCupGroup, 0)
+		squads := make([]common.WorldCupSquad, 0)
 		if worldCup != nil {
 			groups, err = common.GetWorldCupGroups(dbCtx, worldCup.WorldCupId)
 			if err != nil {
 				log.Errorf("error getting groups for World Cup %d: %s", worldCup.WorldCupId, err)
+				respondInternalError(c, err)
+				return
+			}
+			var myClubTeamId int64
+			if userId := GetUserIdFromCookie(c); userId != nil {
+				if team, err := common.GetTeamByOwner(*userId, dbCtx); err == nil && team != nil {
+					myClubTeamId = team.Id
+				}
+			}
+			squads, err = common.GetWorldCupSquads(dbCtx, worldCup.WorldCupId, myClubTeamId)
+			if err != nil {
+				log.Errorf("error getting squads for World Cup %d: %s", worldCup.WorldCupId, err)
 				respondInternalError(c, err)
 				return
 			}
@@ -136,6 +150,7 @@ func CurrentWorldCupHandler(dbCtx *common.DatabaseContext) gin.HandlerFunc {
 		c.JSON(http.StatusOK, gin.H{
 			"worldCup":             worldCup,
 			"groups":               groups,
+			"squads":               squads,
 			"nextWorldCupEstimate": nextEstimate,
 		})
 	}

@@ -34,8 +34,31 @@ Before entering countries into a new World Cup the engine MUST cancel every unpl
 - **WHEN** a country has a pending weekly friendly as the World Cup starts
 - **THEN** that friendly is deleted so the country is not double-booked
 
+### Requirement: World Cup squad
+When a World Cup starts, every entrant SHALL call up one squad of 23 for the whole tournament from its fit pool (its 40 best eligible players, injured ones left out): the XI a Director would field, the best XI of the players left, then the best remaining goalkeeper while the squad has fewer than 3 goalkeepers by trade, otherwise the strongest remaining player. A pool of 23 or fewer is called up whole. Each called-up player's club owner MUST receive one `NOTIFICATION_CALL_UP` for the tournament, linking to the World Cup tab. Every lineup the side plays in that World Cup, group match or knockout tie, SHALL be picked like any national-team call-up but only from its squad's players who are not injured at that moment, with no further notification. A World Cup that has no squad saved for a side when it needs a lineup MUST call one up then, without notifications. `GET /v1/national-teams/world-cup/current` SHALL return every squad, and the Mundial tab MUST list them, one collapsible card per national team (the viewer's own players' squads first), each grouped into goalkeepers, defenders, midfielders and forwards with each player's club, an injury mark and the viewer's own players highlighted.
+
+#### Scenario: Squad named at the start
+- **WHEN** a World Cup starts and Spain has 40 eligible players, 4 of them goalkeepers
+- **THEN** Spain's squad has 23 players, 3 of them goalkeepers, and each one's club is notified once, linking to the World Cup tab
+
+#### Scenario: Injured during the tournament
+- **WHEN** Spain's first-choice keeper is injured on matchday 1
+- **THEN** Spain's matchday 2 XI, picked within a day of kickoff, has another keeper from the squad and no player outside it, and no club is notified again
+
+#### Scenario: Player outside the squad
+- **WHEN** a player not called up becomes the best in his country during the World Cup
+- **THEN** he is not picked for any of its matches
+
+#### Scenario: World Cup started before squads
+- **WHEN** a World Cup started before squads existed needs a knockout lineup
+- **THEN** the side's squad is called up then, without notifications, and every later lineup uses it
+
+#### Scenario: Viewing squads
+- **WHEN** a manager with two players in Portugal's squad opens the World Cup tab
+- **THEN** Portugal's squad card comes first with a "2 tuyos" badge, and opening it lists goalkeepers, defenders, midfielders and forwards, his players highlighted and an injured player marked
+
 ### Requirement: Group stage
-Countries SHALL be split into balanced groups of about 4 (sizes differing by at most one), each playing a full round-robin, one matchday a day from the next UTC midnight after the World Cup starts. Each group match SHALL kick off at 21:00 in the home side's local timezone, on the first such time at or after the group stage's start plus one day per earlier matchday, and at least 20 hours after either side's previous group match. Every group match MUST be an ordinary friendly row linked to the group.
+Countries SHALL be split into balanced groups of about 4 (sizes differing by at most one), each playing a full round-robin, one matchday a day from the next UTC midnight after the World Cup starts. Each group match SHALL kick off at 21:00 in the home side's local timezone, on the first such time at or after the group stage's start plus one day per earlier matchday, and at least 20 hours after either side's previous group match. Every group match MUST be an ordinary friendly row linked to the group, with no lineup saved when it is created: each side's XI is picked within a day of kickoff from its World Cup squad (see World Cup squad).
 
 #### Scenario: Daily matchdays
 - **WHEN** a group of countries a few hours apart is drawn
@@ -62,7 +85,7 @@ Groups SHALL be ranked by points (3 per win, 1 per draw), then goal difference, 
 - **THEN** the one with more goals for ranks higher
 
 ### Requirement: Knockout stage
-Once every group match is played and the last one's live broadcast has finished (its kickoff at least 2 hours ago), the top two of each group SHALL be shuffled into a knockout cup (region `world`) run by the ordinary cup machinery, with each national side's lineup picked automatically per round. When that cup completes, its champion MUST be recorded on the World Cup.
+Once every group match is played and the last one's live broadcast has finished (its kickoff at least 2 hours ago), the top two of each group SHALL be shuffled into a knockout cup (region `world`) run by the ordinary cup machinery, with each national side's lineup picked automatically per round from its World Cup squad. When that cup completes, its champion MUST be recorded on the World Cup.
 
 #### Scenario: Group stage complete
 - **WHEN** the last group match is played and its kickoff was at least 2 hours ago
@@ -125,6 +148,13 @@ When no World Cup is running, the current World Cup response SHALL include the e
   `startWorldCupGroup`, `AdvanceWorldCups`, `startWorldCupKnockout`), started from
   `StartWorldCupIfDue` (`engine/cups.go`, `WorldCupCycleCadence`) and advanced by
   `CupJob` (`engine/tasks.go`).
+- Squads: `common/worldcupsquad.go` (`WorldCupSquadSize`, `planWorldCupSquad`,
+  `CallUpWorldCupSquad`/`saveWorldCupSquad` under `LockNamespaceWorldCupSquad`,
+  `EnsureWorldCupSquad`, `GetActiveWorldCupIdForTeam`, `worldCupSquadFitPool`,
+  `GetWorldCupSquads`), called from `startWorldCupGroup` and used by
+  `common.selectNationalLineup`; schema `resources/sql/init128_world_cup_squads.sql`; frontend
+  `features/nationalteams/WorldCupSquads.tsx`. Tests: `common/worldcupsquad_test.go`,
+  `common/worldcupsquad_integration_test.go`.
 - `common/worldcup.go` (`WorldCupGroupSize`, `MinWorldCupCountries`, `AssignWorldCupGroups`,
   `BuildRoundRobinRounds`, `RankGroupStandings`, `UpdateWorldCupStandingsAfterMatch`,
   `HasActiveWorldCup`, `IsWorldCupGroupStageComplete` - every group match played and the last

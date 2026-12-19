@@ -1,7 +1,7 @@
-import { cleanup, render, screen, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { CurrentWorldCup, NationalMatch } from '../../api/types'
+import { POSITION_GOALKEEPER, POSITION_STRIKER, type CurrentWorldCup, type NationalMatch, type WorldCupSquadPlayer } from '../../api/types'
 import i18n from '../../i18n'
 import { teamTabs } from '../team/teamTabs'
 import { NationalMatchRow } from './NationalMatchRow'
@@ -110,6 +110,50 @@ describe('NationalTeamsPage', () => {
     const spain = screen.getAllByTestId('group-standing-row')[0]
     expect(within(spain).getAllByRole('cell').map((cell) => cell.textContent).slice(1)).toEqual(['1', '1', '0', '0', '2', '0', '2', '3'])
     expect(screen.getByText(/Jornada 1/)).toBeTruthy()
+  })
+
+  it("lists each squad for the whole World Cup, the viewer's squads first, by position", () => {
+    const player = (playerId: number, lastName: string, bestPosition: number, overrides: Partial<WorldCupSquadPlayer> = {}): WorldCupSquadPlayer => ({
+      playerId,
+      firstName: 'Jugador',
+      lastName,
+      bestPosition,
+      clubTeamId: 100,
+      clubName: 'Club Uno',
+      injured: false,
+      myPlayer: false,
+      ...overrides,
+    })
+    state.worldCup = {
+      worldCup: { worldCupId: 1, season: 4, name: 'Mundial', stage: 'groups', completed: false, championTeamId: null, championTeamName: '', knockoutCupId: null },
+      groups: [],
+      squads: [
+        { teamId: 10, teamName: 'Spain', players: [player(1, 'Arco', POSITION_GOALKEEPER)] },
+        {
+          teamId: 20,
+          teamName: 'Portugal',
+          players: [
+            player(2, 'Portero', POSITION_GOALKEEPER, { injured: true }),
+            player(3, 'Delantero', POSITION_STRIKER, { myPlayer: true, clubTeamId: 7, clubName: 'Mi Club' }),
+          ],
+        },
+      ],
+    }
+    renderAt('/national-teams?tab=world-cup')
+    expect(screen.getByRole('heading', { name: 'Convocatorias' })).toBeTruthy()
+    expect(screen.getByText(/convoca a 23 jugadores para todo el Mundial/)).toBeTruthy()
+    const squads = screen.getAllByTestId('world-cup-squad')
+    expect(squads).toHaveLength(2)
+    expect(within(squads[0]).getByText('Portugal')).toBeTruthy()
+    expect(within(squads[0]).getByText('1 tuyo')).toBeTruthy()
+    expect(within(squads[1]).getByText('España')).toBeTruthy()
+
+    fireEvent.click(within(squads[0]).getByRole('button'))
+    const rows = within(squads[0]).getAllByTestId('world-cup-squad-player')
+    expect(rows.map((row) => row.textContent)).toEqual(['Jugador PorteroClub Uno', 'Jugador DelanteroMi Club'])
+    expect(within(rows[0]).getByRole('img', { name: 'Lesionado' })).toBeTruthy()
+    expect(within(squads[0]).getByText('Porteros')).toBeTruthy()
+    expect(within(squads[0]).getByText('Delanteros')).toBeTruthy()
   })
 })
 
