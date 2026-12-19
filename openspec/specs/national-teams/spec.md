@@ -52,7 +52,7 @@ Every 5 minutes, while no World Cup is running, the engine SHALL pair every acti
 - **THEN** the World Cup start waits for the pass's lock, so no country gets both a friendly and a group match that week
 
 ### Requirement: Call-up shortly before kickoff
-Within 24 hours of kickoff the engine SHALL select each national side's XI from its current pool and save it as that match's lineup, once per side. Injured players MUST NOT be selected. The side plays the strongest of the six formations for its fit pool, names a captain by the CPU captain rule, starts Balanced and carries the Director's conditional mentality orders. National-team cup ties get their lineup the same way when each knockout round is created.
+Within 24 hours of kickoff the engine SHALL select each national side's XI from its current pool and save it as that match's lineup, once per side. Injured players MUST NOT be selected. The side plays the strongest of the six formations for its fit pool, names a captain by the CPU captain rule, starts Balanced and carries the Director's conditional mentality orders. National-team cup ties get their lineup the same way when each knockout round is created. While the side is in a running World Cup its pool is its World Cup squad instead (see world-cup "World Cup squad").
 
 #### Scenario: Fixture three days away
 - **WHEN** a national-team friendly is three days away
@@ -79,11 +79,15 @@ Within 24 hours of kickoff the engine SHALL select each national side's XI from 
 - **THEN** it switches to Attacking, and it switches to Defensive if winning at the start of minute 75
 
 ### Requirement: Call-up notification
-When a national lineup is saved, each selected player's club owner SHALL receive a `NOTIFICATION_CALL_UP` linking to that fixture.
+When a national lineup is saved, each selected player's club owner SHALL receive a `NOTIFICATION_CALL_UP` linking to that fixture. A World Cup lineup notifies no one: its players' clubs were notified once, when the World Cup squad was named (see world-cup "World Cup squad").
 
 #### Scenario: Owner's player selected
 - **WHEN** an owner's player is called up for a friendly
 - **THEN** the owner is notified with a link to that friendly
+
+#### Scenario: World Cup match
+- **WHEN** an owner's player starts a World Cup group match
+- **THEN** the owner gets no new notification for it
 
 ### Requirement: Ordinary friendly mechanics
 A national-team fixture SHALL be simulated by the regular friendly job and counts for skill growth like any friendly.
@@ -192,12 +196,15 @@ The team page of a national team SHALL offer a Partidos tab with its next fixtur
   (`getLatestNationalTeamKickoffsStmtSql`), `CallUpNationalTeamSquads`,
   `nationalTeamCallUpWindow`, `SetNationalTeamLineup`, `SetNationalTeamCupTieLineup`,
   `notifyCalledUpPlayers`, `GetRecentNationalTeamCallUps`).
-- Call-up plan: `selectNationalSquadLineup` (drops injured players via `GetInjuredPlayerIds`),
+- Call-up plan: `selectNationalLineup` (the country's pool, or its World Cup squad while it plays
+  one - see the world-cup spec - with injured players dropped via `fitPlayers`/`GetInjuredPlayerIds`),
   `planNationalCallUp` / `nationalCallUp` (formation from `SelectBestFormationAndLineup` at
   `AiLevelDirector`, captain from `AiCaptain`, orders from `AiConditionalOrders`) in
   `common/nationalteam.go`; a national side's roles are read back as saved (`rolesSelectSql` in
   `common/lineuproles.go`). Tests: `common/nationalcallup_test.go`,
-  `common/nationalcallup_integration_test.go`.
+  `common/nationalcallup_integration_test.go`; the "World Cup running" pause is covered by
+  `TestScheduleNationalTeamFriendlies_SkipsWhileWorldCupRunning`
+  (`common/worldcupsquad_integration_test.go`).
 - Kickoff: `common.NextLocalSaturdayKickoffAfter` (`common/timezones.go`).
 - Jobs: `StartNationalTeamFriendlyScheduler`, `StartNationalTeamCallUpScheduler`
   (`engine/scheduler.go`).

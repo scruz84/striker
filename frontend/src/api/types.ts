@@ -1760,12 +1760,34 @@ export interface WorldCupGroup {
   matches: WorldCupGroupMatch[]
 }
 
+// Mirrors backend common.WorldCupSquadPlayer - one player called up for a whole World Cup.
+// bestPosition is POSITION_GOALKEEPER/DEFENSE/MIDFIELD/STRIKER; myPlayer marks the viewer's own
+// club's players.
+export interface WorldCupSquadPlayer {
+  playerId: number
+  firstName: string
+  lastName: string
+  bestPosition: number
+  clubTeamId: number
+  clubName: string
+  injured: boolean
+  myPlayer: boolean
+}
+
+// Mirrors backend common.WorldCupSquad - one national team's squad, goalkeepers first.
+export interface WorldCupSquad {
+  teamId: number
+  teamName: string
+  players: WorldCupSquadPlayer[]
+}
+
 // Response shape of GET /v1/national-teams/world-cup/current. worldCup is null when none has
 // ever been played; nextWorldCupEstimate is set only while none is running and enough countries
-// are active for one to start.
+// are active for one to start. squads is empty for a World Cup whose squads were never called up.
 export interface CurrentWorldCup {
   worldCup: WorldCup | null
   groups: WorldCupGroup[]
+  squads?: WorldCupSquad[]
   nextWorldCupEstimate?: string | null
 }
 

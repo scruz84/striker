@@ -24,10 +24,12 @@ import { formatDate } from '../../utils/formatDate'
 import { localizedTeamName, nationalTeamCountry } from '../../utils/nationalTeamName'
 import { expectedTotalRounds, groupByRound, roundName, TieRow } from '../cup/CupPage'
 import { NationalMatchRow } from './NationalMatchRow'
+import { WorldCupSquads } from './WorldCupSquads'
 
 /** The World Cup: group tables (broadcast-safe, see backend common.GetWorldCupGroups), fixtures by
- * matchday, the knockout bracket (CupPage's own components via useCupDetails), the roll of honour
- * and, while none is running, when the next one is expected. */
+ * matchday, the knockout bracket (CupPage's own components via useCupDetails), every national
+ * team's squad (WorldCupSquads), the roll of honour and, while none is running, when the next one
+ * is expected. */
 export function WorldCupTab() {
   const { t } = useTranslation()
   const { data, isLoading, isError } = useCurrentWorldCup(true)
@@ -99,6 +101,8 @@ export function WorldCupTab() {
               </Grid>
             ))}
           </Grid>
+
+          <WorldCupSquads squads={data?.squads ?? []} />
         </>
       )}
 

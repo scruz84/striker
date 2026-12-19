@@ -228,64 +228,70 @@ func planNationalCallUp(fit []*Player) nationalCallUp {
 	}
 }
 
-// selectNationalSquadLineup is SetNationalTeamLineup/SetNationalTeamCupTieLineup's shared first
-// step: fetch country's current eligible pool (see GetPlayersByBirthCountry), drop its injured
-// players and plan the XI (see planNationalCallUp). The fit pool comes back with the plan so the
-// caller can still look up each selected player's name/club for the call-up notification without
-// a second query.
-func selectNationalSquadLineup(dbCtx *DatabaseContext, country string) (nationalCallUp, error) {
-	pool, err := GetPlayersByBirthCountry(dbCtx, country)
+// selectNationalLineup is SetNationalTeamLineup/SetNationalTeamCupTieLineup's shared first step:
+// plan teamId's (country's) XI (see planNationalCallUp) from its fit pool. While the side is in a
+// running World Cup (see GetActiveWorldCupIdForTeam) that pool is its World Cup squad minus the
+// injured (see worldCupSquadFitPool), and inWorldCup comes back true: its clubs were already
+// notified once, when the squad was named, so the caller does not notify again. Otherwise it is
+// country's current eligible pool (see GetPlayersByBirthCountry) minus the injured. The fit pool
+// comes back with the plan so the caller can still look up each selected player's name/club for
+// the call-up notification without a second query.
+func selectNationalLineup(dbCtx *DatabaseContext, teamId int64, country string) (callUp nationalCallUp, inWorldCup bool, err error) {
+	worldCupId, inWorldCup, err := GetActiveWorldCupIdForTeam(dbCtx, teamId)
 	if err != nil {
-		return nationalCallUp{}, err
+		return nationalCallUp{}, false, err
 	}
-	ids := make([]int64, len(pool))
-	for i, p := range pool {
-		ids[i] = p.Id
-	}
-	injured, err := GetInjuredPlayerIds(dbCtx, ids)
-	if err != nil {
-		return nationalCallUp{}, err
-	}
-	fit := make([]*Player, 0, len(pool))
-	for _, p := range pool {
-		if !injured[p.Id] {
-			fit = append(fit, p)
+	var fit []*Player
+	if inWorldCup {
+		fit, err = worldCupSquadFitPool(dbCtx, worldCupId, teamId, country)
+	} else {
+		var pool []*Player
+		if pool, err = GetPlayersByBirthCountry(dbCtx, country); err == nil {
+			fit, err = fitPlayers(dbCtx, pool)
 		}
 	}
-	return planNationalCallUp(fit), nil
+	if err != nil {
+		return nationalCallUp{}, false, err
+	}
+	return planNationalCallUp(fit), inWorldCup, nil
 }
 
-// SetNationalTeamLineup picks country's current best eligible XI and persists it as teamId's
-// override lineup for matchId, a friendly (see SetFriendlyLineup) - always an explicit override,
-// since a national team has no real roster of its own to fall back to the way a club's
-// BestLineupForTeam does (see GetLineupsForFriendly). This saved lineup is also where
-// international caps are counted from later (see GetPlayerCareerStats) - a player appears in it
-// regardless of which club actually employs them.
+// SetNationalTeamLineup picks country's current best eligible XI (from its World Cup squad during
+// a World Cup, see selectNationalLineup) and persists it as teamId's override lineup for matchId, a
+// friendly or World Cup group match (see SetFriendlyLineup) - always an explicit override, since a
+// national team has no real roster of its own to fall back to the way a club's BestLineupForTeam
+// does (see GetLineupsForFriendly). This saved lineup is also where international caps are counted
+// from later (see GetPlayerCareerStats) - a player appears in it regardless of which club actually
+// employs them.
 func SetNationalTeamLineup(dbCtx *DatabaseContext, matchId int64, teamId int64, country string) error {
-	callUp, err := selectNationalSquadLineup(dbCtx, country)
+	callUp, inWorldCup, err := selectNationalLineup(dbCtx, teamId, country)
 	if err != nil {
 		return err
 	}
 	if err := SetFriendlyLineup(dbCtx, matchId, teamId, callUp.formation, MENTALITY_BALANCED, callUp.roles, callUp.positions, []LineupSubstitution{}, callUp.orders); err != nil {
 		return err
 	}
-	notifyCalledUpPlayers(dbCtx, callUp.players, callUp.positions, country, "/friendlies/"+strconv.FormatInt(matchId, 10))
+	if !inWorldCup {
+		notifyCalledUpPlayers(dbCtx, callUp.players, callUp.positions, country, "/friendlies/"+strconv.FormatInt(matchId, 10))
+	}
 	return nil
 }
 
 // SetNationalTeamCupTieLineup is SetNationalTeamLineup's World Cup knockout-stage counterpart:
-// same squad selection, persisted instead as teamId's override lineup for cup tie tieId (see
-// SetCupTieLineup) - called from engine.createRoundTies for every tie a national team is part of,
-// covering every knockout round the same way SetNationalTeamLineup covers every weekly friendly.
+// same selection (from the side's World Cup squad, see selectNationalLineup), persisted instead as
+// teamId's override lineup for cup tie tieId (see SetCupTieLineup) - called from
+// engine.createRoundTies for every tie a national team is part of, covering every knockout round.
 func SetNationalTeamCupTieLineup(dbCtx *DatabaseContext, tieId int64, teamId int64, country string) error {
-	callUp, err := selectNationalSquadLineup(dbCtx, country)
+	callUp, inWorldCup, err := selectNationalLineup(dbCtx, teamId, country)
 	if err != nil {
 		return err
 	}
 	if err := SetCupTieLineup(dbCtx, tieId, teamId, callUp.formation, MENTALITY_BALANCED, callUp.roles, callUp.positions, []LineupSubstitution{}, callUp.orders); err != nil {
 		return err
 	}
-	notifyCalledUpPlayers(dbCtx, callUp.players, callUp.positions, country, "/cup/ties/"+strconv.FormatInt(tieId, 10))
+	if !inWorldCup {
+		notifyCalledUpPlayers(dbCtx, callUp.players, callUp.positions, country, "/cup/ties/"+strconv.FormatInt(tieId, 10))
+	}
 	return nil
 }
 

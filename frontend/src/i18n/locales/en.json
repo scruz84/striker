@@ -124,6 +124,7 @@
       "loanBuyOptionExercised": "{{team}} exercised their buy option for {{player}}",
       "loanBuyOptionUsed": "Signed {{player}} permanently from {{team}}",
       "calledUp": "{{player}} was called up to {{team}} for this week's international friendly",
+      "worldCupCalledUp": "{{player}} was called up to {{team}} for the World Cup",
       "loanEndedFreeAgent": "{{name}}'s loan has ended and he is now a free agent",
       "counterOffer": "{{team}} countered your {{amount}} offer for {{player}}: they ask {{counter}}",
       "counterDeclined": "{{team}} declined your {{counter}} counter-offer for {{player}}",
@@ -1069,6 +1070,19 @@
       "qualifiersNote": "The top two of each group go through to the knockout stage.",
       "rollOfHonour": "Roll of honour",
       "inProgress": "In progress",
+      "squads": {
+        "title": "Squads",
+        "note": "Each national team calls up {{size}} players for the whole World Cup. Every match's XI is picked from this list, leaving out the injured.",
+        "players_one": "{{count}} player",
+        "players_other": "{{count}} players",
+        "myPlayers_one": "{{count}} of yours",
+        "myPlayers_other": "{{count}} of yours",
+        "injured": "Injured",
+        "goalkeepers": "Goalkeepers",
+        "defenders": "Defenders",
+        "midfielders": "Midfielders",
+        "forwards": "Forwards"
+      },
       "standings": {
         "team": "Team",
         "played": "P",
@@ -3019,11 +3033,15 @@
         "items": [
           {
             "q": "What's the national teams page?",
-            "a": "It shows the weekly friendlies between national teams and, once one is running, the national-team World Cup: its group stage and knockout bracket, with a matchday every day. It's a spectator feature - you don't manage the national team yourself."
+            "a": "It shows the weekly friendlies between national teams and, once one is running, the national-team World Cup: its group stage, knockout bracket and squads, with a matchday every day. Weekly friendlies pause while a World Cup is on. It's a spectator feature - you don't manage the national team yourself."
           },
           {
             "q": "How does a national team call up my players?",
-            "a": "Each national team automatically calls up the best eligible players born in that country, regardless of which club they play for. If one of your players is called up and starts, your club gets a notification."
+            "a": "Each national team automatically calls up the best eligible players born in that country, regardless of which club they play for, leaving out the injured. For a friendly the XI is picked a day before kickoff, and if one of your players starts, your club gets a notification. A World Cup works differently - see the next question."
+          },
+          {
+            "q": "How are World Cup squads picked?",
+            "a": "When a World Cup starts, each national team calls up a squad of 23 for the whole tournament: its best XI, a second XI for cover in every position and one more player (a third goalkeeper if it still lacks one, otherwise the best left), all from its fit players born in that country. Your club gets one notification per player called up, and every squad is listed in the World Cup tab. Each match's XI is then picked only from that squad, leaving out whoever is injured at the time; an injured player isn't replaced, and nobody outside the squad can be picked until the World Cup ends."
           },
           {
             "q": "What are international caps?",

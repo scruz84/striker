@@ -42,6 +42,9 @@ const (
 	// for a season (see engine.StartCupForCountry), so two callers never create the national cup
 	// twice. Keyed by CountryLockId.
 	LockNamespaceDomesticCupStart int64 = 8
+	// LockNamespaceWorldCupSquad serializes saving one national team's World Cup squad, so two
+	// callers never both call it up (see saveWorldCupSquad). Keyed by the national team's id.
+	LockNamespaceWorldCupSquad int64 = 9
 )
 
 // CountryLockId turns a country code into the id part of a NamespacedLockKey.

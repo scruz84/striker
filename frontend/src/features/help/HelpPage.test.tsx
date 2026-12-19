@@ -143,3 +143,27 @@ describe('HelpPage CPU offers on listed players', () => {
     expect(screen.getByText(new RegExp(answer))).toBeTruthy()
   })
 })
+
+// openspec world-cup "World Cup squad" and national-teams "Friendly pairing": the national teams
+// section explains the World Cup squad and the friendly pause.
+describe('HelpPage national teams', () => {
+  afterEach(async () => {
+    cleanup()
+    await i18n.changeLanguage('en')
+  })
+
+  it.each([
+    ['en', 'How are World Cup squads picked?', 'squad of 23', 'Weekly friendlies pause while a World Cup is on.'],
+    ['es', '¿Cómo se eligen las convocatorias del Mundial?', 'convoca a 23 jugadores', 'Mientras se juega un Mundial no hay amistosos de selección.'],
+  ])('explains the World Cup squad in %s', async (language, question, squadFigure, friendlyPause) => {
+    await i18n.changeLanguage(language)
+    render(
+      <MemoryRouter>
+        <HelpPage />
+      </MemoryRouter>,
+    )
+    const q = screen.getByText(question, { exact: true })
+    expect(q.nextElementSibling?.textContent, question).toContain(squadFigure)
+    expect(screen.getByText(new RegExp(friendlyPause.replace('.', '\\.')))).toBeTruthy()
+  })
+})
