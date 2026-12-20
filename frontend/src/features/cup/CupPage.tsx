@@ -104,7 +104,9 @@ function DomesticCupView({ details }: { details: CupDetails }) {
 const BRACKET_ROW_HEIGHT = 56
 const BRACKET_ROW_GAP = 20
 const BRACKET_ROW_UNIT = BRACKET_ROW_HEIGHT + BRACKET_ROW_GAP
-const BRACKET_COLUMN_WIDTH = 280
+// Each round's column shares the width the page has, but never gets narrower than this - past
+// that the tree scrolls sideways instead.
+const BRACKET_MIN_COLUMN_WIDTH = 220
 const BRACKET_CONNECTOR_WIDTH = 32
 // A National Cup with several divisions has hundreds of round-1 slots: the tree would be thousands
 // of pixels tall, so past this many round-1 ties it is shown round by round on desktop too.
@@ -142,14 +144,17 @@ export function CupBracket({ ties }: { ties: CupTie[] }) {
   // widely spaced) boxes too.
   const treeHeight = (rounds[0].ties.length - 1) * BRACKET_ROW_UNIT + BRACKET_ROW_HEIGHT
   const connectorColor = theme.palette.divider
+  // The columns grow to fill the page (so a team's name fits), down to BRACKET_MIN_COLUMN_WIDTH.
+  const minTreeWidth = rounds.length * BRACKET_MIN_COLUMN_WIDTH + (rounds.length - 1) * BRACKET_CONNECTOR_WIDTH
+  const columnSx = { flex: '1 1 0', minWidth: BRACKET_MIN_COLUMN_WIDTH } as const
 
   return (
     <Box sx={{ overflowX: 'auto', WebkitOverflowScrolling: 'touch', pb: 1 }}>
-      <Box sx={{ width: 'max-content' }}>
+      <Box sx={{ minWidth: minTreeWidth }}>
         <Stack direction="row">
           {rounds.map(({ round }, roundIdx) => (
             <Fragment key={round}>
-              <Box sx={{ width: BRACKET_COLUMN_WIDTH, flexShrink: 0 }}>
+              <Box sx={columnSx}>
                 <Typography variant="subtitle2" align="center" sx={{ fontWeight: 600 }} gutterBottom>
                   {roundName(t, round, totalRounds, round === 1 && playIn)}
                 </Typography>
@@ -162,7 +167,7 @@ export function CupBracket({ ties }: { ties: CupTie[] }) {
         <Stack direction="row">
           {rounds.map(({ round, ties: roundTies }, roundIdx) => (
             <Fragment key={round}>
-              <Box sx={{ width: BRACKET_COLUMN_WIDTH, flexShrink: 0, position: 'relative', height: treeHeight }}>
+              <Box sx={{ ...columnSx, position: 'relative', height: treeHeight }}>
                 {roundTies.map((tie, tieIdx) => (
                   <Box
                     key={tie.tieId}
@@ -174,9 +179,7 @@ export function CupBracket({ ties }: { ties: CupTie[] }) {
                       height: BRACKET_ROW_HEIGHT,
                     }}
                   >
-                    <Paper variant="outlined" sx={{ height: '100%', overflow: 'hidden', display: 'flex', alignItems: 'center', px: 0.5 }}>
-                      <TieRow tie={tie} />
-                    </Paper>
+                    <BracketTie tie={tie} />
                   </Box>
                 ))}
               </Box>
@@ -307,6 +310,92 @@ function TieCard({ tie, mine }: { tie: CupTie; mine: boolean }) {
             </Typography>
           )}
         </Stack>
+      </ButtonBase>
+    </Paper>
+  )
+}
+
+// One tie in the desktop bracket tree: each team on its own line with its goals - the full width of
+// the box for the name instead of a third of it - and, before kickoff, the date beside them. The
+// side that went through is in bold (after a shootout, with "(pens)" after its goals), so a team's
+// run reads across the tree. The box opens the tie; each name opens its club. A bye keeps the
+// "rests this round" line of TieRow.
+function BracketTie({ tie }: { tie: CupTie }) {
+  const { t } = useTranslation()
+  const theme = useTheme()
+  const navigate = useNavigate()
+  // The user's own tie stands out, as in the round-by-round list.
+  const { data: userTeam } = useUserTeam(true)
+  const myTeamId = userTeam?.team.id
+  const mine = myTeamId !== undefined && (tie.homeTeamId === myTeamId || tie.awayTeamId === myTeamId)
+  const boxSx = {
+    height: '100%',
+    overflow: 'hidden',
+    display: 'flex',
+    alignItems: 'center',
+    ...(mine && { borderColor: 'primary.main', borderWidth: 2, bgcolor: alpha(theme.palette.primary.main, 0.06) }),
+  }
+  if (tie.awayTeamId === null) {
+    return (
+      <Paper variant="outlined" data-testid="bracket-tie" sx={{ ...boxSx, px: 0.5 }}>
+        <TieRow tie={tie} />
+      </Paper>
+    )
+  }
+  const stillLive = tie.played && mightStillBeLive(tie.matchDate ?? '')
+  const showScore = !stillLive && tie.played && isPast(tie.matchDate ?? '')
+  const penaltyWinnerName = cupTiePenaltyWinnerName(tie)
+  const sides = [
+    { id: tie.homeTeamId, name: tie.homeTeamName, goals: tie.homeGoals },
+    { id: tie.awayTeamId, name: tie.awayTeamName, goals: tie.awayGoals },
+  ]
+  return (
+    <Paper variant="outlined" data-testid="bracket-tie" sx={boxSx}>
+      <ButtonBase
+        onClick={() => navigate(`/cup/ties/${tie.tieId}`)}
+        sx={{ width: '100%', height: '100%', px: 1, justifyContent: 'stretch', textAlign: 'left' }}
+      >
+        <Box sx={{ flex: 1, minWidth: 0, display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) max-content', columnGap: 1, alignItems: 'center' }}>
+          {sides.map((side, index) => {
+            const advanced = showScore && side.id !== null && tie.winnerTeamId === side.id
+            const wonOnPens = advanced && tie.wentToPenalties
+            return (
+              <Fragment key={index}>
+                <Typography variant="body2" noWrap sx={{ minWidth: 0, fontWeight: advanced ? 700 : undefined }}>
+                  {side.id ? (
+                    <NestedTeamNameLink teamId={side.id} sx={{ fontWeight: advanced ? 700 : undefined }}>
+                      <TeamNameWithFlag rawName={side.name} />
+                    </NestedTeamNameLink>
+                  ) : (
+                    t('cup.tbd')
+                  )}
+                </Typography>
+                {showScore ? (
+                  <Typography variant="body2" sx={{ fontWeight: 700, textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>
+                    {side.goals}
+                    {wonOnPens && (
+                      <Tooltip title={penaltyWinnerName ? t('cup.pensWinner', { team: localizedTeamName(t, penaltyWinnerName) }) : ''}>
+                        <Typography component="span" variant="caption" color="text.secondary" sx={{ ml: 0.5, fontWeight: 400 }}>
+                          {t('cup.pens')}
+                        </Typography>
+                      </Tooltip>
+                    )}
+                  </Typography>
+                ) : index === 0 ? (
+                  <Box sx={{ gridRow: 'span 2', textAlign: 'right' }}>
+                    {stillLive ? (
+                      <Chip label={t('match.live')} color="error" size="small" sx={{ fontWeight: 700 }} />
+                    ) : (
+                      <Typography variant="caption" color="text.secondary">
+                        {formatDateTime(tie.matchDate ?? '')}
+                      </Typography>
+                    )}
+                  </Box>
+                ) : null}
+              </Fragment>
+            )
+          })}
+        </Box>
       </ButtonBase>
     </Paper>
   )
