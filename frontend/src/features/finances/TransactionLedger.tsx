@@ -18,6 +18,7 @@ import { EmptyState } from '../../components/EmptyState'
 import { formatCurrency } from '../../utils/formatCurrency'
 import { formatDate, formatShortDate } from '../../utils/formatDate'
 import { translateLedgerDescription } from '../../utils/ledgerDescription'
+import { useIsDesktop } from '../../components/RowList'
 
 const GROUPS_PER_PAGE = 5
 
@@ -57,10 +58,17 @@ export function groupTransactionsByDay(transactions: TeamTransaction[]): LedgerG
   return groups
 }
 
+// The desktop columns of a movement: concept and amount keep the same width in every day, so the whole
+// ledger reads as one table; the detail takes what is left and is cut short with an ellipsis. The day
+// header above already gives the date.
+const DESKTOP_ROW_SX = { display: 'grid', gridTemplateColumns: '220px minmax(0, 1fr) max-content', columnGap: 2, alignItems: 'center' } as const
+
 /** The account ledger: movements grouped by day with subtotals, collapsible, filterable by
- * income/expense chips and paginated with "load more" - instead of one 26-row wall of text. */
+ * income/expense chips and paginated with "load more" - instead of one 26-row wall of text. On
+ * desktop (`md` and up) a day's header and each movement take one line. */
 export function TransactionLedger({ transactions }: { transactions: TeamTransaction[] }) {
   const { t } = useTranslation()
+  const desktop = useIsDesktop()
   const [filter, setFilter] = useState<LedgerFilter>('all')
   const [visibleGroups, setVisibleGroups] = useState(GROUPS_PER_PAGE)
   const [toggled, setToggled] = useState<Record<string, boolean>>({})
@@ -108,16 +116,28 @@ export function TransactionLedger({ transactions }: { transactions: TeamTransact
               <ListItemButton
                 onClick={() => setToggled((current) => ({ ...current, [group.key]: !isOpen(group.key, index) }))}
                 aria-expanded={isOpen(group.key, index)}
-                sx={{ bgcolor: 'action.hover', gap: 1 }}
+                sx={{ bgcolor: 'action.hover', gap: 1, ...(desktop && { py: 0.75 }) }}
               >
-                <ListItemText
-                  primary={formatDate(group.date)}
-                  secondary={t('finances.ledger.subtotal', {
-                    income: formatCurrency(group.income, { compact: true }),
-                    expenses: formatCurrency(Math.abs(group.expenses), { compact: true }),
-                  })}
-                  slotProps={{ primary: { variant: 'subtitle2' }, secondary: { variant: 'caption' } }}
-                />
+                {desktop ? (
+                  <Stack direction="row" spacing={1.5} sx={{ flex: 1, minWidth: 0, alignItems: 'baseline' }}>
+                    <Typography variant="subtitle2">{formatDate(group.date)}</Typography>
+                    <Typography variant="caption" color="text.secondary" noWrap>
+                      {t('finances.ledger.subtotal', {
+                        income: formatCurrency(group.income, { compact: true }),
+                        expenses: formatCurrency(Math.abs(group.expenses), { compact: true }),
+                      })}
+                    </Typography>
+                  </Stack>
+                ) : (
+                  <ListItemText
+                    primary={formatDate(group.date)}
+                    secondary={t('finances.ledger.subtotal', {
+                      income: formatCurrency(group.income, { compact: true }),
+                      expenses: formatCurrency(Math.abs(group.expenses), { compact: true }),
+                    })}
+                    slotProps={{ primary: { variant: 'subtitle2' }, secondary: { variant: 'caption' } }}
+                  />
+                )}
                 <Typography variant="subtitle2" sx={{ color: group.net < 0 ? 'error.main' : 'success.main', fontVariantNumeric: 'tabular-nums' }}>
                   {formatCurrency(group.net, { signed: true })}
                 </Typography>
@@ -125,21 +145,38 @@ export function TransactionLedger({ transactions }: { transactions: TeamTransact
               </ListItemButton>
               <Collapse in={isOpen(group.key, index)} unmountOnExit>
                 <List disablePadding>
-                  {group.transactions.map((tx) => (
-                    <ListItem key={tx.id} divider sx={{ gap: 1.5 }}>
-                      <ListItemText
-                        primary={t(TRANSACTION_REASON_KEYS[tx.reason] ?? 'finances.reasons.other')}
-                        secondary={`${formatShortDate(tx.createdAt)} · ${translateLedgerDescription(t, tx.description)}`}
-                        slotProps={{ primary: { variant: 'body2' }, secondary: { variant: 'caption' } }}
-                      />
-                      <Typography
-                        variant="body2"
-                        sx={{ flexShrink: 0, fontWeight: 600, fontVariantNumeric: 'tabular-nums', color: tx.amount < 0 ? 'error.main' : 'success.main' }}
-                      >
-                        {formatCurrency(tx.amount, { signed: true })}
-                      </Typography>
-                    </ListItem>
-                  ))}
+                  {group.transactions.map((tx) =>
+                    desktop ? (
+                      <ListItem key={tx.id} divider sx={{ ...DESKTOP_ROW_SX, py: 0.75 }} data-testid="ledger-row">
+                        <Typography variant="body2" noWrap>
+                          {t(TRANSACTION_REASON_KEYS[tx.reason] ?? 'finances.reasons.other')}
+                        </Typography>
+                        <Typography variant="body2" color="text.secondary" noWrap title={translateLedgerDescription(t, tx.description)}>
+                          {translateLedgerDescription(t, tx.description)}
+                        </Typography>
+                        <Typography
+                          variant="body2"
+                          sx={{ fontWeight: 600, textAlign: 'right', fontVariantNumeric: 'tabular-nums', color: tx.amount < 0 ? 'error.main' : 'success.main' }}
+                        >
+                          {formatCurrency(tx.amount, { signed: true })}
+                        </Typography>
+                      </ListItem>
+                    ) : (
+                      <ListItem key={tx.id} divider sx={{ gap: 1.5 }}>
+                        <ListItemText
+                          primary={t(TRANSACTION_REASON_KEYS[tx.reason] ?? 'finances.reasons.other')}
+                          secondary={`${formatShortDate(tx.createdAt)} · ${translateLedgerDescription(t, tx.description)}`}
+                          slotProps={{ primary: { variant: 'body2' }, secondary: { variant: 'caption' } }}
+                        />
+                        <Typography
+                          variant="body2"
+                          sx={{ flexShrink: 0, fontWeight: 600, fontVariantNumeric: 'tabular-nums', color: tx.amount < 0 ? 'error.main' : 'success.main' }}
+                        >
+                          {formatCurrency(tx.amount, { signed: true })}
+                        </Typography>
+                      </ListItem>
+                    ),
+                  )}
                 </List>
               </Collapse>
             </Box>
