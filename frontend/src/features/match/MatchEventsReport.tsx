@@ -104,6 +104,11 @@ export interface MatchEventsReportProps {
   // Tells this fixture apart from another between the same sides (its kickoff time), so a rematch
   // gets different lines - see NarrationTeams.matchKey.
   matchKey?: string
+  // The box-score summary above the narration lies in two columns instead of one (the desktop cards,
+  // which have the width for it) ...
+  compactSummary?: boolean
+  // ... or is left out, for a caller that shows it somewhere else (the finished match's side column).
+  hideSummary?: boolean
 }
 
 // A Hattrick-style narrative report: an intro paragraph (weather/crowd/referee flavor, when
@@ -127,6 +132,8 @@ export function MatchEventsReport({
   final = false,
   firstHalfOver = final,
   matchKey,
+  compactSummary = false,
+  hideSummary = false,
 }: MatchEventsReportProps) {
   const { t } = useTranslation()
   const teams = useMemo(() => ({ homeId, homeName, awayId, awayName, matchKey }), [homeId, homeName, awayId, awayName, matchKey])
@@ -164,7 +171,9 @@ export function MatchEventsReport({
 
   return (
     <Stack spacing={1}>
-      <MatchStatsSummary events={events} homeId={homeId} homeName={homeName} awayId={awayId} awayName={awayName} />
+      {!hideSummary && (
+        <MatchStatsSummary events={events} homeId={homeId} homeName={homeName} awayId={awayId} awayName={awayName} compact={compactSummary} />
+      )}
       {hasFlavor && (
         <ReportParagraph
           text={t('match.report.intro', {
@@ -246,18 +255,21 @@ export function MatchEventsReport({
 // event timeline below. Deliberately omits the goal/missed split (already implicit in the
 // scoreline shown above) and just gives the total. Teams are identified by their badge rather than
 // their name, which truncated on a phone.
-function MatchStatsSummary({
+export function MatchStatsSummary({
   events,
   homeId,
   homeName,
   awayId,
   awayName,
+  compact = false,
 }: {
   events: MatchEvent[]
   homeId: number
   homeName: string
   awayId: number
   awayName: string
+  // Two columns of two stats each instead of four stacked rows.
+  compact?: boolean
 }) {
   const { t } = useTranslation()
   const { home, away } = statsByTeam(events, homeId)
@@ -271,19 +283,29 @@ function MatchStatsSummary({
   ]
 
   return (
-    <Paper variant="outlined" sx={{ p: 2 }}>
-      <Typography variant="subtitle2" gutterBottom>
-        {t('match.report.summary.title')}
-      </Typography>
-      <Stack spacing={1}>
-        <Stack direction="row" sx={{ justifyContent: 'space-between' }}>
+    <Paper variant="outlined" sx={{ p: compact ? 1.5 : 2 }}>
+      {compact ? (
+        <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'space-between', mb: 1 }}>
           <TeamBadge teamId={homeId} teamName={homeName} size={24} />
+          <Typography variant="subtitle2">{t('match.report.summary.title')}</Typography>
           <TeamBadge teamId={awayId} teamName={awayName} size={24} />
         </Stack>
+      ) : (
+        <>
+          <Typography variant="subtitle2" gutterBottom>
+            {t('match.report.summary.title')}
+          </Typography>
+          <Stack direction="row" sx={{ justifyContent: 'space-between', mb: 1 }}>
+            <TeamBadge teamId={homeId} teamName={homeName} size={24} />
+            <TeamBadge teamId={awayId} teamName={awayName} size={24} />
+          </Stack>
+        </>
+      )}
+      <Box sx={{ display: 'grid', gridTemplateColumns: compact ? '1fr 1fr' : '1fr', columnGap: 3, rowGap: 1 }}>
         {rows.map((row) => (
           <StatRow key={row.labelKey} label={t(row.labelKey)} home={row.home} away={row.away} homeColor={colors.home} awayColor={colors.away} />
         ))}
-      </Stack>
+      </Box>
     </Paper>
   )
 }

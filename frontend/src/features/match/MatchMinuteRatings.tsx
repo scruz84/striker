@@ -1,24 +1,21 @@
-import { useMemo, useState } from 'react'
-import Box from '@mui/material/Box'
+import { useState } from 'react'
 import Grid from '@mui/material/Grid'
 import IconButton from '@mui/material/IconButton'
 import Paper from '@mui/material/Paper'
-import Slider from '@mui/material/Slider'
 import Stack from '@mui/material/Stack'
 import ToggleButton from '@mui/material/ToggleButton'
 import ToggleButtonGroup from '@mui/material/ToggleButtonGroup'
 import { useTheme } from '@mui/material/styles'
 import useMediaQuery from '@mui/material/useMediaQuery'
 import Typography from '@mui/material/Typography'
-import ChevronLeftIcon from '@mui/icons-material/ChevronLeft'
-import ChevronRightIcon from '@mui/icons-material/ChevronRight'
 import RestoreIcon from '@mui/icons-material/Restore'
 import { useTranslation } from 'react-i18next'
 import type { Lineup, MatchEvent, MatchInstant, Player, PlayerRating } from '../../api/types'
-import { computePlayerRatings, startingLineup } from '../../utils/liveMatchRatings'
-import { formatMatchMinute, matchMinuteText, timelineMinute, type MatchMinute } from '../../utils/matchMinute'
+import { matchMinuteText, timelineMinute, type MatchMinute } from '../../utils/matchMinute'
 import { useMinuteScrub, type MinuteScrub } from '../../utils/useMinuteScrub'
+import { MinuteScrubBar } from './MinuteScrubBar'
 import { TeamRatingsColumn } from './TeamRatingsColumn'
+import { useMatchRatings } from './useMatchRatings'
 
 export interface MatchMinuteRatingsProps {
   homeId: number
@@ -81,17 +78,18 @@ export function MatchMinuteRatings({
   const [sortChoice, setSortChoice] = useState<'rating' | 'position' | null>(null)
   const sortByRating = (sortChoice ?? (isMobile ? 'rating' : 'position')) === 'rating'
 
-  // Both lineups as they kicked off: a finished league match's lineup comes back with its
-  // substitutions already replayed onto it, and the fallback for a match without contributions
-  // needs to know who started.
-  const homeStart = useMemo(() => startingLineup(homeLineup, events), [homeLineup, events])
-  const awayStart = useMemo(() => startingLineup(awayLineup, events), [awayLineup, events])
-  const ratings = useMemo(() => {
-    if (atNow && finalRatings) {
-      return finalRatings
-    }
-    return computePlayerRatings(homeId, awayId, homeStart, awayStart, instants, events, at) ?? []
-  }, [atNow, finalRatings, homeId, awayId, homeStart, awayStart, instants, events, at])
+  const { homeStart, awayStart, ratings } = useMatchRatings({
+    homeId,
+    awayId,
+    homeLineup,
+    awayLineup,
+    events,
+    instants,
+    timeline,
+    step,
+    atNow,
+    finalRatings,
+  })
   const homeRatings = ratings.filter((rating) => rating.teamId === homeId)
   const awayRatings = ratings.filter((rating) => rating.teamId === awayId)
 
@@ -119,40 +117,7 @@ export function MatchMinuteRatings({
           </IconButton>
         )}
       </Stack>
-      {lastStep > 0 && (
-        <Stack direction="row" spacing={1} sx={{ alignItems: 'center', mb: 2 }}>
-          <IconButton size="small" aria-label={t('match.ratings.previousMinute')} disabled={step <= 0} onClick={() => goToMinute(step - 1)}>
-            <ChevronLeftIcon fontSize="small" />
-          </IconButton>
-          <Slider
-            size="small"
-            value={step}
-            min={0}
-            max={lastStep}
-            step={1}
-            valueLabelDisplay="auto"
-            valueLabelFormat={(value) => {
-              const label = timelineMinute(timeline, value)
-              return formatMatchMinute(label.minute, label.addedMinute)
-            }}
-            onChange={(_event, value) => goToMinute(Array.isArray(value) ? value[0] : value)}
-            sx={{ flex: 1 }}
-          />
-          <IconButton
-            size="small"
-            aria-label={t('match.ratings.nextMinute')}
-            disabled={step >= lastStep}
-            onClick={() => goToMinute(step + 1)}
-          >
-            <ChevronRightIcon fontSize="small" />
-          </IconButton>
-          <Box sx={{ minWidth: 40, textAlign: 'right' }}>
-            <Typography variant="body2" color="text.secondary">
-              {formatMatchMinute(at.minute, at.addedMinute)}
-            </Typography>
-          </Box>
-        </Stack>
-      )}
+      <MinuteScrubBar step={step} atNow={atNow} timeline={timeline} goToMinute={goToMinute} />
       <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 1.5 }}>
         {t('match.ratings.help')}
       </Typography>

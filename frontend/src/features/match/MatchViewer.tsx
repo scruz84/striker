@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useState, type ReactNode, type SyntheticEvent } from 'react'
 import Box from '@mui/material/Box'
+import Grid from '@mui/material/Grid'
 import Paper from '@mui/material/Paper'
 import Tab from '@mui/material/Tab'
 import Tabs from '@mui/material/Tabs'
 import Typography from '@mui/material/Typography'
 import { useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
+import { DESKTOP_HEADER_HEIGHT } from '../../app/navigation'
 import { isPast, mightStillBeLive, useIsBroadcastOver, useIsDue, useIsLineupLocked, useLiveMatch } from '../../api/useLiveMatch'
 import { HeadToHeadCard } from '../../components/HeadToHeadCard'
 import { goalScorers } from '../../utils/matchGoals'
@@ -17,6 +19,9 @@ import { Lineups, goalkeeperRating } from './Lineups'
 import { MatchEventsReport } from './MatchEventsReport'
 import { MatchHeadToHeadPitch } from './MatchHeadToHeadPitch'
 import { LandscapePitchHeader, useLandscapePitch } from './landscapePitch'
+import { useCompactMatch, useTwoColumnMatch } from './matchLayout'
+import { MinuteScrubBar } from './MinuteScrubBar'
+import { ratingsById, useMatchRatings } from './useMatchRatings'
 import { MentalityLabel } from './MentalityLabel'
 import { MatchMinuteRatings } from './MatchMinuteRatings'
 import { MatchMinuteZoneComparison } from './MatchMinuteZoneComparison'
@@ -83,6 +88,8 @@ function LiveView({
   // viewer regardless of how far off matchDate is).
   const live = useLiveMatch(view.liveUrl, true)
   const landscapePitch = useLandscapePitch()
+  const compact = useCompactMatch()
+  const twoColumn = useTwoColumnMatch()
   const isDue = useIsDue(view.matchDate)
   const isBroadcastOver = useIsBroadcastOver(view.matchDate)
   const isLineupLocked = useIsLineupLocked(view.matchDate)
@@ -95,6 +102,19 @@ function LiveView({
   // replacement never shows up as an unexplained substitution (match-viewer "Live events shown in
   // full").
   const liveEvents = live.events
+  // Every player's rating at the scrubbed minute: it feeds the ratings list below and the rings on the
+  // pitch chips (hence the hook is up here, shared by both).
+  const matchRatings = useMatchRatings({
+    homeId: view.homeId,
+    awayId: view.awayId,
+    homeLineup: live.homeLineup ?? null,
+    awayLineup: live.awayLineup ?? null,
+    events: liveEvents,
+    instants: live.instants,
+    timeline: liveTimeline,
+    step: minuteScrub.minute,
+    atNow: minuteScrub.atNow,
+  })
   const liveScorers = goalScorers(liveEvents, view.homeId)
   const subtitle = matchSubtitle(view.subtitleLabel, view.matchDate, view.weather)
 
@@ -163,6 +183,86 @@ function LiveView({
       ? { homeLineup: live.homeLineup, awayLineup: live.awayLineup, homePlayers: live.homePlayers, awayPlayers: live.awayPlayers }
       : null
 
+  const pitchCard = lineups && (
+    <>
+      <StadiumEntry stadiumName={view.homeStadiumName} homeName={view.homeName} awayName={view.awayName} />
+      <Paper variant="outlined" sx={{ p: compact ? 1.5 : 2, mb: 2 }}>
+        <Typography variant="subtitle2" gutterBottom>
+          {t('match.tabs.lineups')}
+        </Typography>
+        {/* The two-column layout hides the zone duel's own slider and keeps this one above the pitch, so a
+            single bar moves the pitch's ratings and the duel together. */}
+        {twoColumn && <MinuteScrubBar step={minuteScrub.minute} atNow={minuteScrub.atNow} timeline={liveTimeline} goToMinute={minuteScrub.goToMinute} showJumpToNow sx={{ mb: 1 }} />}
+        {landscapePitch ? (
+          <LandscapePitchHeader
+            homeId={view.homeId}
+            homeName={view.homeName}
+            homeMentality={lineups.homeLineup.mentality}
+            awayId={view.awayId}
+            awayName={view.awayName}
+            awayMentality={lineups.awayLineup.mentality}
+          />
+        ) : (
+          <Typography variant="caption" color="text.secondary" component="div" sx={{ textAlign: 'center', mb: 1 }}>
+            {view.awayName}
+            <MentalityLabel mentality={lineups.awayLineup.mentality} />
+          </Typography>
+        )}
+        <MatchHeadToHeadPitch {...lineups} ratings={ratingsById(matchRatings.ratings)} />
+        {!landscapePitch && (
+          <Typography variant="caption" color="text.secondary" component="div" sx={{ textAlign: 'center', mt: 1 }}>
+            {view.homeName}
+            <MentalityLabel mentality={lineups.homeLineup.mentality} />
+          </Typography>
+        )}
+      </Paper>
+    </>
+  )
+
+  const reportCard = (
+    <Paper variant="outlined" sx={{ p: 2, mb: 2 }}>
+      <MatchEventsReport
+        events={liveEvents}
+        homeId={view.homeId}
+        homeName={view.homeName}
+        awayId={view.awayId}
+        awayName={view.awayName}
+        // Report flavor (see MatchEventsReport) - already known by the time a viewer reaches the
+        // live view, since a match is fully simulated (and its flavor persisted) before its live
+        // broadcast starts pacing events out.
+        weather={view.weather}
+        attendance={view.attendance}
+        refereeName={view.refereeName}
+        assistant1Name={view.assistant1Name}
+        assistant2Name={view.assistant2Name}
+        // The half-time line shows once the broadcast pauses for the break or reaches the second
+        // half - first-half added time still reads minute 45, so it never shows early.
+        firstHalfOver={live.halftime || live.minute > 45}
+        matchKey={view.matchDate}
+        compactSummary={compact}
+      />
+    </Paper>
+  )
+
+  const zonesCard = live.instants.length > 0 && (
+    <MatchMinuteZoneComparison
+      homeId={view.homeId}
+      homeName={view.homeName}
+      awayId={view.awayId}
+      awayName={view.awayName}
+      // The starting goalkeepers, counted exactly as the finished view counts them (see
+      // Lineups) once the lineups have arrived - 0 only in the instant before they do - so a
+      // minute's figures don't jump when the page switches over at full time.
+      homeGoalkeeperRating={goalkeeperRating(live.homeLineup, live.homePlayers)}
+      awayGoalkeeperRating={goalkeeperRating(live.awayLineup, live.awayPlayers)}
+      matchInstants={live.instants}
+      timeline={liveTimeline}
+      live
+      scrub={minuteScrub}
+      hideScrub={twoColumn && !!lineups}
+    />
+  )
+
   return (
     <Box>
       <Scoreboard
@@ -183,75 +283,31 @@ function LiveView({
         awayScorers={liveScorers.away}
         subtitle={subtitle}
       />
-      {lineups && (
+      {twoColumn && lineups ? (
+        // Wide window: the pitch and the zone duel stay in view on the left while the report scrolls on the
+        // right (the left column scrolls on its own if a short window can't hold it).
+        <Grid container spacing={2}>
+          <Grid
+            size={7}
+            sx={{
+              position: 'sticky',
+              top: DESKTOP_HEADER_HEIGHT + 16,
+              alignSelf: 'flex-start',
+              maxHeight: `calc(100dvh - ${DESKTOP_HEADER_HEIGHT + 32}px)`,
+              overflowY: 'auto',
+            }}
+          >
+            {pitchCard}
+            {zonesCard}
+          </Grid>
+          <Grid size={5}>{reportCard}</Grid>
+        </Grid>
+      ) : (
         <>
-          <StadiumEntry stadiumName={view.homeStadiumName} homeName={view.homeName} awayName={view.awayName} />
-          <Paper variant="outlined" sx={{ p: 2, mb: 2 }}>
-            <Typography variant="subtitle2" gutterBottom>
-              {t('match.tabs.lineups')}
-            </Typography>
-            {landscapePitch ? (
-              <LandscapePitchHeader
-                homeId={view.homeId}
-                homeName={view.homeName}
-                homeMentality={lineups.homeLineup.mentality}
-                awayId={view.awayId}
-                awayName={view.awayName}
-                awayMentality={lineups.awayLineup.mentality}
-              />
-            ) : (
-              <Typography variant="caption" color="text.secondary" component="div" sx={{ textAlign: 'center', mb: 1 }}>
-                {view.awayName}
-                <MentalityLabel mentality={lineups.awayLineup.mentality} />
-              </Typography>
-            )}
-            <MatchHeadToHeadPitch {...lineups} />
-            {!landscapePitch && (
-              <Typography variant="caption" color="text.secondary" component="div" sx={{ textAlign: 'center', mt: 1 }}>
-                {view.homeName}
-                <MentalityLabel mentality={lineups.homeLineup.mentality} />
-              </Typography>
-            )}
-          </Paper>
+          {pitchCard}
+          {reportCard}
+          {zonesCard}
         </>
-      )}
-      <Paper variant="outlined" sx={{ p: 2, mb: 2 }}>
-        <MatchEventsReport
-          events={liveEvents}
-          homeId={view.homeId}
-          homeName={view.homeName}
-          awayId={view.awayId}
-          awayName={view.awayName}
-          // Report flavor (see MatchEventsReport) - already known by the time a viewer reaches the
-          // live view, since a match is fully simulated (and its flavor persisted) before its live
-          // broadcast starts pacing events out.
-          weather={view.weather}
-          attendance={view.attendance}
-          refereeName={view.refereeName}
-          assistant1Name={view.assistant1Name}
-          assistant2Name={view.assistant2Name}
-          // The half-time line shows once the broadcast pauses for the break or reaches the second
-          // half - first-half added time still reads minute 45, so it never shows early.
-          firstHalfOver={live.halftime || live.minute > 45}
-          matchKey={view.matchDate}
-        />
-      </Paper>
-      {live.instants.length > 0 && (
-        <MatchMinuteZoneComparison
-          homeId={view.homeId}
-          homeName={view.homeName}
-          awayId={view.awayId}
-          awayName={view.awayName}
-          // The starting goalkeepers, counted exactly as the finished view counts them (see
-          // Lineups) once the lineups have arrived - 0 only in the instant before they do - so a
-          // minute's figures don't jump when the page switches over at full time.
-          homeGoalkeeperRating={goalkeeperRating(live.homeLineup, live.homePlayers)}
-          awayGoalkeeperRating={goalkeeperRating(live.awayLineup, live.awayPlayers)}
-          matchInstants={live.instants}
-          timeline={liveTimeline}
-          live
-          scrub={minuteScrub}
-        />
       )}
       {lineups && (
         <MatchMinuteRatings

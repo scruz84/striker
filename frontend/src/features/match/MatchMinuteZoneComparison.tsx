@@ -1,17 +1,15 @@
 import { useMemo } from 'react'
-import Box from '@mui/material/Box'
 import IconButton from '@mui/material/IconButton'
 import Paper from '@mui/material/Paper'
-import Slider from '@mui/material/Slider'
 import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
-import ChevronLeftIcon from '@mui/icons-material/ChevronLeft'
-import ChevronRightIcon from '@mui/icons-material/ChevronRight'
 import RestoreIcon from '@mui/icons-material/Restore'
 import { useTranslation } from 'react-i18next'
 import type { MatchInstant } from '../../api/types'
-import { formatMatchMinute, isAtOrBefore, matchMinuteText, timelineMinute, type MatchMinute } from '../../utils/matchMinute'
+import { isAtOrBefore, matchMinuteText, timelineMinute, type MatchMinute } from '../../utils/matchMinute'
 import { useMinuteScrub, type MinuteScrub } from '../../utils/useMinuteScrub'
+import { useCompactMatch } from './matchLayout'
+import { MinuteScrubBar } from './MinuteScrubBar'
 import { ZoneComparisonRows } from './ZoneComparisonRows'
 
 export interface MatchMinuteZoneComparisonProps {
@@ -35,6 +33,9 @@ export interface MatchMinuteZoneComparisonProps {
   // lineup pitch's per-player ratings - see FriendlyMatchPage/MatchDetailsPage's live views).
   // Omitted, this owns its own scrub position exactly as before.
   scrub?: MinuteScrub
+  // Leaves out this panel's own slider: the page already shows one for the same scrub position (the
+  // two-column live layout puts a single bar above the pitch).
+  hideScrub?: boolean
 }
 
 // instantAsOfMinute picks the latest recorded instant at or before `minute` - matchInstants is
@@ -66,8 +67,11 @@ export function MatchMinuteZoneComparison({
   timeline,
   live = false,
   scrub,
+  hideScrub = false,
 }: MatchMinuteZoneComparisonProps) {
   const { t } = useTranslation()
+  // From `md` the panel is a tighter card: one-line cells and the help text behind an info icon.
+  const compact = useCompactMatch()
   // The scrubber moves in timeline steps (see useMinuteScrub): the last step is "now".
   const lastStep = timeline.length
   const ownScrub = useMinuteScrub(lastStep)
@@ -85,49 +89,16 @@ export function MatchMinuteZoneComparison({
     : t('match.positionBattle.atMinute', { minute: matchMinuteText(at.minute, at.addedMinute) })
 
   return (
-    <Paper variant="outlined" sx={{ p: 2, mb: 2 }}>
+    <Paper variant="outlined" sx={{ p: compact ? 1.5 : 2, mb: compact ? 1.5 : 2 }}>
       <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'space-between', mb: 1 }}>
-        <Typography variant="subtitle1">{title}</Typography>
+        <Typography variant={compact ? 'subtitle2' : 'subtitle1'}>{title}</Typography>
         {!atNow && (
           <IconButton size="small" aria-label={t('match.ratings.jumpToNow')} title={t('match.ratings.jumpToNow')} onClick={() => goToMinute(lastStep)}>
             <RestoreIcon fontSize="small" />
           </IconButton>
         )}
       </Stack>
-      {lastStep > 0 && (
-        <Stack direction="row" spacing={1} sx={{ alignItems: 'center', mb: 2 }}>
-          <IconButton size="small" aria-label={t('match.ratings.previousMinute')} disabled={step <= 0} onClick={() => goToMinute(step - 1)}>
-            <ChevronLeftIcon fontSize="small" />
-          </IconButton>
-          <Slider
-            size="small"
-            value={step}
-            min={0}
-            max={lastStep}
-            step={1}
-            valueLabelDisplay="auto"
-            valueLabelFormat={(value) => {
-              const label = timelineMinute(timeline, value)
-              return formatMatchMinute(label.minute, label.addedMinute)
-            }}
-            onChange={(_event, value) => goToMinute(Array.isArray(value) ? value[0] : value)}
-            sx={{ flex: 1 }}
-          />
-          <IconButton
-            size="small"
-            aria-label={t('match.ratings.nextMinute')}
-            disabled={step >= lastStep}
-            onClick={() => goToMinute(step + 1)}
-          >
-            <ChevronRightIcon fontSize="small" />
-          </IconButton>
-          <Box sx={{ minWidth: 40, textAlign: 'right' }}>
-            <Typography variant="body2" color="text.secondary">
-              {formatMatchMinute(at.minute, at.addedMinute)}
-            </Typography>
-          </Box>
-        </Stack>
-      )}
+      {!hideScrub && <MinuteScrubBar step={step} atNow={atNow} timeline={timeline} goToMinute={goToMinute} sx={{ mb: compact ? 1 : 2 }} />}
       <ZoneComparisonRows
         homeQua={instant.homeQua}
         awayQua={instant.awayQua}
@@ -137,6 +108,7 @@ export function MatchMinuteZoneComparison({
         homeName={homeName}
         awayId={awayId}
         awayName={awayName}
+        compact={compact}
       />
     </Paper>
   )

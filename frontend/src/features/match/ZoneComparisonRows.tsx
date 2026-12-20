@@ -1,8 +1,10 @@
 import Box from '@mui/material/Box'
+import IconButton from '@mui/material/IconButton'
 import Stack from '@mui/material/Stack'
 import Tooltip from '@mui/material/Tooltip'
 import type { SxProps, Theme } from '@mui/material/styles'
 import Typography from '@mui/material/Typography'
+import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined'
 import { useTranslation } from 'react-i18next'
 import type { TeamQualification } from '../../api/types'
 import { matchTeamColors } from '../../utils/teamColors'
@@ -39,6 +41,8 @@ interface ZoneComparisonRowsProps {
   homeName: string
   awayId: number
   awayName: string
+  // The desktop card: each half-cell is one line ("60% · 43"), and the help text hides behind an info icon.
+  compact?: boolean
 }
 
 /** A pitch-shaped, zone-by-zone strength comparison built from the exact same cross-zone
@@ -72,6 +76,7 @@ export function ZoneComparisonRows({
   homeName,
   awayId,
   awayName,
+  compact = false,
 }: ZoneComparisonRowsProps) {
   const { t } = useTranslation()
   // Each team's own badge color (see TeamBadge), so the panel's cells match the crests shown
@@ -97,7 +102,14 @@ export function ZoneComparisonRows({
 
   return (
     <>
-      <Stack direction="row" sx={{ mb: 1 }}>
+      <Stack direction="row" sx={{ mb: 1, position: 'relative' }}>
+        {compact && (
+          <Tooltip title={t('match.positionBattle.help')} arrow>
+            <IconButton size="small" aria-label={t('match.positionBattle.help')} sx={{ position: 'absolute', right: -4, top: -6 }}>
+              <InfoOutlinedIcon fontSize="small" />
+            </IconButton>
+          </Tooltip>
+        )}
         <Box sx={{ flex: 1, display: 'flex', alignItems: 'center', gap: 0.75, justifyContent: 'flex-end' }}>
           <Box sx={{ width: 10, height: 10, borderRadius: '50%', bgcolor: colors.home, flexShrink: 0 }} />
           <Typography variant="caption" sx={{ fontWeight: 700 }} noWrap>
@@ -111,16 +123,18 @@ export function ZoneComparisonRows({
           </Typography>
         </Box>
       </Stack>
-      <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 1 }}>
-        {t('match.positionBattle.help')}
-      </Typography>
+      {!compact && (
+        <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 1 }}>
+          {t('match.positionBattle.help')}
+        </Typography>
+      )}
       <Box
         sx={{
           position: 'relative',
           display: 'flex',
           gap: { xs: 0.75, sm: 1.5 },
           borderRadius: 2,
-          p: { xs: 0.75, sm: 1.5 },
+          p: compact ? 1 : { xs: 0.75, sm: 1.5 },
           bgcolor: (theme) => (theme.palette.mode === 'light' ? '#2e7d32' : '#173a1c'),
         }}
       >
@@ -129,9 +143,17 @@ export function ZoneComparisonRows({
         <PitchCorner corner="bottom-left" />
         <PitchCorner corner="bottom-right" />
         {columns.map((col) => (
-          <Stack key={col.key} spacing={{ xs: 0.5, sm: 0.75 }} sx={{ flex: 1, minWidth: 0 }}>
+          <Stack key={col.key} spacing={compact ? 0.5 : { xs: 0.5, sm: 0.75 }} sx={{ flex: 1, minWidth: 0 }}>
             {col.rows.map((row) => (
-              <DuelCell key={row.captionKey} caption={t(row.captionKey)} home={row.home} away={row.away} homeColor={colors.home} awayColor={colors.away} />
+              <DuelCell
+                key={row.captionKey}
+                caption={t(row.captionKey)}
+                home={row.home}
+                away={row.away}
+                homeColor={colors.home}
+                awayColor={colors.away}
+                compact={compact}
+              />
             ))}
           </Stack>
         ))}
@@ -169,12 +191,14 @@ function DuelCell({
   away,
   homeColor,
   awayColor,
+  compact,
 }: {
   caption: string
   home: number
   away: number
   homeColor: string
   awayColor: string
+  compact: boolean
 }) {
   const shares = duelShares(home, away)
   const homeStronger = home > away
@@ -202,9 +226,10 @@ function DuelCell({
           strength={home}
           stronger={homeStronger}
           color={homeColor}
+          compact={compact}
           sx={{ borderRight: '2px solid rgba(255,255,255,0.65)' }}
         />
-        <DuelHalf share={shares.away} strength={away} stronger={awayStronger} color={awayColor} />
+        <DuelHalf share={shares.away} strength={away} stronger={awayStronger} color={awayColor} compact={compact} />
       </Box>
     </Tooltip>
   )
@@ -215,14 +240,29 @@ function DuelHalf({
   strength,
   stronger,
   color,
+  compact,
   sx,
 }: {
   share: number
   strength: number
   stronger: boolean
   color: string
+  compact: boolean
   sx?: SxProps<Theme>
 }) {
+  if (compact) {
+    // One line - "60% · 43" - since a desktop cell has the width for it.
+    return (
+      <Box sx={[{ flex: 1, minWidth: 0, bgcolor: color, color: '#fff', textAlign: 'center', py: 0.5 }, ...(Array.isArray(sx) ? sx : [sx])]}>
+        <Typography variant="body2" sx={{ fontWeight: stronger ? 800 : 500, lineHeight: 1.4 }}>
+          {Math.round(share)}%{' '}
+          <Box component="span" sx={{ fontSize: '12px', fontWeight: 400, opacity: 0.85 }}>
+            · {formatStrength(strength)}
+          </Box>
+        </Typography>
+      </Box>
+    )
+  }
   return (
     <Box sx={[{ flex: 1, minWidth: 0, bgcolor: color, color: '#fff', textAlign: 'center', py: { xs: 0.75, sm: 1 } }, ...(Array.isArray(sx) ? sx : [sx])]}>
       <Typography variant="body2" sx={{ fontWeight: stronger ? 800 : 500, lineHeight: 1.1 }}>

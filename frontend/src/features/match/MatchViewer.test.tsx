@@ -1,9 +1,10 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { MemoryRouter } from 'react-router-dom'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { EVENT_TYPE_GOAL, EVENT_TYPE_INJURY, EVENT_TYPE_RED_CARD, POSITION_GOALKEEPER, type Lineup, type MatchInstant, type Player } from '../../api/types'
 import i18n from '../../i18n'
+import { stubViewportWidth } from '../../testUtils/viewport'
 import { MatchViewer } from './MatchViewer'
 import type { MatchView } from './matchViewModel'
 
@@ -16,7 +17,9 @@ const clock = vi.hoisted(() => ({
   lineupLocked: false,
   live: {} as Record<string, unknown>,
 }))
-const zoneProps = vi.hoisted(() => ({ calls: [] as Array<{ home: number; away: number; live: boolean }> }))
+const zoneProps = vi.hoisted(() => ({ calls: [] as Array<{ home: number; away: number; live: boolean }>, hideScrub: [] as boolean[] }))
+const pitchProps = vi.hoisted(() => ({ calls: [] as Array<{ ratings?: Record<string, number> | null }> }))
+const matchRatings = vi.hoisted(() => ({ ratings: [] as unknown[] }))
 const ratingsProps = vi.hoisted(() => ({ calls: [] as Array<{ events: Array<{ eventType: number }>; instants: unknown[]; live?: boolean }> }))
 const reportProps = vi.hoisted(() => ({ calls: [] as Array<{ firstHalfOver?: boolean }> }))
 
@@ -36,8 +39,9 @@ vi.mock('./MatchScoreboard', () => ({
   ),
 }))
 vi.mock('./MatchMinuteZoneComparison', () => ({
-  MatchMinuteZoneComparison: (props: { homeGoalkeeperRating: number; awayGoalkeeperRating: number; live?: boolean }) => {
+  MatchMinuteZoneComparison: (props: { homeGoalkeeperRating: number; awayGoalkeeperRating: number; live?: boolean; hideScrub?: boolean }) => {
     zoneProps.calls.push({ home: props.homeGoalkeeperRating, away: props.awayGoalkeeperRating, live: !!props.live })
+    zoneProps.hideScrub.push(!!props.hideScrub)
     return <div data-testid="zone-duel" />
   },
 }))
@@ -47,7 +51,17 @@ vi.mock('./MatchEventsReport', () => ({
     return <div data-testid="live-report" />
   },
 }))
-vi.mock('./MatchHeadToHeadPitch', () => ({ MatchHeadToHeadPitch: () => <div data-testid="pitch" /> }))
+vi.mock('./MatchHeadToHeadPitch', () => ({
+  MatchHeadToHeadPitch: (props: { ratings?: Record<string, number> | null }) => {
+    pitchProps.calls.push(props)
+    return <div data-testid="pitch" />
+  },
+}))
+// The ratings the live view computes for the scrubbed minute; ratingsById stays the real one.
+vi.mock('./useMatchRatings', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('./useMatchRatings')>()),
+  useMatchRatings: () => ({ at: { minute: 1 }, homeStart: null, awayStart: null, ratings: matchRatings.ratings }),
+}))
 vi.mock('./MatchMinuteRatings', () => ({
   MatchMinuteRatings: (props: { events: Array<{ eventType: number }>; instants: unknown[]; live?: boolean }) => {
     ratingsProps.calls.push(props)
@@ -131,6 +145,9 @@ function renderViewer(view: MatchView, extra: { lineupSection?: boolean; preview
 describe('MatchViewer', () => {
   beforeEach(() => {
     zoneProps.calls.length = 0
+    zoneProps.hideScrub.length = 0
+    pitchProps.calls.length = 0
+    matchRatings.ratings = []
     clock.past = false
     clock.mightStillBeLive = false
     clock.due = false
@@ -237,6 +254,16 @@ describe('MatchViewer', () => {
       expect(reportProps.calls.at(-1)?.firstHalfOver).toBe(expected)
     })
 
+    // openspec/specs/match-viewer "Ratings on the live pitch".
+    it('gives the pitch the rating of every rated player at the scrubbed minute, on any screen size', () => {
+      matchRatings.ratings = [
+        { playerId: 10, rated: true, rating: 7.2 },
+        { playerId: 11, rated: false, rating: 6 },
+      ]
+      renderViewer(baseView())
+      expect(pitchProps.calls.at(-1)?.ratings).toEqual({ '10': 7.2 })
+    })
+
     it('shows the stadium entry, the report and the head-to-head card', () => {
       renderViewer(baseView())
       expect(screen.getByTestId('stadium-entry')).toBeInTheDocument()
@@ -259,6 +286,30 @@ describe('MatchViewer', () => {
       clock.broadcastOver = true
       renderViewer(baseView({ played: true, homeGoals: 3, awayGoals: 1 }))
       expect(screen.getByTestId('report-tab')).toBeInTheDocument()
+    })
+  })
+
+  // openspec/specs/match-viewer "Desktop layout": one slider above the pitch where there are two columns.
+  describe('wide window', () => {
+    beforeEach(() => {
+      clock.past = true
+      clock.mightStillBeLive = true
+      clock.due = true
+    })
+    afterEach(() => vi.unstubAllGlobals())
+
+    it('shows one slider above the pitch and leaves the zone duel without its own', () => {
+      stubViewportWidth(1500)
+      renderViewer(baseView())
+      expect(screen.getAllByRole('button', { name: i18n.t('match.ratings.previousMinute') })).toHaveLength(1)
+      expect(zoneProps.hideScrub.at(-1)).toBe(true)
+    })
+
+    it('leaves the zone duel its own slider below 1400px', () => {
+      stubViewportWidth(1200)
+      renderViewer(baseView())
+      expect(screen.queryByRole('button', { name: i18n.t('match.ratings.previousMinute') })).not.toBeInTheDocument()
+      expect(zoneProps.hideScrub.at(-1)).toBe(false)
     })
   })
 

@@ -5,6 +5,7 @@ import { POSITION_GOALKEEPER, type Lineup, type Player, type MatchInstant } from
 import { TeamNameLink } from '../../components/TeamNameLink'
 import { MatchHeadToHeadPitch } from './MatchHeadToHeadPitch'
 import { LandscapePitchHeader, useLandscapePitch } from './landscapePitch'
+import { useTwoColumnMatch } from './matchLayout'
 import { matchTimeline } from '../../utils/matchMinute'
 import { MatchMinuteZoneComparison } from './MatchMinuteZoneComparison'
 import { MentalityLabel } from './MentalityLabel'
@@ -52,12 +53,14 @@ export function Lineups({
   // stored instants (one played before they were stored) simply skips this panel and shows only the
   // pitch.
   const landscape = useLandscapePitch()
+  // Pitch and zone duel side by side only where the pitch keeps its room (see TWO_COLUMN_MATCH_MIN_WIDTH).
+  const twoColumn = useTwoColumnMatch()
   const zoneHistory = matchInstants && matchInstants.length > 0 ? matchInstants : null
 
   return (
     <Grid container spacing={3}>
       {zoneHistory && (
-        <Grid size={{ xs: 12, md: 5 }} sx={{ order: { xs: 1, sm: 2 } }}>
+        <Grid size={twoColumn ? 5 : 12} sx={{ order: { xs: 1, sm: 2 } }}>
           <MatchMinuteZoneComparison
             homeId={homeId}
             homeName={homeName}
@@ -70,7 +73,7 @@ export function Lineups({
           />
         </Grid>
       )}
-      <Grid size={{ xs: 12, md: zoneHistory ? 7 : 12 }} sx={{ order: { xs: 2, sm: 1 } }}>
+      <Grid size={twoColumn && zoneHistory ? 7 : 12} sx={{ order: { xs: 2, sm: 1 } }}>
         <Box sx={landscape ? undefined : { maxWidth: 380, mx: 'auto' }}>
           {landscape && (
             <LandscapePitchHeader

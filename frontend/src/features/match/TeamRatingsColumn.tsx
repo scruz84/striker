@@ -79,7 +79,7 @@ export function TeamRatingsColumn({
   const rows = [...ratings].sort(sortByRating ? byRating : byPosition)
 
   return (
-    <Stack spacing={1.25}>
+    <Stack spacing={{ xs: 1.25, md: 0.75 }}>
       <Typography variant="subtitle2">
         <TeamNameLink teamId={teamId}>{title}</TeamNameLink>
       </Typography>
@@ -122,8 +122,9 @@ function RatingRow({ rating, player, captain }: { rating: PlayerRating; player: 
   return (
     <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
       <CartoonAvatar seed={rating.playerId} birthCountry={player.birthCountry} size={32} />
-      <Box sx={{ flex: 1, minWidth: 0 }}>
-        <Typography variant="body2" noWrap>
+      {/* From `md` the name and its details share one line (a row ~36px high instead of ~48px). */}
+      <Box sx={{ flex: 1, minWidth: 0, display: { xs: 'block', md: 'flex' }, alignItems: 'center', columnGap: { md: 1.5 } }}>
+        <Typography variant="body2" noWrap sx={{ flex: { md: '1 1 auto' }, minWidth: 0 }}>
           <CountryFlag code={player.birthCountry} height={14} marginRight={0.5} />
           <PlayerNameLink playerId={rating.playerId}>
             {player.firstName} {player.lastName}
@@ -139,7 +140,7 @@ function RatingRow({ rating, player, captain }: { rating: PlayerRating; player: 
             </Box>
           ) : null}
         </Typography>
-        <Stack direction="row" spacing={1} sx={{ alignItems: 'center', minWidth: 0 }}>
+        <Stack direction="row" spacing={1} sx={{ alignItems: 'center', minWidth: 0, flex: { md: '0 0 auto' } }}>
           <Typography variant="caption" color="text.secondary" noWrap>
             {details}
           </Typography>
