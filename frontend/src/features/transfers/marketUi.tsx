@@ -70,8 +70,14 @@ export function useIsDesktop() {
   return useMediaQuery(theme.breakpoints.up('md'), { noSsr: true })
 }
 
-// Set by ListingList on desktop, so every ListingCard inside renders as a compact row of its grid.
-const RowLayoutContext = createContext(false)
+// Set by RowList on desktop to the list's fallback column widths (see ListRow), so every card inside
+// renders as a compact row of its grid instead; null everywhere else.
+const RowLayoutContext = createContext<string | null>(null)
+
+/** Whether this card is inside a desktop RowList, and so should render as a ListRow. */
+export function useRowLayout() {
+  return useContext(RowLayoutContext) !== null
+}
 
 // The four core positions bestCorePosition ever returns - offered, in this order, by the
 // market's "search by suggested position" filter on every browsable listing tab.
@@ -188,7 +194,7 @@ interface ListingCardProps {
 
 // Inside a desktop ListingList the same card renders as a ListingRow instead.
 export function ListingCard(props: ListingCardProps) {
-  const asRow = useContext(RowLayoutContext)
+  const asRow = useRowLayout()
   return asRow ? <ListingRow {...props} /> : <ListingCardStacked {...props} />
 }
 
@@ -246,19 +252,96 @@ function ListingCardStacked({ player, formerClub, badge, meta, priceLabel, price
   )
 }
 
-// The desktop list's three columns: the player (who, then the skill strip), the price and the
-// actions. The price and action columns take their widest entry, so every row lines up with the
+// A desktop list's default three columns: the main one (who, and what), a figure (the price) and
+// the actions. Every column but the first takes its widest entry, so every row lines up with the
 // header; rows are subgrids of the list. A browser without subgrid gets fixed widths instead.
 const LIST_COLUMNS = 'minmax(0, 1fr) max-content max-content'
 const FALLBACK_COLUMNS = 'minmax(0, 1fr) 160px 240px'
-const LIST_ROW_SX = {
-  display: 'grid',
-  gridColumn: '1 / -1',
-  gridTemplateColumns: 'subgrid',
-  alignItems: 'center',
-  px: 1.5,
-  '@supports not (grid-template-columns: subgrid)': { gridTemplateColumns: FALLBACK_COLUMNS, columnGap: 2 },
-} as const
+const rowSx = (fallbackColumns: string) =>
+  ({
+    display: 'grid',
+    gridColumn: '1 / -1',
+    gridTemplateColumns: 'subgrid',
+    alignItems: 'center',
+    px: 1.5,
+    '@supports not (grid-template-columns: subgrid)': { gridTemplateColumns: fallbackColumns, columnGap: 2 },
+  }) as const
+
+/** One row of a desktop RowList: its children are the cells, one per column. */
+export function ListRow({ children, testId = 'listing-row' }: { children: ReactNode; testId?: string }) {
+  const fallbackColumns = useContext(RowLayoutContext) ?? FALLBACK_COLUMNS
+  return (
+    <Box data-testid={testId} sx={{ ...rowSx(fallbackColumns), py: 1, borderTop: 1, borderColor: 'divider', '&:hover': { bgcolor: 'action.hover' } }}>
+      {children}
+    </Box>
+  )
+}
+
+/** A full-width row of a desktop RowList, heading the rows under it (the player a group of offers is for). */
+export function ListGroupRow({ children }: { children: ReactNode }) {
+  return (
+    <Box
+      data-testid="listing-group"
+      sx={{ gridColumn: '1 / -1', px: 1.5, py: 0.75, borderTop: 1, borderColor: 'divider', bgcolor: 'action.hover' }}
+    >
+      {children}
+    </Box>
+  )
+}
+
+/**
+ * A market list. On a phone, the children (cards) stacked as always. On desktop (`useIsDesktop`),
+ * one outlined grid of compact rows under `header` (one cell per column); the cards inside see
+ * `useRowLayout()` and render as a ListRow. `columns` is the grid template, `fallbackColumns` the
+ * fixed widths for a browser without subgrid.
+ */
+export function RowList({
+  header,
+  columns = LIST_COLUMNS,
+  fallbackColumns = FALLBACK_COLUMNS,
+  phoneSpacing = 1,
+  children,
+}: {
+  header: ReactNode
+  columns?: string
+  fallbackColumns?: string
+  phoneSpacing?: number
+  children: ReactNode
+}) {
+  const desktop = useIsDesktop()
+  if (!desktop) {
+    return <Stack spacing={phoneSpacing}>{children}</Stack>
+  }
+  return (
+    <Paper
+      variant="outlined"
+      sx={{
+        display: 'grid',
+        gridTemplateColumns: columns,
+        columnGap: 2,
+        overflow: 'hidden',
+        '@supports not (grid-template-columns: subgrid)': { display: 'block' },
+      }}
+    >
+      <Box
+        data-testid="listing-header"
+        sx={{ ...rowSx(fallbackColumns), py: 0.75, typography: 'caption', fontWeight: 600, color: 'text.secondary' }}
+      >
+        {header}
+      </Box>
+      <RowLayoutContext.Provider value={fallbackColumns}>{children}</RowLayoutContext.Provider>
+    </Paper>
+  )
+}
+
+/** A right-aligned header cell (the figures' columns). */
+export function HeaderCellEnd({ children }: { children?: ReactNode }) {
+  return (
+    <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center', justifyContent: 'flex-end' }}>
+      {children}
+    </Stack>
+  )
+}
 
 // A listing as one compact desktop row (about a third of the card's height): name, position,
 // rating, follow star and the meta line on the first line, the skill strip, specialty and contract
@@ -269,7 +352,7 @@ function ListingRow({ player, formerClub, badge, meta, priceValue, salary, extra
   const theme = useTheme()
   const rating = overallRating(player)
   return (
-    <Box data-testid="listing-row" sx={{ ...LIST_ROW_SX, py: 1, borderTop: 1, borderColor: 'divider', '&:hover': { bgcolor: 'action.hover' } }}>
+    <ListRow>
       <Box sx={{ minWidth: 0 }}>
         <Stack direction="row" useFlexGap sx={{ alignItems: 'center', flexWrap: 'wrap', columnGap: 0.75, rowGap: 0.25 }}>
           <CountryFlag code={player.birthCountry} height={14} />
@@ -320,13 +403,13 @@ function ListingRow({ player, formerClub, badge, meta, priceValue, salary, extra
       <Stack direction="row" spacing={1} sx={{ alignItems: 'center', justifyContent: 'flex-end' }}>
         {actions}
       </Stack>
-    </Box>
+    </ListRow>
   )
 }
 
 /** Header sort links for one column: clicking the current order flips its direction, any other
  * switches to it. */
-function HeaderSortLabels<T extends string>({ sort, options }: { sort: ListSort<T>; options: SortOption<T>[] }) {
+export function HeaderSortLabels<T extends string>({ sort, options }: { sort: ListSort<T>; options: SortOption<T>[] }) {
   return (
     <>
       {options.map((option) => {
@@ -354,38 +437,25 @@ function HeaderSortLabels<T extends string>({ sort, options }: { sort: ListSort<
  */
 export function ListingList<T extends string>({ priceLabel, sort, children }: { priceLabel: string; sort?: ListSort<T>; children: ReactNode }) {
   const { t } = useTranslation()
-  const desktop = useIsDesktop()
-  if (!desktop) {
-    return <Stack spacing={1}>{children}</Stack>
-  }
   const playerOptions = sort?.options.filter((option) => option.column !== 'price') ?? []
   const priceOptions = sort?.options.filter((option) => option.column === 'price') ?? []
   return (
-    <Paper
-      variant="outlined"
-      sx={{
-        display: 'grid',
-        gridTemplateColumns: LIST_COLUMNS,
-        columnGap: 2,
-        overflow: 'hidden',
-        '@supports not (grid-template-columns: subgrid)': { display: 'block' },
-      }}
+    <RowList
+      header={
+        <>
+          <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center', flexWrap: 'wrap' }}>
+            <span>{t('transfers.table.player')}</span>
+            {sort && <HeaderSortLabels sort={sort} options={playerOptions} />}
+          </Stack>
+          <HeaderCellEnd>
+            {sort && priceOptions.length > 0 ? <HeaderSortLabels sort={sort} options={priceOptions} /> : <span>{priceLabel}</span>}
+          </HeaderCellEnd>
+          <span />
+        </>
+      }
     >
-      <Box
-        data-testid="listing-header"
-        sx={{ ...LIST_ROW_SX, py: 0.75, typography: 'caption', fontWeight: 600, color: 'text.secondary' }}
-      >
-        <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center', flexWrap: 'wrap' }}>
-          <span>{t('transfers.table.player')}</span>
-          {sort && <HeaderSortLabels sort={sort} options={playerOptions} />}
-        </Stack>
-        <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center', justifyContent: 'flex-end' }}>
-          {sort && priceOptions.length > 0 ? <HeaderSortLabels sort={sort} options={priceOptions} /> : <span>{priceLabel}</span>}
-        </Stack>
-        <span />
-      </Box>
-      <RowLayoutContext.Provider value>{children}</RowLayoutContext.Provider>
-    </Paper>
+      {children}
+    </RowList>
   )
 }
 

@@ -1,4 +1,4 @@
-import { useState, type ReactNode, type SyntheticEvent } from 'react'
+import { Fragment, useState, type ReactNode, type SyntheticEvent } from 'react'
 import Alert from '@mui/material/Alert'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
@@ -64,6 +64,10 @@ import {
   ActiveFilterChips,
   FilterBar,
   FilterSheet,
+  HeaderCellEnd,
+  HeaderSortLabels,
+  ListGroupRow,
+  ListRow,
   ListingCard,
   ListingList,
   MarketHeading,
@@ -71,10 +75,12 @@ import {
   MetaItem,
   PositionFilter,
   RangeFields,
+  RowList,
   ExperienceLeadershipFilter,
   SkillFilter,
   SortControl,
   SpecialtyFilter,
+  useIsDesktop,
   usePersistedFilter,
   useFilterSheet,
   type ActiveFilter,
@@ -92,6 +98,10 @@ type FreeAgentSortField = 'age' | 'wage' | 'skill'
 type TrainerSortField = 'skill' | 'wage'
 
 const LOAN_DURATION_OPTIONS = [1, 2, 3]
+
+// The desktop coach list: name, level, wage, hire.
+const COACH_COLUMNS = 'minmax(0, 1fr) max-content max-content max-content'
+const COACH_FALLBACK_COLUMNS = 'minmax(0, 1fr) 80px 140px 140px'
 
 // Order matches the <Tab> elements below - used to deep-link a specific tab (e.g. `?tab=coaching`
 // from TeamDetailsPage's coach card), rather than always landing on the first one.
@@ -1065,11 +1075,19 @@ function OffersTab() {
       {sent.length === 0 ? (
         <EmptyState compact title={t('transfers.offers.noneSent')} />
       ) : (
-        <Stack spacing={1}>
+        <RowList
+          header={
+            <>
+              <span>{t('transfers.table.player')}</span>
+              <HeaderCellEnd>{t('transfers.table.amount')}</HeaderCellEnd>
+              <span />
+            </>
+          }
+        >
           {sent.map((offer) => (
             <SentOfferCard key={offer.offerId} offer={offer} onWithdraw={handleWithdraw} withdrawPending={withdrawOffer.isPending} />
           ))}
-        </Stack>
+        </RowList>
       )}
 
       <PreContractsSection
@@ -1096,6 +1114,7 @@ function ReceivedOffersByPlayer({
   renderAction: (offer: TransferOffer) => React.ReactNode
 }) {
   const { t } = useTranslation()
+  const desktop = useIsDesktop()
   const groups: TransferOffer[][] = []
   const groupIndexByPlayerId = new Map<number, number>()
   for (const offer of offers) {
@@ -1109,6 +1128,67 @@ function ReceivedOffersByPlayer({
   }
   for (const group of groups) {
     group.sort((a, b) => b.amount - a.amount)
+  }
+
+  const offerTerms = (offer: TransferOffer) =>
+    t('transfers.offers.termsLine', {
+      wage: formatCurrency(offer.offeredWage),
+      years: t('team.contractDialog.yearsOption', { count: offer.offeredYears }),
+    })
+
+  // Desktop: one list, each player's name heading the rows of his offers - bidder and terms, amount
+  // and actions on one line each instead of a card per player with the actions on a row of their own.
+  if (desktop) {
+    return (
+      <RowList
+        header={
+          <>
+            <span>{t('transfers.table.team')}</span>
+            <HeaderCellEnd>{t('transfers.table.amount')}</HeaderCellEnd>
+            <span />
+          </>
+        }
+      >
+        {groups.map((group) => {
+          const player = group[0].player
+          return (
+            <Fragment key={player.id}>
+              <ListGroupRow>
+                <Stack direction="row" spacing={1} sx={{ alignItems: 'center', flexWrap: 'wrap' }}>
+                  <Link component={RouterLink} to={`/player/${player.id}`} underline="hover" color="inherit" sx={{ fontWeight: 600, overflowWrap: 'anywhere' }}>
+                    {player.firstName} {player.lastName}
+                  </Link>
+                  {group.length > 1 && <Chip size="small" label={t('transfers.offers.competingCount', { count: group.length })} sx={{ height: 20 }} />}
+                </Stack>
+              </ListGroupRow>
+              {group.map((offer, index) => (
+                <ListRow key={offer.offerId} testId="offer-row">
+                  <Box sx={{ minWidth: 0 }}>
+                    <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center', flexWrap: 'wrap' }}>
+                      <TeamNameLink teamId={offer.fromTeamId} variant="body2" sx={{ fontWeight: 600 }}>
+                        {offer.fromTeamName}
+                      </TeamNameLink>
+                      {index === 0 && group.length > 1 && (
+                        <Chip size="small" color="success" variant="outlined" label={t('transfers.offers.bestOffer')} sx={{ height: 20 }} />
+                      )}
+                    </Stack>
+                    <Typography variant="caption" color="text.secondary" component="div">
+                      {offerTerms(offer)}
+                      {' · '}
+                      {t('transfers.offers.made', { date: formatShortDate(offer.createdAt) })}
+                    </Typography>
+                  </Box>
+                  <Typography variant="subtitle1" component="div" sx={{ fontWeight: 700, textAlign: 'right' }}>
+                    {formatCurrency(offer.amount)}
+                  </Typography>
+                  <Box>{renderAction(offer)}</Box>
+                </ListRow>
+              ))}
+            </Fragment>
+          )
+        })}
+      </RowList>
+    )
   }
 
   return (
@@ -1140,10 +1220,7 @@ function ReceivedOffersByPlayer({
                         )}
                       </Stack>
                       <Typography variant="caption" color="text.secondary" component="div">
-                        {t('transfers.offers.termsLine', {
-                          wage: formatCurrency(offer.offeredWage),
-                          years: t('team.contractDialog.yearsOption', { count: offer.offeredYears }),
-                        })}
+                        {offerTerms(offer)}
                       </Typography>
                       <Typography variant="caption" color="text.secondary" component="div">
                         {t('transfers.offers.made', { date: formatShortDate(offer.createdAt) })}
@@ -1360,9 +1437,20 @@ function CoachingTab() {
   const { data: available, isLoading: availableLoading } = useAvailableTrainers(!!loggedUser)
   const hireTrainer = useHireTrainer()
   const fireTrainer = useFireTrainer()
+  const desktop = useIsDesktop()
 
   const [sortField, setSortField] = useState<TrainerSortField>('skill')
   const [sortDir, setSortDir] = useState<SortDirection>('desc')
+  const sort: ListSort<TrainerSortField> = {
+    value: sortField,
+    onChange: setSortField,
+    direction: sortDir,
+    onToggleDirection: () => setSortDir((prev) => (prev === 'asc' ? 'desc' : 'asc')),
+    options: [
+      { value: 'skill', label: t('transfers.coaching.skill') },
+      { value: 'wage', label: t('transfers.coaching.wage') },
+    ],
+  }
 
   const handleHire = async (candidate: Trainer) => {
     const ok = await confirm({
@@ -1403,7 +1491,41 @@ function CoachingTab() {
       <Alert severity="info" sx={{ mb: 2 }}>
         {t('transfers.coaching.intro')}
       </Alert>
-      {trainer && (
+      {trainer && desktop && (
+        // Desktop: the coach in post as one line - who, level, wage and the fire action.
+        <Paper data-testid="current-coach" sx={{ px: 2, py: 1.5, mb: 3 }}>
+          <Stack direction="row" spacing={4} sx={{ alignItems: 'center' }}>
+            <Box sx={{ flex: 1, minWidth: 0 }}>
+              <Typography variant="caption" color="text.secondary" component="div">
+                {t('transfers.coaching.current')}
+              </Typography>
+              <Typography variant="subtitle1" sx={{ fontWeight: 600, overflowWrap: 'anywhere' }}>
+                {trainer.firstName} {trainer.lastName}
+              </Typography>
+            </Box>
+            <Box>
+              <Typography variant="caption" color="text.secondary" component="div">
+                {t('transfers.coaching.skill')}
+              </Typography>
+              <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>
+                {trainer.skill}
+              </Typography>
+            </Box>
+            <Box>
+              <Typography variant="caption" color="text.secondary" component="div">
+                {t('transfers.coaching.wage')}
+              </Typography>
+              <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>
+                {formatCurrency(trainer.wage)}
+              </Typography>
+            </Box>
+            <Button color="secondary" variant="outlined" onClick={handleFire} disabled={fireTrainer.isPending}>
+              {t('transfers.coaching.fire')}
+            </Button>
+          </Stack>
+        </Paper>
+      )}
+      {trainer && !desktop && (
         <Paper sx={{ p: 2, maxWidth: 420, mb: 3 }}>
           <Typography variant="caption" color="text.secondary" component="div">
             {t('transfers.coaching.current')}
@@ -1446,44 +1568,72 @@ function CoachingTab() {
         <EmptyState compact title={t('transfers.coaching.none')} />
       ) : (
         <>
-          <Box sx={{ mb: 1.5 }}>
-            <SortControl<TrainerSortField>
-              value={sortField}
-              onChange={setSortField}
-              direction={sortDir}
-              onToggleDirection={() => setSortDir((prev) => (prev === 'asc' ? 'desc' : 'asc'))}
-              options={[
-                { value: 'skill', label: t('transfers.coaching.skill') },
-                { value: 'wage', label: t('transfers.coaching.wage') },
-              ]}
-            />
-          </Box>
+          {/* On desktop the list's column headers sort it instead. */}
+          {!desktop && (
+            <Box sx={{ mb: 1.5 }}>
+              <SortControl<TrainerSortField> {...sort} />
+            </Box>
+          )}
           <Paginated rows={sorted} resetKey={JSON.stringify([sortField, sortDir])}>
             {(pageCandidates) => (
-              <Stack spacing={1}>
-                {pageCandidates.map((candidate) => (
-                  <Paper key={candidate.id} variant="outlined" sx={{ p: 1.5 }}>
-                    <Typography variant="subtitle2" sx={{ fontWeight: 600, overflowWrap: 'anywhere' }}>
-                      {candidate.firstName} {candidate.lastName}
-                    </Typography>
-                    <Stack direction="row" spacing={1} sx={{ alignItems: 'center', justifyContent: 'space-between', mt: 0.5 }}>
-                      <Box>
-                        <Typography variant="body2">{t('transfers.coaching.skillLabel', { value: candidate.skill })}</Typography>
-                        <Typography variant="caption" color="text.secondary">
-                          {t('transfers.coaching.wage')}: {formatCurrency(candidate.wage)}
-                        </Typography>
-                      </Box>
-                      <Button
-                        variant="contained"
-                        onClick={() => handleHire(candidate)}
-                        disabled={!!trainer || hireTrainer.isPending}
-                      >
-                        {t('transfers.coaching.hire')}
-                      </Button>
-                    </Stack>
-                  </Paper>
-                ))}
-              </Stack>
+              <RowList
+                columns={COACH_COLUMNS}
+                fallbackColumns={COACH_FALLBACK_COLUMNS}
+                header={
+                  <>
+                    <span>{t('transfers.coaching.table.name')}</span>
+                    <HeaderCellEnd>
+                      <HeaderSortLabels sort={sort} options={sort.options.filter((o) => o.value === 'skill')} />
+                    </HeaderCellEnd>
+                    <HeaderCellEnd>
+                      <HeaderSortLabels sort={sort} options={sort.options.filter((o) => o.value === 'wage')} />
+                    </HeaderCellEnd>
+                    <span />
+                  </>
+                }
+              >
+                {pageCandidates.map((candidate) =>
+                  desktop ? (
+                    <ListRow key={candidate.id} testId="coach-row">
+                      <Typography variant="body2" sx={{ fontWeight: 600, overflowWrap: 'anywhere', minWidth: 0 }}>
+                        {candidate.firstName} {candidate.lastName}
+                      </Typography>
+                      <Typography variant="body2" sx={{ fontWeight: 700, textAlign: 'right' }}>
+                        {candidate.skill}
+                      </Typography>
+                      <Typography variant="body2" sx={{ textAlign: 'right' }}>
+                        {formatCurrency(candidate.wage)}
+                      </Typography>
+                      <Stack direction="row" sx={{ justifyContent: 'flex-end' }}>
+                        <Button variant="contained" onClick={() => handleHire(candidate)} disabled={!!trainer || hireTrainer.isPending}>
+                          {t('transfers.coaching.hire')}
+                        </Button>
+                      </Stack>
+                    </ListRow>
+                  ) : (
+                    <Paper key={candidate.id} variant="outlined" sx={{ p: 1.5 }}>
+                      <Typography variant="subtitle2" sx={{ fontWeight: 600, overflowWrap: 'anywhere' }}>
+                        {candidate.firstName} {candidate.lastName}
+                      </Typography>
+                      <Stack direction="row" spacing={1} sx={{ alignItems: 'center', justifyContent: 'space-between', mt: 0.5 }}>
+                        <Box>
+                          <Typography variant="body2">{t('transfers.coaching.skillLabel', { value: candidate.skill })}</Typography>
+                          <Typography variant="caption" color="text.secondary">
+                            {t('transfers.coaching.wage')}: {formatCurrency(candidate.wage)}
+                          </Typography>
+                        </Box>
+                        <Button
+                          variant="contained"
+                          onClick={() => handleHire(candidate)}
+                          disabled={!!trainer || hireTrainer.isPending}
+                        >
+                          {t('transfers.coaching.hire')}
+                        </Button>
+                      </Stack>
+                    </Paper>
+                  ),
+                )}
+              </RowList>
             )}
           </Paginated>
         </>

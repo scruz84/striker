@@ -6,6 +6,8 @@ import { ConfirmContext } from '../../components/confirmDialogContext'
 import i18n from '../../i18n'
 import { formatCurrency } from '../../utils/formatCurrency'
 import { formatDateTime } from '../../utils/formatDate'
+import { stubViewportWidth } from '../../testUtils/viewport'
+import { RowList } from './marketUi'
 import { ReceivedOfferActions, SentOfferCard } from './OfferCards'
 
 const mocks = vi.hoisted(() => ({
@@ -102,5 +104,41 @@ describe('ReceivedOfferActions', () => {
     expect(send.disabled).toBe(false)
     fireEvent.click(send)
     expect(mocks.counter).toHaveBeenCalledWith({ offerId: 3, amount: 1000000 }, expect.anything())
+  })
+})
+
+// Desktop (from md): inside a RowList a sent offer is one compact row with the same actions.
+describe('SentOfferCard on desktop', () => {
+  afterEach(() => vi.unstubAllGlobals())
+  const inList = (node: React.ReactNode) => renderWithConfirm(<RowList header={<span>Player</span>}>{node}</RowList>)
+
+  it('renders as a row with the amount and Withdraw', () => {
+    stubViewportWidth(1440)
+    const onWithdraw = vi.fn()
+    inList(<SentOfferCard offer={offer} onWithdraw={onWithdraw} withdrawPending={false} />)
+    const row = screen.getByTestId('offer-row')
+    expect(row.textContent).toContain('Leo Vega')
+    expect(row.textContent).toContain(formatCurrency(800000))
+    fireEvent.click(screen.getByRole('button', { name: 'Withdraw' }))
+    expect(onWithdraw).toHaveBeenCalledWith(offer)
+  })
+
+  it('shows a counter, when it expires, and Accept and Decline in the row', async () => {
+    stubViewportWidth(1440)
+    inList(<SentOfferCard offer={countered} onWithdraw={vi.fn()} withdrawPending={false} />)
+    const row = screen.getByTestId('offer-row')
+    expect(row.textContent).toContain(`Seller FC countered with ${formatCurrency(1000000)}`)
+    expect(row.textContent).toContain(`Expires ${formatDateTime('2026-10-05T10:00:00Z')}`)
+    expect(screen.queryByRole('button', { name: 'Withdraw' })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Accept counter' }))
+    await waitFor(() => expect(mocks.acceptCounter).toHaveBeenCalledWith(3))
+  })
+
+  it('keeps the card on a phone', () => {
+    stubViewportWidth(390)
+    inList(<SentOfferCard offer={offer} onWithdraw={vi.fn()} withdrawPending={false} />)
+    expect(screen.queryByTestId('offer-row')).toBeNull()
+    expect(screen.queryByTestId('listing-header')).toBeNull()
+    expect(screen.getByText('Amount')).toBeTruthy()
   })
 })

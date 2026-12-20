@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
 import Paper from '@mui/material/Paper'
 import Stack from '@mui/material/Stack'
@@ -10,6 +11,7 @@ import { EmptyState } from '../../components/EmptyState'
 import { TeamNameLink } from '../../components/TeamNameLink'
 import { formatCurrency } from '../../utils/formatCurrency'
 import { formatDateTime } from '../../utils/formatDate'
+import { HeaderCellEnd, ListRow, RowList, useRowLayout } from './marketUi'
 
 interface PreContractsSectionProps {
   received: PreContractOffer[]
@@ -23,6 +25,14 @@ interface PreContractsSectionProps {
  * keeps him - and the ones you made. */
 export function PreContractsSection({ received, sent, onWithdraw, withdrawPending }: PreContractsSectionProps) {
   const { t } = useTranslation()
+  // Desktop columns: the player and his status, the offered terms, the action.
+  const header = (
+    <>
+      <span>{t('transfers.table.player')}</span>
+      <HeaderCellEnd>{t('transfers.table.terms')}</HeaderCellEnd>
+      <span />
+    </>
+  )
   return (
     <>
       <Typography variant="subtitle1" component="h2" sx={{ fontWeight: 600, mt: 3, mb: 1 }}>
@@ -31,11 +41,11 @@ export function PreContractsSection({ received, sent, onWithdraw, withdrawPendin
       {received.length === 0 ? (
         <EmptyState compact title={t('transfers.preContract.noneReceived')} />
       ) : (
-        <Stack spacing={1}>
+        <RowList header={header}>
           {received.map((offer) => (
             <ReceivedPreContractCard key={offer.offerId} offer={offer} />
           ))}
-        </Stack>
+        </RowList>
       )}
 
       <Typography variant="subtitle1" component="h2" sx={{ fontWeight: 600, mt: 3, mb: 1 }}>
@@ -44,11 +54,11 @@ export function PreContractsSection({ received, sent, onWithdraw, withdrawPendin
       {sent.length === 0 ? (
         <EmptyState compact title={t('transfers.preContract.noneSent')} />
       ) : (
-        <Stack spacing={1}>
+        <RowList header={header}>
           {sent.map((offer) => (
             <SentPreContractCard key={offer.offerId} offer={offer} onWithdraw={onWithdraw} withdrawPending={withdrawPending} />
           ))}
-        </Stack>
+        </RowList>
       )}
     </>
   )
@@ -66,7 +76,52 @@ function termsLine(t: (key: string, options?: Record<string, unknown>) => string
 export function ReceivedPreContractCard({ offer }: { offer: PreContractOffer }) {
   const { t } = useTranslation()
   const [renewOpen, setRenewOpen] = useState(false)
+  const asRow = useRowLayout()
   const name = `${offer.player.firstName} ${offer.player.lastName}`
+  const canRenew = !offer.signedAt && offer.keepWage !== undefined && offer.keepWage > 0
+  const renewDialog = renewOpen && (
+    <ContractRenewalDialog player={offer.player} open={renewOpen} onClose={() => setRenewOpen(false)} initialWage={offer.keepWage} />
+  )
+
+  if (asRow) {
+    return (
+      <ListRow testId="pre-contract-row">
+        <Box sx={{ minWidth: 0 }}>
+          <Typography variant="body2" sx={{ fontWeight: 600 }}>
+            {name} · <TeamNameLink teamId={offer.fromTeamId}>{offer.fromTeamName}</TeamNameLink>
+          </Typography>
+          {offer.signedAt ? (
+            <Typography variant="caption" color="warning.main" component="div">
+              {t('transfers.preContract.signedAway', { team: offer.fromTeamName })}
+            </Typography>
+          ) : (
+            offer.decidesAt && (
+              <Typography variant="caption" color="text.secondary" component="div">
+                {t('transfers.preContract.decidesAt', { date: formatDateTime(offer.decidesAt) })}
+              </Typography>
+            )
+          )}
+        </Box>
+        <Typography variant="body2" sx={{ textAlign: 'right' }}>
+          {termsLine(t, offer)}
+        </Typography>
+        <Stack direction="row" spacing={1} sx={{ alignItems: 'center', justifyContent: 'flex-end' }}>
+          {canRenew && (
+            <>
+              <Typography variant="caption" color="text.secondary">
+                {t('transfers.preContract.keepWage', { wage: formatCurrency(offer.keepWage ?? 0) })}
+              </Typography>
+              <Button size="small" variant="contained" onClick={() => setRenewOpen(true)}>
+                {t('team.renewContract')}
+              </Button>
+            </>
+          )}
+          {renewDialog}
+        </Stack>
+      </ListRow>
+    )
+  }
+
   return (
     <Paper variant="outlined" sx={{ p: 1.5 }}>
       <Stack spacing={0.5}>
@@ -98,7 +153,7 @@ export function ReceivedPreContractCard({ offer }: { offer: PreContractOffer }) 
           </>
         )}
       </Stack>
-      {renewOpen && <ContractRenewalDialog player={offer.player} open={renewOpen} onClose={() => setRenewOpen(false)} initialWage={offer.keepWage} />}
+      {renewDialog}
     </Paper>
   )
 }
@@ -115,7 +170,40 @@ export function SentPreContractCard({
   withdrawPending: boolean
 }) {
   const { t } = useTranslation()
+  const asRow = useRowLayout()
   const name = `${offer.player.firstName} ${offer.player.lastName}`
+  if (asRow) {
+    return (
+      <ListRow testId="pre-contract-row">
+        <Box sx={{ minWidth: 0 }}>
+          <Typography variant="body2" sx={{ fontWeight: 600 }}>
+            {name} · <TeamNameLink teamId={offer.toTeamId}>{offer.toTeamName}</TeamNameLink>
+          </Typography>
+          {offer.signedAt ? (
+            <Typography variant="caption" color="success.main" component="div">
+              {t('transfers.preContract.signed')}
+            </Typography>
+          ) : (
+            offer.decidesAt && (
+              <Typography variant="caption" color="text.secondary" component="div">
+                {t('transfers.preContract.decidesAt', { date: formatDateTime(offer.decidesAt) })}
+              </Typography>
+            )
+          )}
+        </Box>
+        <Typography variant="body2" sx={{ textAlign: 'right' }}>
+          {termsLine(t, offer)}
+        </Typography>
+        <Stack direction="row" sx={{ justifyContent: 'flex-end' }}>
+          {!offer.signedAt && (
+            <Button size="small" color="error" onClick={() => onWithdraw(offer)} disabled={withdrawPending}>
+              {t('transfers.withdraw')}
+            </Button>
+          )}
+        </Stack>
+      </ListRow>
+    )
+  }
   return (
     <Paper variant="outlined" sx={{ p: 1.5 }}>
       <Stack direction="row" spacing={1} sx={{ justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', rowGap: 1 }}>
