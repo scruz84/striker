@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { Fragment, useMemo, useState } from 'react'
 import ArrowDownwardIcon from '@mui/icons-material/ArrowDownward'
 import ArrowUpwardIcon from '@mui/icons-material/ArrowUpward'
 import Alert from '@mui/material/Alert'
@@ -44,6 +44,7 @@ import { SpecialtyChip } from '../../components/SpecialtyChip'
 import { TransferOfferDialog } from '../../components/TransferOfferDialog'
 import { WatchToggle } from '../../components/WatchToggle'
 import { CountryFlag } from '../../components/CountryFlag'
+import { HeaderCellEnd, HeaderSortLabels, ListGroupRow, ListRow, RowList, useIsDesktop, type ListSort } from '../../components/RowList'
 import { isLastSeason } from '../../utils/contractTerms'
 import { formatCurrency } from '../../utils/formatCurrency'
 import { bestCorePosition, overallRating, ratingTierColor } from '../../utils/playerRating'
@@ -77,6 +78,13 @@ function compareSquadPlayers(a: Player, b: Player, field: SquadSortField): numbe
 const contractExpiring = (player: Player, loanedIn?: LoanedInPlayer) =>
   !loanedIn && player.contractYearsRemaining <= CONTRACT_EXPIRY_WARNING_YEARS
 
+// The desktop squad's columns: the player (who, badges, skills), wage, contract and rating for the
+// manager's own club; a rival's wage and contract terms are private, so its rows only add the rating.
+const OWN_COLUMNS = 'minmax(0, 1fr) max-content max-content max-content'
+const OWN_FALLBACK_COLUMNS = 'minmax(0, 1fr) 120px 110px 64px'
+const RIVAL_COLUMNS = 'minmax(0, 1fr) max-content'
+const RIVAL_FALLBACK_COLUMNS = 'minmax(0, 1fr) 64px'
+
 const POSITION_GROUPS = [
   { position: POSITION_GOALKEEPER, labelKey: 'team.squadGroups.goalkeepers' },
   { position: POSITION_DEFENSE, labelKey: 'team.squadGroups.defenders' },
@@ -96,7 +104,10 @@ interface SquadListProps {
 /** The squad as compact one-row cards (~64px each), grouped by position with a counter for the
  * manager's own team. Everything beyond name, age, position and rating - skills, contract,
  * actions - lives in a bottom sheet opened by tapping the card, so the whole squad fits in a couple
- * of screens and every figure there is labelled. */
+ * of screens and every figure there is labelled. On desktop (`md` and up) the squad is one list of
+ * rows instead, the position groups as heading rows, with the skills, wage and contract of the own
+ * club's players in the row itself and the header sorting it; a row opens the same actions in a
+ * side sheet. */
 export function SquadList({ players, isOwnTeam, unavailability, transferListed, loanedIn = [] }: SquadListProps) {
   const { t } = useTranslation()
   const loanedInById = useMemo(() => new Map(loanedIn.map((loan) => [loan.playerId, loan])), [loanedIn])
@@ -141,6 +152,81 @@ export function SquadList({ players, isOwnTeam, unavailability, transferListed, 
         players: sorted.filter((p) => bestCorePosition(p) === group.position),
       })).filter((group) => group.players.length > 0)
     : [{ position: -1, labelKey: '', players: sorted }]
+
+  const desktop = useIsDesktop()
+  const sort: ListSort<SquadSortField> = {
+    value: sortField,
+    onChange: changeSortField,
+    direction: sortDir,
+    onToggleDirection: () => setSortDir((prev) => (prev === 'asc' ? 'desc' : 'asc')),
+    options: [
+      { value: 'name', label: t('team.player') },
+      { value: 'age', label: t('team.age') },
+      { value: 'wage', label: t('team.wage') },
+      { value: 'contract', label: t('team.contract') },
+      { value: 'skill', label: t('team.averageSkill') },
+    ],
+  }
+  const sortLabels = (...fields: SquadSortField[]) => (
+    <HeaderSortLabels sort={sort} options={sort.options.filter((option) => fields.includes(option.value))} />
+  )
+
+  const rowProps = (player: Player) => ({
+    player,
+    isOwnTeam,
+    unavailability: isOwnTeam ? unavailability.get(player.id) : undefined,
+    forSale: isOwnTeam && transferListed.has(player.id),
+    loanedIn: loanedInById.get(player.id),
+    signedFor: isOwnTeam ? signedFor.get(player.id) : undefined,
+    onOpen: () => setOpenPlayerId(player.id),
+  })
+
+  const sheet = openPlayer && (
+    <PlayerSheet
+      player={openPlayer}
+      isOwnTeam={isOwnTeam}
+      unavailability={isOwnTeam ? unavailability.get(openPlayer.id) : undefined}
+      forSale={isOwnTeam && transferListed.has(openPlayer.id)}
+      onClose={() => setOpenPlayerId(null)}
+    />
+  )
+
+  if (desktop) {
+    return (
+      <Box>
+        <RowList
+          columns={isOwnTeam ? OWN_COLUMNS : RIVAL_COLUMNS}
+          fallbackColumns={isOwnTeam ? OWN_FALLBACK_COLUMNS : RIVAL_FALLBACK_COLUMNS}
+          header={
+            <>
+              <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
+                {sortLabels('name', 'age')}
+              </Stack>
+              {isOwnTeam && <HeaderCellEnd>{sortLabels('wage')}</HeaderCellEnd>}
+              {isOwnTeam && <HeaderCellEnd>{sortLabels('contract')}</HeaderCellEnd>}
+              <HeaderCellEnd>{sortLabels('skill')}</HeaderCellEnd>
+            </>
+          }
+        >
+          {groups.map((group) => (
+            <Fragment key={group.position}>
+              {group.labelKey && (
+                <ListGroupRow>
+                  <Typography variant="overline" color="text.secondary" component="h3" sx={{ display: 'block', lineHeight: 1.5 }}>
+                    {t(group.labelKey)} ({group.players.length})
+                  </Typography>
+                </ListGroupRow>
+              )}
+              {group.players.map((player) => (
+                <SquadPlayerRow key={player.id} {...rowProps(player)} />
+              ))}
+            </Fragment>
+          ))}
+        </RowList>
+        {sheet}
+      </Box>
+    )
+  }
 
   const renderCard = (player: Player) => (
     <SquadPlayerCard
@@ -190,16 +276,102 @@ export function SquadList({ players, isOwnTeam, unavailability, transferListed, 
         </Box>
       ))}
 
-      {openPlayer && (
-        <PlayerSheet
-          player={openPlayer}
-          isOwnTeam={isOwnTeam}
-          unavailability={isOwnTeam ? unavailability.get(openPlayer.id) : undefined}
-          forSale={isOwnTeam && transferListed.has(openPlayer.id)}
-          onClose={() => setOpenPlayerId(null)}
-        />
-      )}
+      {sheet}
     </Box>
+  )
+}
+
+interface SquadPlayerProps {
+  player: Player
+  isOwnTeam: boolean
+  unavailability?: PlayerUnavailability
+  forSale?: boolean
+  loanedIn?: LoanedInPlayer
+  /** The club this own player signed a pre-contract with - he leaves at the end of the season. */
+  signedFor?: string
+}
+
+/** A squad player's status badges, shared by the phone card and the desktop row: unavailable, for
+ * sale, specialty, on loan, signed for another club, and the last-season warnings. */
+function PlayerBadges({ player, isOwnTeam, unavailability, forSale, loanedIn, signedFor }: SquadPlayerProps) {
+  const { t } = useTranslation()
+  const expiring = isOwnTeam && contractExpiring(player, loanedIn)
+  // Another club's player in his last season can be offered a pre-contract.
+  const rivalLastSeason = !isOwnTeam && isLastSeason(player)
+  return (
+    <>
+      {unavailability && <UnavailabilityBadge unavailability={unavailability} size={18} />}
+      {forSale && <TransferListedBadge size={18} />}
+      <SpecialtyChip specialty={player.specialty} dense />
+      {loanedIn && (
+        <Tooltip title={t('team.loanedInTooltip', { team: loanedIn.parentTeamName, season: loanedIn.returnSeason })}>
+          <Chip size="small" variant="outlined" color="info" label={t('team.loanedInChip')} sx={{ height: 18, fontSize: '0.6875rem' }} />
+        </Tooltip>
+      )}
+      {signedFor && (
+        <Tooltip title={t('team.signedForTooltip', { team: signedFor })}>
+          <Chip size="small" variant="outlined" color="error" label={t('team.signedForChip', { team: signedFor })} sx={{ height: 18, fontSize: '0.6875rem' }} />
+        </Tooltip>
+      )}
+      {rivalLastSeason && (
+        <Tooltip title={t('team.lastSeasonTooltip')}>
+          <Chip size="small" variant="outlined" color="warning" label={t('team.lastSeasonChip')} sx={{ height: 18, fontSize: '0.6875rem' }} />
+        </Tooltip>
+      )}
+      {!signedFor && expiring && (
+        <Tooltip title={t('team.contractExpiringTooltip')}>
+          <Chip size="small" variant="outlined" color="warning" label={t('team.contractExpiringChip')} sx={{ height: 18, fontSize: '0.6875rem' }} />
+        </Tooltip>
+      )}
+    </>
+  )
+}
+
+/** A squad player as one desktop row (inside the squad's RowList): who, his badges and - for the own
+ * club - his skills, then wage, contract and rating in their columns. The whole row opens his sheet. */
+function SquadPlayerRow(props: SquadPlayerProps & { onOpen: () => void }) {
+  const { player, isOwnTeam, loanedIn, onOpen } = props
+  const { t } = useTranslation()
+  const theme = useTheme()
+  const rating = player.averageSkill ?? overallRating(player)
+  const expiring = isOwnTeam && contractExpiring(player, loanedIn)
+  return (
+    <ListRow testId="squad-row" onClick={onOpen} ariaLabel={`${player.firstName} ${player.lastName}`}>
+      <Stack direction="row" spacing={1.25} sx={{ alignItems: 'center', minWidth: 0 }}>
+        <CartoonAvatar seed={player.id} birthCountry={player.birthCountry} size={32} />
+        <Box sx={{ minWidth: 0 }}>
+          <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center', flexWrap: 'wrap', rowGap: 0.25 }}>
+            <Typography variant="body2" sx={{ fontWeight: 600, overflowWrap: 'anywhere' }}>
+              {player.firstName} {player.lastName}
+            </Typography>
+            <Typography variant="caption" color="text.secondary" translate="no" className="notranslate">
+              {isOwnTeam && `${t(POSITION_SHORT_LABEL_KEYS[bestCorePosition(player)])} · `}
+              {t('lineup.ageShort', { age: player.age })}
+            </Typography>
+            <CountryFlag code={player.birthCountry} height={14} />
+            <PlayerBadges {...props} />
+          </Stack>
+          {isOwnTeam && (
+            <Box sx={{ mt: 0.5 }}>
+              <SkillChipsRow player={player} inline />
+            </Box>
+          )}
+        </Box>
+      </Stack>
+      {isOwnTeam && (
+        <Typography variant="body2" sx={{ textAlign: 'right' }}>
+          {t('team.perMatch', { amount: formatCurrency(player.wage) })}
+        </Typography>
+      )}
+      {isOwnTeam && (
+        <Typography variant="body2" color={expiring ? 'warning.main' : undefined} sx={{ textAlign: 'right', fontWeight: expiring ? 600 : undefined }}>
+          {t('team.contractSeasons', { count: player.contractYearsRemaining })}
+        </Typography>
+      )}
+      <Typography variant="stat" component="div" sx={{ fontSize: '1.25rem', textAlign: 'right', color: ratingTierColor(rating, theme.palette) }}>
+        {rating}
+      </Typography>
+    </ListRow>
   )
 }
 
@@ -228,8 +400,6 @@ function SquadPlayerCard({
   const theme = useTheme()
   const rating = player.averageSkill ?? overallRating(player)
   const expiring = isOwnTeam && contractExpiring(player, loanedIn)
-  // Another club's player in his last season can be offered a pre-contract.
-  const rivalLastSeason = !isOwnTeam && isLastSeason(player)
 
   return (
     <Paper variant="outlined">
@@ -249,29 +419,7 @@ function SquadPlayerCard({
               {t('lineup.ageShort', { age: player.age })}
             </Typography>
             <CountryFlag code={player.birthCountry} height={14} />
-            {unavailability && <UnavailabilityBadge unavailability={unavailability} size={18} />}
-            {forSale && <TransferListedBadge size={18} />}
-            <SpecialtyChip specialty={player.specialty} dense />
-            {loanedIn && (
-              <Tooltip title={t('team.loanedInTooltip', { team: loanedIn.parentTeamName, season: loanedIn.returnSeason })}>
-                <Chip size="small" variant="outlined" color="info" label={t('team.loanedInChip')} sx={{ height: 18, fontSize: '0.6875rem' }} />
-              </Tooltip>
-            )}
-            {signedFor && (
-              <Tooltip title={t('team.signedForTooltip', { team: signedFor })}>
-                <Chip size="small" variant="outlined" color="error" label={t('team.signedForChip', { team: signedFor })} sx={{ height: 18, fontSize: '0.6875rem' }} />
-              </Tooltip>
-            )}
-            {rivalLastSeason && (
-              <Tooltip title={t('team.lastSeasonTooltip')}>
-                <Chip size="small" variant="outlined" color="warning" label={t('team.lastSeasonChip')} sx={{ height: 18, fontSize: '0.6875rem' }} />
-              </Tooltip>
-            )}
-            {!signedFor && expiring && (
-              <Tooltip title={t('team.contractExpiringTooltip')}>
-                <Chip size="small" variant="outlined" color="warning" label={t('team.contractExpiringChip')} sx={{ height: 18, fontSize: '0.6875rem' }} />
-              </Tooltip>
-            )}
+            <PlayerBadges player={player} isOwnTeam={isOwnTeam} unavailability={unavailability} forSale={forSale} loanedIn={loanedIn} signedFor={signedFor} />
           </Stack>
           {showContract && (
             <Typography variant="caption" color={expiring ? 'warning.main' : 'text.secondary'} sx={{ display: 'block' }}>
@@ -315,6 +463,8 @@ function PlayerSheet({
   const [listOpen, setListOpen] = useState(false)
   const [offerOpen, setOfferOpen] = useState(false)
   const [preContractOpen, setPreContractOpen] = useState(false)
+  // A bottom sheet on a phone; on desktop a side sheet from the right edge (ui-theme "Side sheet").
+  const desktop = useIsDesktop()
   const maxContract = player.contractYearsRemaining >= MAX_CONTRACT_YEARS_REMAINING
 
   const handleRelease = async () => {
@@ -331,10 +481,16 @@ function PlayerSheet({
   return (
     <>
       <Drawer
-        anchor="bottom"
+        anchor={desktop ? 'right' : 'bottom'}
         open
         onClose={onClose}
-        slotProps={{ paper: { sx: { borderTopLeftRadius: 20, borderTopRightRadius: 20, maxHeight: '85dvh', maxWidth: 560, mx: 'auto', width: '100%' } } }}
+        slotProps={{
+          paper: {
+            sx: desktop
+              ? { bgcolor: 'surfaceContainerLow', borderTopLeftRadius: 16, borderBottomLeftRadius: 16, width: 400, maxWidth: '100%' }
+              : { borderTopLeftRadius: 20, borderTopRightRadius: 20, maxHeight: '85dvh', maxWidth: 560, mx: 'auto', width: '100%' },
+          },
+        }}
       >
         <Box sx={{ p: 2, pb: 'max(16px, env(safe-area-inset-bottom))', overflowY: 'auto' }}>
           <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center', mb: 1.5 }}>
