@@ -1,6 +1,6 @@
 import Box from '@mui/material/Box'
 import { forwardRef, type ReactNode } from 'react'
-import { PITCH_HEIGHT, PITCH_HEIGHT_HALF, PITCH_WIDTH } from './pitchLayout'
+import { PITCH_HEIGHT, PITCH_HEIGHT_HALF, PITCH_WIDTH_LANDSCAPE, PITCH_WIDTH, PITCH_HEIGHT_LANDSCAPE } from './pitchLayout'
 
 /** The striped-grass backdrop and line markings shared by every pitch view in the app. Children
  * are absolutely positioned slot contents laid out in the same coordinate space as
@@ -15,14 +15,20 @@ export function PitchField({
   half = false,
   height: heightOverride,
   maxWidth = 420,
+  orientation = 'portrait',
 }: {
   children: ReactNode
   half?: boolean
   height?: number
   /** Cap on the pitch's width (the default suits a phone-sized diagram); responsive values work. */
   maxWidth?: number | Record<string, number>
+  /** `landscape` lays the pitch on its side (goals left and right) on its own PITCH_WIDTH_LANDSCAPE x
+   * PITCH_HEIGHT_LANDSCAPE canvas - used by the head-to-head view on wide screens; `half`/`height` do not apply. */
+  orientation?: 'portrait' | 'landscape'
 }) {
-  const height = heightOverride ?? (half ? PITCH_HEIGHT_HALF : PITCH_HEIGHT)
+  const landscape = orientation === 'landscape'
+  const width = landscape ? PITCH_WIDTH_LANDSCAPE : PITCH_WIDTH
+  const height = landscape ? PITCH_HEIGHT_LANDSCAPE : (heightOverride ?? (half ? PITCH_HEIGHT_HALF : PITCH_HEIGHT))
   return (
     <Box
       sx={{
@@ -32,7 +38,7 @@ export function PitchField({
         // this up far larger than a formation diagram needs to be.
         maxWidth,
         mx: 'auto',
-        aspectRatio: `${PITCH_WIDTH} / ${height}`,
+        aspectRatio: `${width} / ${height}`,
         // The slots' name labels size themselves in cqw, a share of this width (see pitchLayout.labelMaxWidth).
         containerType: 'inline-size',
       }}
@@ -48,13 +54,44 @@ export function PitchField({
           inset: 0,
           borderRadius: 2,
           overflow: 'hidden',
-          background: 'repeating-linear-gradient(180deg, #3f8f46 0px, #3f8f46 40px, #388240 40px, #388240 80px)',
+          background: `repeating-linear-gradient(${landscape ? 90 : 180}deg, #3f8f46 0px, #3f8f46 40px, #388240 40px, #388240 80px)`,
         }}
       >
-        <PitchMarkings half={half} height={height} />
+        {landscape ? <LandscapeMarkings /> : <PitchMarkings half={half} height={height} />}
       </Box>
       {children}
     </Box>
+  )
+}
+
+// Both goal boxes, the halfway line and the center circle of the landscape canvas (home's goal on the left).
+function LandscapeMarkings() {
+  const line = 'rgba(255,255,255,0.7)'
+  const w = PITCH_WIDTH_LANDSCAPE
+  const h = PITCH_HEIGHT_LANDSCAPE
+  return (
+    <svg
+      viewBox={`0 0 ${w} ${h}`}
+      preserveAspectRatio="none"
+      style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', pointerEvents: 'none' }}
+    >
+      <rect x={4} y={4} width={w - 8} height={h - 8} fill="none" stroke={line} strokeWidth={2} />
+      <line x1={w / 2} y1={4} x2={w / 2} y2={h - 4} stroke={line} strokeWidth={2} />
+      <circle cx={w / 2} cy={h / 2} r={46} fill="none" stroke={line} strokeWidth={2} />
+      <circle cx={w / 2} cy={h / 2} r={2.5} fill={line} />
+      {[4, w - 4].map((goalLineX) => {
+        const dir = goalLineX < w / 2 ? 1 : -1
+        const box = (depth: number, span: number) => (
+          <rect x={dir > 0 ? goalLineX : goalLineX - depth} y={(h - span) / 2} width={depth} height={span} fill="none" stroke={line} strokeWidth={2} />
+        )
+        return (
+          <g key={goalLineX}>
+            {box(86, 190)}
+            {box(30, 84)}
+          </g>
+        )
+      })}
+    </svg>
   )
 }
 
@@ -97,18 +134,18 @@ function PitchMarkings({ half, height }: { half: boolean; height: number }) {
 
 /** Positions a child (a player chip, a placeholder) at a pitchLayout slot coordinate. Forwards
  * its ref to the positioned element itself - a droppable slot needs its hit-area ref on exactly
- * this element, not a wrapper around it. Pass the same `pitchHeight` the slot's y was computed
+ * this element, not a wrapper around it. Pass the same `pitchHeight` (and, on the landscape canvas, `pitchWidth`) the slot's coordinates were computed
  * against (PITCH_HEIGHT_HALF for a `half` PitchField, PITCH_HEIGHT otherwise). */
 export const PitchSlotPosition = forwardRef<
   HTMLDivElement,
-  { x: number; y: number; pitchHeight?: number; children: ReactNode }
->(function PitchSlotPosition({ x, y, pitchHeight = PITCH_HEIGHT, children }, ref) {
+  { x: number; y: number; pitchHeight?: number; pitchWidth?: number; children: ReactNode }
+>(function PitchSlotPosition({ x, y, pitchHeight = PITCH_HEIGHT, pitchWidth = PITCH_WIDTH, children }, ref) {
   return (
     <Box
       ref={ref}
       sx={{
         position: 'absolute',
-        left: `${(x / PITCH_WIDTH) * 100}%`,
+        left: `${(x / pitchWidth) * 100}%`,
         top: `${(y / pitchHeight) * 100}%`,
         transform: 'translate(-50%, -22px)',
       }}

@@ -16,6 +16,7 @@ import { LineupLockedNotice } from '../lineup/LineupLockedNotice'
 import { Lineups, goalkeeperRating } from './Lineups'
 import { MatchEventsReport } from './MatchEventsReport'
 import { MatchHeadToHeadPitch } from './MatchHeadToHeadPitch'
+import { LandscapePitchHeader, useLandscapePitch } from './landscapePitch'
 import { MentalityLabel } from './MentalityLabel'
 import { MatchMinuteRatings } from './MatchMinuteRatings'
 import { MatchMinuteZoneComparison } from './MatchMinuteZoneComparison'
@@ -81,6 +82,7 @@ function LiveView({
   // needed (see useLiveMatch's own comment on backend/handlers/liveMatchHandlers.go subscribing a
   // viewer regardless of how far off matchDate is).
   const live = useLiveMatch(view.liveUrl, true)
+  const landscapePitch = useLandscapePitch()
   const isDue = useIsDue(view.matchDate)
   const isBroadcastOver = useIsBroadcastOver(view.matchDate)
   const isLineupLocked = useIsLineupLocked(view.matchDate)
@@ -188,15 +190,28 @@ function LiveView({
             <Typography variant="subtitle2" gutterBottom>
               {t('match.tabs.lineups')}
             </Typography>
-            <Typography variant="caption" color="text.secondary" component="div" sx={{ textAlign: 'center', mb: 1 }}>
-              {view.awayName}
-              <MentalityLabel mentality={lineups.awayLineup.mentality} />
-            </Typography>
+            {landscapePitch ? (
+              <LandscapePitchHeader
+                homeId={view.homeId}
+                homeName={view.homeName}
+                homeMentality={lineups.homeLineup.mentality}
+                awayId={view.awayId}
+                awayName={view.awayName}
+                awayMentality={lineups.awayLineup.mentality}
+              />
+            ) : (
+              <Typography variant="caption" color="text.secondary" component="div" sx={{ textAlign: 'center', mb: 1 }}>
+                {view.awayName}
+                <MentalityLabel mentality={lineups.awayLineup.mentality} />
+              </Typography>
+            )}
             <MatchHeadToHeadPitch {...lineups} />
-            <Typography variant="caption" color="text.secondary" component="div" sx={{ textAlign: 'center', mt: 1 }}>
-              {view.homeName}
-              <MentalityLabel mentality={lineups.homeLineup.mentality} />
-            </Typography>
+            {!landscapePitch && (
+              <Typography variant="caption" color="text.secondary" component="div" sx={{ textAlign: 'center', mt: 1 }}>
+                {view.homeName}
+                <MentalityLabel mentality={lineups.homeLineup.mentality} />
+              </Typography>
+            )}
           </Paper>
         </>
       )}
