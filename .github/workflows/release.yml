@@ -8,8 +8,9 @@ name: Release
 # Started by hand from the Actions tab ("Release" -> "Run workflow" on main), choosing which part of
 # the version to raise or typing an exact one. Nothing is rebuilt: the version tags are added to the
 # images docker.yml already published for that commit (sha-<commit>), so a release is exactly the
-# build CI checked. If those images aren't there yet (CI or "Docker images" still running, or failed)
-# the run stops before creating anything; run it again once they are.
+# build CI checked. Started right after a merge, it waits (up to 20 minutes) for the CI and "Docker
+# images" runs of that commit to publish them; if one of those fails, or the wait runs out, it stops
+# before creating anything.
 on:
   workflow_dispatch:
     inputs:
@@ -32,7 +33,9 @@ jobs:
   release:
     name: Release
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     permissions:
+      actions: read     # whether the commit's CI and "Docker images" runs failed
       contents: write   # the tag and the GitHub Release
       packages: write   # the version tags on the images
     steps:
@@ -104,6 +107,7 @@ jobs:
 
       - name: Tag the images
         env:
+          GH_TOKEN: ${{ github.token }}
           VERSION: ${{ steps.version.outputs.version }}
           LINE: ${{ steps.version.outputs.line }}
         run: |
@@ -111,12 +115,41 @@ jobs:
           registry="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}"
           build="sha-${GITHUB_SHA::7}"
 
-          # Check both before tagging either, so a release never has only one of its images.
-          for name in striker-backend striker-frontend; do
-            if ! docker buildx imagetools inspect "$registry/$name:$build" > /dev/null 2>&1; then
-              echo "::error::$registry/$name:$build isn't published yet. Wait for the CI and \"Docker images\" workflows of ${GITHUB_SHA::7} to finish green, then run this again."
+          # The first image of the two not published yet, or nothing once both are.
+          missing() {
+            for name in striker-backend striker-frontend; do
+              if ! docker buildx imagetools inspect "$registry/$name:$build" > /dev/null 2>&1; then
+                echo "$name"
+                return
+              fi
+            done
+          }
+
+          # The newest CI / "Docker images" run of this commit that finished without succeeding, if
+          # any: those images will then never come, so there is no point waiting for them.
+          failed_runs() {
+            gh api "repos/$GITHUB_REPOSITORY/actions/runs?head_sha=$GITHUB_SHA&per_page=100" --jq '
+              [.workflow_runs[] | select(.name == "CI" or .name == "Docker images")]
+              | group_by(.name) | map(max_by(.created_at))
+              | map(select(.status == "completed" and .conclusion != "success"))
+              | map("\(.name) (\(.conclusion): \(.html_url))") | join(", ")'
+          }
+
+          # Wait for both before tagging either, so a release never has only one of its images. A
+          # run started right after a merge finds them still being built (CI, then "Docker images").
+          deadline=$((SECONDS + 20 * 60))
+          while name=$(missing); [ -n "$name" ]; do
+            failed=$(failed_runs)
+            if [ -n "$failed" ]; then
+              echo "::error::$registry/$name:$build will not be published: $failed. Fix that, then run this again."
               exit 1
             fi
+            if [ "$SECONDS" -ge "$deadline" ]; then
+              echo "::error::$registry/$name:$build still isn't published after 20 minutes. Check the CI and \"Docker images\" runs of ${GITHUB_SHA::7}, then run this again."
+              exit 1
+            fi
+            echo "Waiting for $registry/$name:$build (CI and \"Docker images\" of ${GITHUB_SHA::7})..."
+            sleep 30
           done
 
           # Copies the multi-arch manifest under the new tags; no layers are rebuilt or re-uploaded.
