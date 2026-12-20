@@ -94,6 +94,21 @@ At kickoff, and in the lineup editor's projection, a lineup player who is not in
 - **WHEN** a saved lineup still names a goalkeeper who has left the club
 - **THEN** the squad's best available keeper starts instead
 
+### Requirement: Desktop layout of the lineup editors
+The lineup editors (the League/Cup and Friendly tabs and the per-match editors) SHALL use the width of a desktop window. From 900 px, formation, mentality and "Copy from another match" MUST share one toolbar row, the team rating card MUST sit above the bench beside the pitch, and each planned substitution MUST show player out, player in and minute on one row, and each conditional order its minute, condition and action on one row with what the action does under them. From 1200 px the pitch and the bench MUST split the width evenly and every bench player MUST take one line (avatar, name, position, age, form, badges and rating), with the skills still folding away behind the chevron. The substitutions and orders cards MUST sit side by side only from 1536 px. Below 900 px the editors keep their phone layout.
+
+#### Scenario: Desktop editor
+- **WHEN** a manager opens the lineup editor in a 1440 px window
+- **THEN** the formation, mentality and copy controls are on one row, the team rating sits above the bench, and every bench player is one line beside the pitch
+
+#### Scenario: Planned substitution on desktop
+- **WHEN** the manager plans a substitution in a 1280 px window
+- **THEN** player out, player in and the minute are side by side with the names whole
+
+#### Scenario: Phone
+- **WHEN** the manager opens the editor on a 390 px phone
+- **THEN** the controls, the rating card, the bench cards and the stacked substitution fields show as before
+
 ## Code map
 
 - Storage and fallbacks: `backend/common/lineupsubstitutions.go` (`GetDefaultLineupSubstitutions` /
@@ -119,8 +134,13 @@ At kickoff, and in the lineup editor's projection, a lineup player who is not in
 - Frontend: `frontend/src/features/lineup/LineupEditorPage.tsx` (`FriendlyDefaultLineupForm`),
   `MatchLineupForm.tsx`, `api/hooks.ts` (`useSetFriendlyDefaultLineup`); hint under
   `lineup.friendlyHint` in `i18n/locales/{en,es}.json`.
+- Desktop layout: `MatchLineupForm.tsx` (the `desktop` toolbar and rating placement, the `wide`
+  6/6 grid and dense bench, the `xl` substitutions/orders grid), `PlayerBench.tsx` / `PlayerChip.tsx`
+  (`dense`), `SubstitutionsEditor.tsx` (`DesktopFieldsRow`), `OrdersEditor.tsx`
+  (`DesktopOrderFields`); `useIsDesktop` from `frontend/src/components/RowList.tsx`.
 - Tests: `backend/common/default_friendly_substitutions_integration_test.go`,
   `backend/common/lineupcleanup_integration_test.go`, `backend/common/kickoffrefill_test.go`,
   `backend/handlers/friendlyDefaultSubstitutions_test.go`,
   `backend/engine/friendly_default_substitutions_integration_test.go`,
-  `frontend/src/features/lineup/LineupEditorPage.test.tsx`.
+  `frontend/src/features/lineup/LineupEditorPage.test.tsx`, `MatchLineupForm.test.tsx` ("on desktop"),
+  `PlayerChip.test.tsx` ("dense bench row").

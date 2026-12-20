@@ -15,6 +15,7 @@ import { NestedTeamNameLink } from '../../components/TeamNameLink'
 import { formatDayTime } from '../../utils/formatDate'
 import { matchKindColor, matchKindLabelKey, matchSummaryLink } from '../../utils/matchSummary'
 import { TeamNameWithFlag } from '../../components/TeamNameWithFlag'
+import { HeaderCellEnd, ListRow, RowList, useIsDesktop } from '../../components/RowList'
 
 // TeamMatchesSection lists every league match, cup tie, and friendly a team has played or has
 // scheduled - split into upcoming (soonest first) and played (most recent first), each row marked
@@ -43,12 +44,12 @@ export function TeamMatchesSection({ teamId }: { teamId: string }) {
       <Typography variant="subtitle1" sx={{ mt: 1.5 }}>
         {t('team.matches.upcoming')}
       </Typography>
-      <MatchesList matches={upcoming} emptyKey="team.matches.noUpcoming" />
+      <MatchesList matches={upcoming} emptyKey="team.matches.noUpcoming" desktopRows />
 
       <Typography variant="subtitle1" sx={{ mt: 1.5 }}>
         {t('team.matches.played')}
       </Typography>
-      <MatchesList matches={played} emptyKey="team.matches.noPlayed" />
+      <MatchesList matches={played} emptyKey="team.matches.noPlayed" desktopRows />
     </>
   )
 }
@@ -58,14 +59,41 @@ export function TeamMatchesSection({ teamId }: { teamId: string }) {
 // and pushed the result column off-screen entirely. This wraps its pieces as a group instead, so
 // a narrow viewport only ever grows a row's height by one extra line, never four.
 // Exported so TeamDetailsPage can reuse the same row rendering for its recent-matches summary.
-export function MatchesList({ matches, emptyKey }: { matches: TeamMatchSummary[]; emptyKey: string }) {
+// With `desktopRows` (the Matches page), a desktop window (`md` and up) gets one line per match
+// instead, in aligned columns - date, competition, home/away, opponent, result - under a header.
+export function MatchesList({ matches, emptyKey, desktopRows = false }: { matches: TeamMatchSummary[]; emptyKey: string; desktopRows?: boolean }) {
   const { t } = useTranslation()
+  const desktop = useIsDesktop()
 
   if (matches.length === 0) {
     return (
       <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
         {t(emptyKey)}
       </Typography>
+    )
+  }
+
+  if (desktopRows && desktop) {
+    return (
+      <Box sx={{ mb: 1 }}>
+        <RowList
+          columns={MATCH_COLUMNS}
+          fallbackColumns={MATCH_FALLBACK_COLUMNS}
+          header={
+            <>
+              <span>{t('team.matches.columns.date')}</span>
+              <span>{t('team.matches.columns.competition')}</span>
+              <span />
+              <span>{t('team.matches.columns.opponent')}</span>
+              <HeaderCellEnd>{t('team.matches.columns.result')}</HeaderCellEnd>
+            </>
+          }
+        >
+          {matches.map((match) => (
+            <MatchListRow key={`${match.kind}-${match.matchId}`} match={match} />
+          ))}
+        </RowList>
+      </Box>
     )
   }
 
@@ -80,6 +108,11 @@ export function MatchesList({ matches, emptyKey }: { matches: TeamMatchSummary[]
   )
 }
 
+// The desktop columns: date, competition (with the rivalry), home/away, opponent, result. Date and
+// competition get a common minimum width, so the Upcoming and Played lists line up with each other.
+const MATCH_COLUMNS = 'minmax(max-content, 112px) minmax(max-content, 200px) max-content minmax(0, 1fr) minmax(max-content, 96px)'
+const MATCH_FALLBACK_COLUMNS = '120px 180px 24px minmax(0, 1fr) 96px'
+
 type Outcome = 'win' | 'draw' | 'loss'
 
 function outcomeOf(match: TeamMatchSummary): Outcome {
@@ -93,11 +126,6 @@ function outcomeOf(match: TeamMatchSummary): Outcome {
 // fighting for one line and truncating the name.
 function MatchRow({ match }: { match: TeamMatchSummary }) {
   const { t } = useTranslation()
-  // See DivisionDetailsPage's identical mightStillBeLive check - played flips true well before
-  // the match's result finishes broadcasting live.
-  const stillLive = match.played && mightStillBeLive(match.matchDate)
-  const showResult = match.played && isPast(match.matchDate)
-  const outcome = showResult ? outcomeOf(match) : undefined
 
   return (
     <Stack
@@ -128,24 +156,60 @@ function MatchRow({ match }: { match: TeamMatchSummary }) {
           </Typography>
         </Stack>
       </Box>
-      {stillLive ? (
-        <Chip label={t('match.live')} color="error" size="small" sx={{ flexShrink: 0, fontWeight: 700 }} />
-      ) : (
-        <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center', flexShrink: 0 }}>
-          {outcome && (
-            <Chip
-              size="small"
-              label={t(`common.result.${outcome}`)}
-              color={outcome === 'win' ? 'success' : outcome === 'loss' ? 'error' : 'default'}
-              variant={outcome === 'draw' ? 'outlined' : 'filled'}
-              sx={{ height: 24, minWidth: 24, '& .MuiChip-label': { px: 0.75 } }}
-            />
-          )}
-          <Typography variant="body2" sx={{ fontWeight: 700, minWidth: 36, textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>
-            {showResult ? `${match.homeGoals} - ${match.awayGoals}` : '-'}
-          </Typography>
-        </Stack>
-      )}
+      <MatchResult match={match} />
     </Stack>
+  )
+}
+
+/** The live chip, or the outcome and the score ("-" before kickoff), at the end of a match's row. */
+function MatchResult({ match }: { match: TeamMatchSummary }) {
+  const { t } = useTranslation()
+  // See DivisionDetailsPage's identical mightStillBeLive check - played flips true well before
+  // the match's result finishes broadcasting live.
+  const stillLive = match.played && mightStillBeLive(match.matchDate)
+  const showResult = match.played && isPast(match.matchDate)
+  const outcome = showResult ? outcomeOf(match) : undefined
+  if (stillLive) {
+    return <Chip label={t('match.live')} color="error" size="small" sx={{ flexShrink: 0, fontWeight: 700 }} />
+  }
+  return (
+    <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center', justifyContent: 'flex-end', flexShrink: 0 }}>
+      {outcome && (
+        <Chip
+          size="small"
+          label={t(`common.result.${outcome}`)}
+          color={outcome === 'win' ? 'success' : outcome === 'loss' ? 'error' : 'default'}
+          variant={outcome === 'draw' ? 'outlined' : 'filled'}
+          sx={{ height: 24, minWidth: 24, '& .MuiChip-label': { px: 0.75 } }}
+        />
+      )}
+      <Typography variant="body2" sx={{ fontWeight: 700, minWidth: 36, textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>
+        {showResult ? `${match.homeGoals} - ${match.awayGoals}` : '-'}
+      </Typography>
+    </Stack>
+  )
+}
+
+/** A match as one desktop line, a link to it like the phone row: kickoff, competition and rivalry,
+ * home/away, the opponent, then the result. */
+function MatchListRow({ match }: { match: TeamMatchSummary }) {
+  const { t } = useTranslation()
+  return (
+    <ListRow to={matchSummaryLink(match)} testId="match-row">
+      <Typography variant="body2" color="text.secondary" sx={{ fontVariantNumeric: 'tabular-nums' }}>
+        {formatDayTime(match.matchDate)}
+      </Typography>
+      <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center' }}>
+        <Chip size="small" color={matchKindColor(match.kind)} label={t(matchKindLabelKey(match.kind, match.competition))} sx={{ height: 20 }} />
+        <RivalryChip level={match.rivalry} />
+      </Stack>
+      <HomeAwayIcon isHome={match.isHome} />
+      <Box sx={{ minWidth: 0 }}>
+        <NestedTeamNameLink teamId={match.opponentId} sx={{ fontWeight: 600, overflowWrap: 'anywhere' }}>
+          <TeamNameWithFlag rawName={match.opponentName} />
+        </NestedTeamNameLink>
+      </Box>
+      <MatchResult match={match} />
+    </ListRow>
   )
 }

@@ -55,6 +55,8 @@ interface PlayerBenchProps {
   onBenchAreaClick: () => void
   unavailability: Map<number, PlayerUnavailability>
   transferListed: Set<number>
+  /** One-line rows (a wide desktop window, where the bench sits beside the pitch) - see PlayerChip. */
+  dense?: boolean
 }
 
 /** Where a player not currently assigned to a pitch slot shows up - tap a fielded player, then tap
@@ -66,7 +68,7 @@ interface PlayerBenchProps {
  * needing to open each player's own stats popover one at a time to compare them for a striker
  * slot. Purely a display order: it doesn't touch useLineupSelections' own state, so switching sort
  * order never disturbs an in-progress selection. */
-export function PlayerBench({ players, selectedPlayerId, onSelectPlayer, onBenchAreaClick, unavailability, transferListed }: PlayerBenchProps) {
+export function PlayerBench({ players, selectedPlayerId, onSelectPlayer, onBenchAreaClick, unavailability, transferListed, dense = false }: PlayerBenchProps) {
   const { t } = useTranslation()
   const [sortField, setSortField] = useState<BenchSortField>('default')
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('desc')
@@ -142,6 +144,7 @@ export function PlayerBench({ players, selectedPlayerId, onSelectPlayer, onBench
               key={player.id}
               player={player}
               variant="bench"
+              dense={dense}
               selected={player.id === selectedPlayerId}
               // Swapping only makes sense when the current selection is a fielded player - two
               // bench players have nothing to trade, tapping one just changes the selection (see

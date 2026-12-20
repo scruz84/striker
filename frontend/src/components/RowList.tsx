@@ -5,6 +5,7 @@ import Stack from '@mui/material/Stack'
 import TableSortLabel from '@mui/material/TableSortLabel'
 import { useTheme } from '@mui/material/styles'
 import useMediaQuery from '@mui/material/useMediaQuery'
+import { Link as RouterLink } from 'react-router-dom'
 
 // Compact desktop lists (the transfer market's tabs, the squad): on a phone a list stays a stack
 // of cards; from `md` it is one outlined grid of rows under a header whose labels sort it. A card
@@ -61,17 +62,19 @@ const rowSx = (fallbackColumns: string) =>
   }) as const
 
 /** One row of a desktop RowList: its children are the cells, one per column. With `onClick` the
- * whole row is a button (Enter and Space too) named `ariaLabel`. */
+ * whole row is a button (Enter and Space too) named `ariaLabel`; with `to` it is a link there. */
 export function ListRow({
   children,
   testId = 'listing-row',
   onClick,
   ariaLabel,
+  to,
 }: {
   children: ReactNode
   testId?: string
   onClick?: () => void
   ariaLabel?: string
+  to?: string
 }) {
   const fallbackColumns = useContext(RowLayoutContext) ?? FALLBACK_COLUMNS
   const interactive = onClick
@@ -88,10 +91,12 @@ export function ListRow({
         },
       }
     : {}
+  const link = to ? { component: RouterLink, to } : {}
   return (
     <Box
       data-testid={testId}
       {...interactive}
+      {...link}
       sx={{
         ...rowSx(fallbackColumns),
         py: 1,
@@ -99,6 +104,7 @@ export function ListRow({
         borderColor: 'divider',
         '&:hover': { bgcolor: 'action.hover' },
         ...(onClick && { cursor: 'pointer', '&:focus-visible': { outline: 2, outlineColor: 'primary.main', outlineOffset: -2 } }),
+        ...(to && { textDecoration: 'none', color: 'inherit' }),
       }}
     >
       {children}

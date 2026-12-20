@@ -1357,7 +1357,13 @@
       "kindCup": "Cup",
       "kindFriendly": "Friendly",
       "homeTag": "H",
-      "awayTag": "A"
+      "awayTag": "A",
+      "columns": {
+        "date": "Date",
+        "competition": "Competition",
+        "opponent": "Opponent",
+        "result": "Result"
+      }
     },
     "trophyCabinet": "Trophy cabinet",
     "noSeasons": "No completed seasons yet.",

@@ -53,6 +53,9 @@ interface PlayerChipProps {
   /** A CSS max-width for the name label, wider than the 60px chip where its row has room (see
    * pitchLayout.labelMaxWidth): a long surname is then cut short later. Undefined keeps the label inside the chip. */
   nameMaxWidth?: string
+  /** Bench only: one line - avatar, name, position, age, form, badges and rating side by side -
+   * for a wide desktop window where the bench sits beside the pitch. */
+  dense?: boolean
 }
 
 // The ring drawn around a selected/highlighted player's avatar - a plain colored ring for the one
@@ -93,6 +96,7 @@ export function PlayerChip({
   replacedBy,
   roleBadge,
   nameMaxWidth,
+  dense = false,
 }: PlayerChipProps) {
   const { t } = useTranslation()
   const theme = useTheme()
@@ -230,26 +234,27 @@ export function PlayerChip({
   return (
     <Paper elevation={selected ? 4 : 1} sx={{ width: '100%', overflow: 'hidden', ...(selected && { outline: `2px solid ${theme.palette.warning.main}` }) }}>
       <Stack direction="row" sx={{ alignItems: 'center' }}>
-        <ButtonBase
-          onClick={onSelect}
-          disabled={!!unavailability}
-          aria-pressed={selected}
-          aria-label={label}
-          sx={{ flex: 1, minWidth: 0, minHeight: 52, gap: 1.25, p: 0.75, justifyContent: 'flex-start', textAlign: 'left' }}
-        >
-          <Box
-            sx={{
-              lineHeight: 0,
-              borderRadius: '50%',
-              transition: 'box-shadow 150ms ease',
-              ...(unavailability && { opacity: 0.45, filter: 'grayscale(1)' }),
-              ...ringSx,
-            }}
+        {dense ? (
+          <ButtonBase
+            onClick={onSelect}
+            disabled={!!unavailability}
+            aria-pressed={selected}
+            aria-label={label}
+            sx={{ flex: 1, minWidth: 0, minHeight: 40, gap: 1, px: 0.75, py: 0.25, justifyContent: 'flex-start', textAlign: 'left' }}
           >
-            <CartoonAvatar seed={player.id} birthCountry={player.birthCountry} size={36} />
-          </Box>
-          <Box sx={{ minWidth: 0, flex: 1 }}>
-            <Typography variant="body2" noWrap sx={{ fontWeight: 600, lineHeight: 1.25 }}>
+            <Box
+              sx={{
+                lineHeight: 0,
+                borderRadius: '50%',
+                flexShrink: 0,
+                transition: 'box-shadow 150ms ease',
+                ...(unavailability && { opacity: 0.45, filter: 'grayscale(1)' }),
+                ...ringSx,
+              }}
+            >
+              <CartoonAvatar seed={player.id} birthCountry={player.birthCountry} size={28} />
+            </Box>
+            <Typography variant="body2" noWrap sx={{ fontWeight: 600, minWidth: 0, flexShrink: 1 }}>
               <CountryFlag code={player.birthCountry} height={14} marginRight={0.5} />
               {player.firstName} {player.lastName}
               {player.specialty ? (
@@ -258,30 +263,82 @@ export function PlayerChip({
                 </Box>
               ) : null}
             </Typography>
-            <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center' }}>
-              <Chip
-                size="small"
-                variant="outlined"
-                translate="no"
-                className="notranslate"
-                label={t(POSITION_SHORT_LABEL_KEYS[position])}
-                sx={{ height: 20, '& .MuiChip-label': { px: 0.75 } }}
-              />
-              <Typography variant="caption" color="text.secondary">
-                {t('lineup.ageShort', { age: player.age })}
+            <Chip
+              size="small"
+              variant="outlined"
+              translate="no"
+              className="notranslate"
+              label={t(POSITION_SHORT_LABEL_KEYS[position])}
+              sx={{ height: 20, flexShrink: 0, '& .MuiChip-label': { px: 0.75 } }}
+            />
+            <Typography variant="caption" color="text.secondary" noWrap sx={{ flexShrink: 0 }}>
+              {t('lineup.ageShort', { age: player.age })}
+            </Typography>
+            <Typography variant="caption" color="text.secondary" noWrap sx={{ flexShrink: 0 }}>
+              {t('playerCard.skillsShort.form')} {player.form}
+            </Typography>
+            {unavailability && <UnavailabilityBadge unavailability={unavailability} size={18} />}
+            {forSale && <TransferListedBadge size={18} />}
+            <Box sx={{ flex: 1 }} />
+            <Typography variant="stat" sx={{ fontSize: '1.125rem', color: ratingColor, flexShrink: 0, pr: 0.5 }}>
+              {rating}
+            </Typography>
+          </ButtonBase>
+        ) : (
+          <ButtonBase
+            onClick={onSelect}
+            disabled={!!unavailability}
+            aria-pressed={selected}
+            aria-label={label}
+            sx={{ flex: 1, minWidth: 0, minHeight: 52, gap: 1.25, p: 0.75, justifyContent: 'flex-start', textAlign: 'left' }}
+          >
+            <Box
+              sx={{
+                lineHeight: 0,
+                borderRadius: '50%',
+                transition: 'box-shadow 150ms ease',
+                ...(unavailability && { opacity: 0.45, filter: 'grayscale(1)' }),
+                ...ringSx,
+              }}
+            >
+              <CartoonAvatar seed={player.id} birthCountry={player.birthCountry} size={36} />
+            </Box>
+            <Box sx={{ minWidth: 0, flex: 1 }}>
+              <Typography variant="body2" noWrap sx={{ fontWeight: 600, lineHeight: 1.25 }}>
+                <CountryFlag code={player.birthCountry} height={14} marginRight={0.5} />
+                {player.firstName} {player.lastName}
+                {player.specialty ? (
+                  <Box component="span" sx={{ ml: 0.5 }}>
+                    <SpecialtyIcon specialty={player.specialty} size={15} />
+                  </Box>
+                ) : null}
               </Typography>
-              <Typography variant="caption" color="text.secondary">
-                {t('playerCard.skillsShort.form')} {player.form}
-              </Typography>
-              {unavailability && <UnavailabilityBadge unavailability={unavailability} size={18} />}
-              {forSale && <TransferListedBadge size={18} />}
-            </Stack>
-          </Box>
-          <Typography variant="stat" sx={{ fontSize: '1.25rem', color: ratingColor, flexShrink: 0, pr: 0.5 }}>
-            {rating}
-          </Typography>
-        </ButtonBase>
+              <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center' }}>
+                <Chip
+                  size="small"
+                  variant="outlined"
+                  translate="no"
+                  className="notranslate"
+                  label={t(POSITION_SHORT_LABEL_KEYS[position])}
+                  sx={{ height: 20, '& .MuiChip-label': { px: 0.75 } }}
+                />
+                <Typography variant="caption" color="text.secondary">
+                  {t('lineup.ageShort', { age: player.age })}
+                </Typography>
+                <Typography variant="caption" color="text.secondary">
+                  {t('playerCard.skillsShort.form')} {player.form}
+                </Typography>
+                {unavailability && <UnavailabilityBadge unavailability={unavailability} size={18} />}
+                {forSale && <TransferListedBadge size={18} />}
+              </Stack>
+            </Box>
+            <Typography variant="stat" sx={{ fontSize: '1.25rem', color: ratingColor, flexShrink: 0, pr: 0.5 }}>
+              {rating}
+            </Typography>
+          </ButtonBase>
+        )}
         <IconButton
+          size={dense ? 'small' : 'medium'}
           onClick={() => setExpanded((open) => !open)}
           aria-expanded={expanded}
           aria-label={t(expanded ? 'lineup.hideSkills' : 'lineup.showSkills')}

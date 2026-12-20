@@ -1354,7 +1354,13 @@
       "kindCup": "Copa",
       "kindFriendly": "Amistoso",
       "homeTag": "C",
-      "awayTag": "F"
+      "awayTag": "F",
+      "columns": {
+        "date": "Fecha",
+        "competition": "Competición",
+        "opponent": "Rival",
+        "result": "Resultado"
+      }
     },
     "trophyCabinet": "Vitrina de trofeos",
     "noSeasons": "Aún no hay temporadas completadas.",

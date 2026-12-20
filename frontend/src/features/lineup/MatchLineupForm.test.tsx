@@ -20,6 +20,7 @@ import {
 import i18n from '../../i18n'
 import { lightTheme } from '../../theme'
 import { TOUCH } from '../../touchMedia'
+import { stubViewportWidth } from '../../testUtils/viewport'
 import { MatchLineupForm } from './MatchLineupForm'
 
 const testTheme = createTheme({ palette: { rating: ['#ccc', '#bbb', '#aaa', '#999', '#888'] } })
@@ -334,5 +335,54 @@ describe('MatchLineupForm live rating', () => {
     renderForm(vi.fn(), false)
     expect(screen.queryByTestId('lineup-rating-card')).toBeNull()
     expect(requestedDrafts()).toHaveLength(0)
+  })
+})
+
+// Desktop (from md): formation, mentality and copy on one toolbar row and the team rating above the
+// bench; from lg one-line bench rows; a change's fields side by side. A phone keeps its layout.
+describe('MatchLineupForm on desktop', () => {
+  beforeEach(async () => {
+    await i18n.changeLanguage('en')
+  })
+  afterEach(() => vi.unstubAllGlobals())
+
+  const renderForm = () =>
+    render(
+      <MemoryRouter>
+        <MatchLineupForm
+          titleKey="lineup.title"
+          teamId={7}
+          players={[...players, { ...players[0], id: 99, lastName: 'Sub' }]}
+          lineup={lineup}
+          onSave={vi.fn()}
+          isSaving={false}
+          isError={false}
+          isSuccess={false}
+          substitutionsEnabled
+          ratingContext={{ kind: 'default' }}
+        />
+      </MemoryRouter>,
+    )
+
+  it('puts formation, mentality and copy on one toolbar row and the rating beside the pitch', () => {
+    stubViewportWidth(1440)
+    renderForm()
+    const toolbar = screen.getByTestId('lineup-toolbar')
+    expect(toolbar.textContent).toContain('Formation')
+    expect(toolbar.textContent).toContain('Mentality')
+    expect(toolbar.textContent).toContain('Copy')
+    // The rating card sits in the bench column, before the bench heading.
+    const card = screen.getByTestId('lineup-rating-card')
+    const bench = screen.getByText('Bench')
+    expect(card.compareDocumentPosition(bench) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(card.parentElement).toBe(bench.closest('.MuiGrid-root'))
+  })
+
+  it('keeps the phone layout below md', () => {
+    stubViewportWidth(390)
+    renderForm()
+    expect(screen.queryByTestId('lineup-toolbar')).toBeNull()
+    expect(screen.getByTestId('lineup-rating-card')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Balanced' })).toBeInTheDocument()
   })
 })
