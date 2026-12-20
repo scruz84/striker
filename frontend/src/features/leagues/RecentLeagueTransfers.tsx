@@ -18,14 +18,25 @@ import { CountryFlag } from '../../components/CountryFlag'
 // listings, accepted offers, exercised buy options, premium-paying free-agent signings and loans
 // involving at least one team from the league), newest first. A loan gets a "Loan" chip, its fee
 // or "Free", and reads "{borrower} on loan from {lender}". See common.GetRecentLeagueTransfers.
-export function RecentLeagueTransfers({ leagueId }: { leagueId: string | undefined }) {
+export function RecentLeagueTransfers({ leagueId, twoColumns = false }: { leagueId: string | undefined; twoColumns?: boolean }) {
   const { data: transfers, isLoading } = useRecentLeagueTransfers(leagueId)
-  return <RecentTransfersPanel transfers={transfers} isLoading={isLoading} />
+  return <RecentTransfersPanel transfers={transfers} isLoading={isLoading} twoColumns={twoColumns} />
 }
 
-/** The panel itself, for any list of moves - a league's (above) or a country's (country page). */
-export function RecentTransfersPanel({ transfers, isLoading }: { transfers: LeagueTransfer[] | undefined; isLoading: boolean }) {
+/** The panel itself, for any list of moves - a league's (above) or a country's (country page).
+ * With `twoColumns` (a full-width panel on desktop) the moves fill two columns, the newest half
+ * down the left one, instead of one long column. */
+export function RecentTransfersPanel({
+  transfers,
+  isLoading,
+  twoColumns = false,
+}: {
+  transfers: LeagueTransfer[] | undefined
+  isLoading: boolean
+  twoColumns?: boolean
+}) {
   const { t } = useTranslation()
+  const half = Math.ceil((transfers?.length ?? 0) / 2)
 
   return (
     <Paper variant="outlined">
@@ -42,13 +53,31 @@ export function RecentTransfersPanel({ transfers, isLoading }: { transfers: Leag
           {t('recentTransfers.empty')}
         </Typography>
       ) : (
-        <Stack divider={<Box sx={{ borderBottom: '1px solid', borderColor: 'divider' }} />}>
+        <Stack
+          divider={twoColumns ? undefined : <Box sx={{ borderBottom: '1px solid', borderColor: 'divider' }} />}
+          data-testid="recent-transfers-list"
+          sx={
+            twoColumns
+              ? { display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gridTemplateRows: `repeat(${half}, auto)`, gridAutoFlow: 'column' }
+              : undefined
+          }
+        >
           {transfers.map((transfer, index) => (
             <Stack
               key={`${transfer.player.id}-${transfer.occurredAt}-${index}`}
               direction="row"
               spacing={1.5}
-              sx={{ alignItems: 'center', px: 2, py: 1 }}
+              sx={{
+                alignItems: 'center',
+                px: 2,
+                py: 1,
+                // Two columns: a rule above every move but each column's first, and one between the columns.
+                ...(twoColumns && {
+                  borderTop: index % half === 0 ? 0 : 1,
+                  borderLeft: index >= half ? 1 : 0,
+                  borderColor: 'divider',
+                }),
+              }}
             >
               <Box sx={{ flexGrow: 1, minWidth: 0 }}>
                 <Typography variant="body2" noWrap sx={{ fontWeight: 600 }}>

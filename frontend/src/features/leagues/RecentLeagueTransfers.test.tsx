@@ -63,3 +63,30 @@ describe('RecentLeagueTransfers', () => {
     expect(screen.getByText(/2.*000.*000/)).toBeTruthy()
   })
 })
+
+// The division page on desktop shows the panel full width under its two columns: the moves fill
+// two columns, the newest half down the left one.
+describe('RecentLeagueTransfers in two columns', () => {
+  it('lays the moves out column by column, newest half on the left', () => {
+    mocks.transfers.mockReturnValue({
+      data: [1, 2, 3, 4, 5].map((id) => transfer({ player: { id, firstName: 'P', lastName: `N${id}`, birthCountry: 'es' } as Player })),
+      isLoading: false,
+    })
+    render(
+      <MemoryRouter>
+        <RecentLeagueTransfers leagueId="1" twoColumns />
+      </MemoryRouter>,
+    )
+    const list = screen.getByTestId('recent-transfers-list')
+    const style = getComputedStyle(list)
+    expect(style.display).toBe('grid')
+    expect(style.gridAutoFlow).toBe('column')
+    expect(style.gridTemplateRows).toBe('repeat(3, auto)')
+    expect(list.children).toHaveLength(5)
+  })
+
+  it('keeps one column by default', () => {
+    renderIt([transfer({}), transfer({ occurredAt: '2026-10-19T12:00:00Z' })])
+    expect(getComputedStyle(screen.getByTestId('recent-transfers-list')).display).not.toBe('grid')
+  })
+})

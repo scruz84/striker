@@ -194,23 +194,27 @@ export function DivisionDetailsPage() {
       />
 
       {isDesktop ? (
-        // The matchdays sit under the table in the wide column, so the taller side column (leaders,
-        // team of the week, transfers) never leaves a blank gap beneath the table.
-        <Grid container spacing={2} sx={{ mb: 2, alignItems: 'flex-start' }}>
-          <Grid size={{ md: 8 }}>
-            <Stack spacing={2}>
-              {table}
-              {fixtures}
-            </Stack>
+        // The matchdays sit under the table in the wide column, so the side column (leaders, team
+        // of the week) never leaves a blank gap beneath the table. The recent transfers - up to ten
+        // two-line moves - would make that side column far the taller one, so they span the page
+        // under both, in two columns.
+        <>
+          <Grid container spacing={2} sx={{ mb: 2, alignItems: 'flex-start' }}>
+            <Grid size={{ md: 8 }}>
+              <Stack spacing={2}>
+                {table}
+                {fixtures}
+              </Stack>
+            </Grid>
+            <Grid size={{ md: 4 }}>
+              <Stack spacing={2}>
+                <LeagueLeadersCard leagueId={id} limit={TOP_SCORERS_PREVIEW} />
+                <BestXiCard leagueId={id} initialWeek={requestedXi} />
+              </Stack>
+            </Grid>
           </Grid>
-          <Grid size={{ md: 4 }}>
-            <Stack spacing={2}>
-              <LeagueLeadersCard leagueId={id} limit={TOP_SCORERS_PREVIEW} />
-              <BestXiCard leagueId={id} initialWeek={requestedXi} />
-              <RecentLeagueTransfers leagueId={id} />
-            </Stack>
-          </Grid>
-        </Grid>
+          <RecentLeagueTransfers leagueId={id} twoColumns />
+        </>
       ) : (
         <>
           <Tabs
