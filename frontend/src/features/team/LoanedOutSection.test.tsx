@@ -1,8 +1,9 @@
 import { cleanup, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { LoanedOutPlayer, Player } from '../../api/types'
 import i18n from '../../i18n'
+import { stubViewportWidth } from '../../testUtils/viewport'
 import { LoanedOutSection } from './LoanedOutSection'
 
 function loan(overrides: Partial<LoanedOutPlayer> & { id: number; lastName: string }): LoanedOutPlayer {
@@ -67,5 +68,19 @@ describe('LoanedOutSection', () => {
     expect(screen.getByText('Loaned out (2)')).toBeTruthy()
     expect(screen.getByRole('link', { name: 'Leo Gil' })).toBeTruthy()
     expect(screen.getByRole('link', { name: 'Leo Ruiz' })).toBeTruthy()
+  })
+})
+
+describe('LoanedOutSection on desktop', () => {
+  afterEach(() => vi.unstubAllGlobals())
+
+  it('shows one row per loan with where he is, when he returns and the terms', () => {
+    stubViewportWidth(1440)
+    renderIt([loan({ id: 1, lastName: 'Away', wageContributionPercent: 40 }), loan({ id: 2, lastName: 'Gone' })])
+    const rows = screen.getAllByTestId('loaned-out-row')
+    expect(rows).toHaveLength(2)
+    expect(rows[0].textContent).toContain('Borrower 1')
+    expect(rows[0].textContent).toContain('40')
+    expect(rows[1].textContent).toContain('Borrower 2')
   })
 })

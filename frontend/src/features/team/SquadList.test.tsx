@@ -1,10 +1,12 @@
-import { cleanup, fireEvent, render as baseRender, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render as baseRender, screen, within } from '@testing-library/react'
 import { createTheme, ThemeProvider } from '@mui/material/styles'
 import type { ReactElement } from 'react'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { LoanedInPlayer, Player } from '../../api/types'
+import { ConfirmContext } from '../../components/confirmDialogContext'
 import i18n from '../../i18n'
+import { stubViewportWidth } from '../../testUtils/viewport'
 import { SquadList } from './SquadList'
 
 // The cards colour the rating from the app theme's rating scale (src/theme.ts pulls in a colour
@@ -15,6 +17,10 @@ const render = (ui: ReactElement) => baseRender(<ThemeProvider theme={testTheme}
 vi.mock('../../api/hooks', () => ({
   useReleasePlayer: () => ({ mutate: vi.fn(), isPending: false, isError: false }),
   usePreContractsReceived: () => ({ data: [] }),
+  // The own player's sheet mounts the renewal and listing dialogs (closed).
+  useRenewContract: () => ({ mutate: vi.fn(), reset: vi.fn(), isPending: false, isError: false, data: undefined }),
+  useListPlayer: () => ({ mutate: vi.fn(), reset: vi.fn(), isPending: false, isError: false }),
+  useTransferComparables: () => ({ data: undefined, isLoading: false, isError: true }),
 }))
 
 function player(id: number, lastName: string): Player {
@@ -138,5 +144,74 @@ describe('SquadList specialty chip', () => {
     expect(chips).toHaveLength(1)
     expect(screen.getByRole('button', { name: 'Leo Quick' }).textContent).toContain('Speedster')
     expect(screen.getByRole('button', { name: 'Leo Plain' }).textContent).not.toContain('Speedster')
+  })
+})
+
+// Desktop (from md): one list of rows under a header that sorts it, the position groups as heading
+// rows, the own players' skills, wage and contract in the row, and the actions in a side sheet.
+describe('SquadList on desktop', () => {
+  function rostered(id: number, lastName: string, contractYearsRemaining: number, keeper = false): Player {
+    return {
+      ...player(id, lastName),
+      contractYearsRemaining,
+      goalKeeper: keeper ? 80 : 10,
+      defense: 10,
+      lateral: 10,
+      midfield: 10,
+      pass: 10,
+      dribbling: 10,
+      shot: keeper ? 10 : 80,
+    } as Player
+  }
+  const squad = [rostered(1, 'Keeper', 2, true), rostered(2, 'Short', 1), rostered(3, 'Long', 3), rostered(4, 'Alpha', 2)]
+  const renderSquad = (isOwnTeam: boolean) =>
+    render(
+      <MemoryRouter>
+        <ConfirmContext.Provider value={vi.fn()}>
+          <SquadList players={squad} isOwnTeam={isOwnTeam} unavailability={new Map()} transferListed={new Set()} />
+        </ConfirmContext.Provider>
+      </MemoryRouter>,
+    )
+  const rowOrder = () => screen.getAllByTestId('squad-row').map((row) => row.getAttribute('aria-label'))
+  const header = () => within(screen.getByTestId('listing-header'))
+
+  beforeEach(() => stubViewportWidth(1440))
+  afterEach(() => vi.unstubAllGlobals())
+
+  it('groups the own squad by position, with skills, wage and contract in every row', () => {
+    renderSquad(true)
+    expect(screen.getAllByTestId('listing-group').map((g) => g.textContent)).toEqual(['Goalkeepers (1)', 'Strikers (3)'])
+    expect(rowOrder()).toEqual(['Leo Keeper', 'Leo Alpha', 'Leo Long', 'Leo Short'])
+    const short = screen.getByRole('button', { name: 'Leo Short' })
+    expect(short.textContent).toContain('1 season left')
+    expect(short.textContent).toContain('Last season')
+    expect(short.textContent).toContain('SHO')
+    expect(short.textContent).toContain('/match')
+    // The header sorts instead of the phone's dropdown.
+    expect(screen.queryByRole('combobox', { name: 'Sort by' })).toBeNull()
+  })
+
+  it('sorts by the Contract header into one flat list, longest first, and flips on a second click', () => {
+    renderSquad(true)
+    fireEvent.click(header().getByRole('button', { name: /Contract/ }))
+    expect(screen.queryByTestId('listing-group')).toBeNull()
+    expect(rowOrder()).toEqual(['Leo Long', 'Leo Alpha', 'Leo Keeper', 'Leo Short'])
+    fireEvent.click(header().getByRole('button', { name: /Contract/ }))
+    expect(rowOrder()).toEqual(['Leo Short', 'Leo Alpha', 'Leo Keeper', 'Leo Long'])
+  })
+
+  it('opens the player\'s actions in a side sheet from his row', () => {
+    renderSquad(true)
+    fireEvent.click(screen.getByRole('button', { name: 'Leo Long' }))
+    expect(screen.getByRole('button', { name: 'Release' })).toBeInTheDocument()
+    expect(getComputedStyle(document.querySelector('.MuiDrawer-paper')!).width).toBe('400px')
+  })
+
+  it('shows a rival squad flat, with neither wage nor contract columns', () => {
+    renderSquad(false)
+    expect(screen.queryByTestId('listing-group')).toBeNull()
+    expect(header().queryByRole('button', { name: /Contract/ })).toBeNull()
+    expect(header().queryByRole('button', { name: /Wage/ })).toBeNull()
+    expect(screen.getByRole('button', { name: 'Leo Long' }).textContent).not.toContain('season')
   })
 })

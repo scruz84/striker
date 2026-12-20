@@ -156,11 +156,15 @@ A sheet that slides up from the bottom SHALL be an M3 modal bottom sheet on `sur
 - **THEN** a sheet on `#f3f4ee` with 28 px top corners and a drag handle slides up, with the filters, "Clear" and "Show N results"
 
 ### Requirement: Side sheet
-On a window at least 900 px wide, a sheet of filters or settings SHALL be an M3 modal side sheet instead of a bottom sheet: it slides in from the right edge on `surfaceContainerLow`, 400 px wide (at most the window) and the full window tall, with 16 px corners on its leading edge and no drag handle. Its body SHALL scroll between the title, with its close button, and the footer.
+On a window at least 900 px wide, a sheet of filters, settings or a player's actions SHALL be an M3 modal side sheet instead of a bottom sheet: it slides in from the right edge on `surfaceContainerLow`, 400 px wide (at most the window) and the full window tall, with 16 px corners on its leading edge and no drag handle. Its body SHALL scroll between the title, with its close button, and the footer.
 
 #### Scenario: Market filters on desktop
 - **WHEN** a player opens the transfer market's filters in a 1440 px window in light mode
 - **THEN** a 400 px sheet on `#f3f4ee` slides in from the right with the same filters, "Clear" and "Show N results"
+
+#### Scenario: A squad player's actions on desktop
+- **WHEN** a manager clicks one of their players in the squad list in a 1440 px window
+- **THEN** the player's sheet slides in from the right as a 400 px side sheet
 
 #### Scenario: Market filters on a phone
 - **WHEN** the same player opens them on a 390 px phone
@@ -242,7 +246,8 @@ When the system asks for more contrast, the app SHALL switch to M3's high-contra
   `StatTile`, each with its test), used by `features/search/SearchPage.tsx`,
   `features/nationalteams/NationalMatchFilters.tsx`, `features/admin/UsersTab.tsx` (search bar),
   `features/transfers/marketUi.tsx` (`FilterSheet`: the bottom sheet on a phone, the side sheet
-  from `md`) and `features/dashboard/DashboardPage.tsx` (`KpiGrid`).
+  from `md`), `features/team/SquadList.tsx` (`PlayerSheet`, the same switch on its own drawer) and
+  `features/dashboard/DashboardPage.tsx` (`KpiGrid`).
 - Icon style: `frontend/src/iconStyle.test.ts` (fails on any two-tone icon import).
 - Motion, state layers and contrast: `frontend/src/theme.ts` (`M3_TRANSITIONS`, the palette
   `action` values, the reduced-motion rule in `MuiCssBaseline`, `buildTheme(mode, highContrast)`,
