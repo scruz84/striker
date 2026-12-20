@@ -6,6 +6,7 @@ import { api } from '../api/client'
 import type { Player, WatchlistEntry } from '../api/types'
 import i18n from '../i18n'
 import { WatchlistTab } from '../features/transfers/WatchlistTab'
+import { stubViewportWidth } from '../testUtils/viewport'
 import { WatchToggle } from './WatchToggle'
 
 // The watchlist (openspec player-watchlist): every star reads the same cached list, a toggle
@@ -119,6 +120,25 @@ describe('WatchlistTab', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Buy' }))
     await waitFor(() => expect(api.post).toHaveBeenCalled())
+    expect(screen.getByRole('button', { name: 'Sign' })).toBeInTheDocument()
+  })
+})
+
+describe('WatchlistTab on desktop', () => {
+  afterEach(() => vi.unstubAllGlobals())
+
+  it('lists the followed players as rows under a header, with their status and action', async () => {
+    stubViewportWidth(1440)
+    watchlist = [
+      { player: striker, teamName: 'Rivals FC', followedAt: '2026-11-03T10:00:00Z' },
+      { player: { ...striker, id: 43, teamId: 0, firstName: 'Free', lastName: 'Kick' }, followedAt: '2026-11-03T10:00:00Z' },
+    ]
+    renderWithClient(<WatchlistTab />)
+    const rows = await screen.findAllByTestId('watchlist-row')
+    expect(screen.getByTestId('listing-header').textContent).toContain('Status')
+    expect(rows[0].textContent).toContain('Not on the market')
+    expect(rows[1].textContent).toContain('Free agent: can be signed now')
+    expect(screen.getByRole('button', { name: 'Make offer' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Sign' })).toBeInTheDocument()
   })
 })

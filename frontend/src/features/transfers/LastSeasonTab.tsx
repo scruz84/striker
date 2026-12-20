@@ -24,12 +24,19 @@ import {
   ContractMeta,
   FilterBar,
   FilterSheet,
+  HeaderCellEnd,
+  HeaderSortLabels,
+  ListRow,
+  MarketHeading,
   PositionFilter,
   RangeFields,
+  RowList,
   SortControl,
   useFilterSheet,
   usePersistedFilter,
+  useRowLayout,
   type ActiveFilter,
+  type ListSort,
   type SortDirection,
 } from './marketUi'
 
@@ -123,6 +130,19 @@ export function LastSeasonTab() {
     ...(position !== '' ? [{ key: 'position', label: t(POSITION_SHORT_LABEL_KEYS[position]), onDelete: () => setPosition('') }] : []),
   ]
 
+  const sort: ListSort<LastSeasonSortField> = {
+    value: sortField,
+    onChange: setSortField,
+    direction: sortDir,
+    onToggleDirection: () => setSortDir(sortDir === 'asc' ? 'desc' : 'asc'),
+    options: [
+      { value: 'skill', label: t('transfers.table.rating') },
+      { value: 'age', label: t('transfers.table.age') },
+      { value: 'salary', label: t('transfers.table.salary'), column: 'price' },
+      { value: 'clause', label: t('transfers.filters.releaseClause'), column: 'price' },
+    ],
+  }
+
   const term = search.trim().toLowerCase()
   const filteredEntries = entries
     .filter((entry) => {
@@ -160,7 +180,9 @@ export function LastSeasonTab() {
         <Alert severity="info">{t('transfers.lastSeason.empty')}</Alert>
       ) : (
         <>
-          <FilterBar search={search} onSearch={setSearch} activeCount={activeFilters.length} onOpenFilters={sheet.show} />
+          <MarketHeading count={filteredEntries.length}>
+            <FilterBar search={search} onSearch={setSearch} activeCount={activeFilters.length} onOpenFilters={sheet.show} />
+          </MarketHeading>
           <ActiveFilterChips filters={activeFilters} />
           <FilterSheet
             open={sheet.open}
@@ -169,18 +191,7 @@ export function LastSeasonTab() {
             onClear={clearFilters}
             hasActiveFilters={activeFilters.length > 0}
           >
-            <SortControl<LastSeasonSortField>
-              value={sortField}
-              onChange={setSortField}
-              direction={sortDir}
-              onToggleDirection={() => setSortDir(sortDir === 'asc' ? 'desc' : 'asc')}
-              options={[
-                { value: 'skill', label: t('transfers.table.rating') },
-                { value: 'age', label: t('transfers.table.age') },
-                { value: 'salary', label: t('transfers.table.salary') },
-                { value: 'clause', label: t('transfers.filters.releaseClause') },
-              ]}
-            />
+            <SortControl<LastSeasonSortField> {...sort} />
             <PositionFilter value={position} onChange={setPosition} />
             <RangeFields label={t('transfers.filters.age')} min={minAge} max={maxAge} onMin={setMinAge} onMax={setMaxAge} />
             <RangeFields label={t('transfers.filters.rating')} min={minSkill} max={maxSkill} onMin={setMinSkill} onMax={setMaxSkill} />
@@ -195,11 +206,24 @@ export function LastSeasonTab() {
               resetKey={JSON.stringify([search, minAge, maxAge, minSkill, maxSkill, minWage, maxWage, minClause, maxClause, position, sortField, sortDir])}
             >
               {(pageEntries) => (
-                <Stack spacing={1}>
+                <RowList
+                  header={
+                    <>
+                      <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center', flexWrap: 'wrap' }}>
+                        <span>{t('transfers.table.player')}</span>
+                        <HeaderSortLabels sort={sort} options={sort.options.filter((o) => o.column !== 'price')} />
+                      </Stack>
+                      <HeaderCellEnd>
+                        <HeaderSortLabels sort={sort} options={sort.options.filter((o) => o.column === 'price')} />
+                      </HeaderCellEnd>
+                      <span />
+                    </>
+                  }
+                >
                   {pageEntries.map((entry) => (
                     <LastSeasonRow key={entry.player.id} entry={entry} />
                   ))}
-                </Stack>
+                </RowList>
               )}
             </Paginated>
           )}
@@ -214,6 +238,75 @@ export function LastSeasonRow({ entry }: { entry: PreContractMarketEntry }) {
   const [preContractOpen, setPreContractOpen] = useState(false)
   const [offerOpen, setOfferOpen] = useState(false)
   const { player } = entry
+  const asRow = useRowLayout()
+  const actions = (
+    <>
+      <Button variant="outlined" onClick={() => setOfferOpen(true)}>
+        {t('team.makeOffer')}
+      </Button>
+      <Button variant="contained" disabled={!entry.open || entry.offered} onClick={() => setPreContractOpen(true)}>
+        {entry.offered ? t('transfers.lastSeason.offered') : t('transfers.preContract.button')}
+      </Button>
+    </>
+  )
+  const dialogs = (
+    <>
+      {preContractOpen && <PreContractDialog player={player} open={preContractOpen} onClose={() => setPreContractOpen(false)} />}
+      {offerOpen && <TransferOfferDialog player={player} open={offerOpen} onClose={() => setOfferOpen(false)} />}
+    </>
+  )
+
+  // Desktop (inside a RowList): who, then the wage and clause the list sorts by, then the actions.
+  // Every player here is in his last season, so the row leaves out that chip.
+  if (asRow) {
+    return (
+      <ListRow testId="last-season-row">
+        <Stack direction="row" spacing={1.25} sx={{ alignItems: 'center', minWidth: 0 }}>
+          <CartoonAvatar seed={player.id} birthCountry={player.birthCountry} size={32} />
+          <Box sx={{ minWidth: 0 }}>
+            <Stack direction="row" spacing={0.75} sx={{ alignItems: 'baseline', flexWrap: 'wrap' }}>
+              <Typography variant="body2" component="span" sx={{ fontWeight: 600, overflowWrap: 'anywhere' }}>
+                <PlayerNameLink playerId={player.id}>
+                  {player.firstName} {player.lastName}
+                </PlayerNameLink>
+              </Typography>
+              <Typography variant="caption" color="text.secondary">
+                {t(POSITION_SHORT_LABEL_KEYS[entry.bestPosition])} · {t('lineup.ageShort', { age: player.age })} ·{' '}
+                {t('transfers.lastSeason.averageSkill', { skill: player.averageSkill ?? 0 })} ·{' '}
+                <TeamNameLink teamId={player.teamId}>{entry.teamName}</TeamNameLink>
+              </Typography>
+            </Stack>
+            {(player.specialty || !entry.open) && (
+              <Stack direction="row" spacing={1} sx={{ alignItems: 'center', flexWrap: 'wrap', mt: 0.25 }}>
+                <SpecialtyChip specialty={player.specialty} dense />
+                {!entry.open && (
+                  <Typography variant="caption" color="text.secondary">
+                    {t('transfers.lastSeason.notOpen')}
+                  </Typography>
+                )}
+              </Stack>
+            )}
+          </Box>
+        </Stack>
+        <Box sx={{ textAlign: 'right' }}>
+          <Typography variant="body2" sx={{ fontWeight: 600 }}>
+            {t('team.perMatch', { amount: formatCurrency(player.wage) })}
+          </Typography>
+          {player.releaseClause !== undefined && (
+            <Typography variant="caption" color="text.secondary" component="div">
+              {t('transfers.releaseClause.meta', { fee: formatCurrency(player.releaseClause) })}
+            </Typography>
+          )}
+        </Box>
+        <Stack direction="row" spacing={1} sx={{ alignItems: 'center', justifyContent: 'flex-end' }}>
+          {actions}
+          <WatchToggle player={player} size="small" />
+          {dialogs}
+        </Stack>
+      </ListRow>
+    )
+  }
+
   return (
     <Paper variant="outlined" sx={{ p: 1.5 }} data-testid="last-season-row">
       <Stack direction="row" spacing={1.25} sx={{ alignItems: 'center' }}>
@@ -243,15 +336,9 @@ export function LastSeasonRow({ entry }: { entry: PreContractMarketEntry }) {
         <WatchToggle player={player} size="small" />
       </Stack>
       <Stack direction="row" spacing={1} sx={{ justifyContent: 'flex-end', mt: 1 }}>
-        <Button variant="outlined" onClick={() => setOfferOpen(true)}>
-          {t('team.makeOffer')}
-        </Button>
-        <Button variant="contained" disabled={!entry.open || entry.offered} onClick={() => setPreContractOpen(true)}>
-          {entry.offered ? t('transfers.lastSeason.offered') : t('transfers.preContract.button')}
-        </Button>
+        {actions}
       </Stack>
-      {preContractOpen && <PreContractDialog player={player} open={preContractOpen} onClose={() => setPreContractOpen(false)} />}
-      {offerOpen && <TransferOfferDialog player={player} open={offerOpen} onClose={() => setOfferOpen(false)} />}
+      {dialogs}
     </Paper>
   )
 }

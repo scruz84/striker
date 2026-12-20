@@ -34,6 +34,7 @@ import {
   type Specialty,
 } from '../../api/types'
 import { BottomSheet } from '../../components/m3/BottomSheet'
+import { SideSheet } from '../../components/m3/SideSheet'
 import { NumberField } from '../../components/NumberField'
 import { SkillChipsRow } from '../../components/SkillChipsRow'
 import { SpecialtyChip } from '../../components/SpecialtyChip'
@@ -550,7 +551,8 @@ export function ActiveFilterChips({ filters }: { filters: ActiveFilter[] }) {
   )
 }
 
-/** Bottom sheet holding every filter and the sort order of a market tab. */
+/** The sheet holding every filter and the sort order of a market tab: a bottom sheet on a phone, a
+ * side sheet from the right edge on desktop (`useIsDesktop`), with the same content and footer. */
 export function FilterSheet({
   open,
   onClose,
@@ -567,8 +569,9 @@ export function FilterSheet({
   children: ReactNode
 }) {
   const { t } = useTranslation()
+  const Sheet = useIsDesktop() ? SideSheet : BottomSheet
   return (
-    <BottomSheet
+    <Sheet
       open={open}
       onClose={onClose}
       title={t('transfers.filters.title')}
@@ -586,7 +589,7 @@ export function FilterSheet({
       <Stack spacing={2.5} sx={{ pt: 1 }}>
         {children}
       </Stack>
-    </BottomSheet>
+    </Sheet>
   )
 }
 

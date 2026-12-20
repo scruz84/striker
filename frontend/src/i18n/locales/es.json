@@ -3315,6 +3315,7 @@
     "empty": "Todavía no sigues a nadie. Pulsa la estrella de cualquier jugador de otro club para seguirlo aquí.",
     "count": "Sigues a {{count}} de {{max}} jugadores",
     "takeOnLoan": "Fichar cedido",
+    "statusLabel": "Situación",
     "status": {
       "transferListed": "En venta · {{price}}",
       "loanListed_one": "Cedible · {{count}} temporada",
