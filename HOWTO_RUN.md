@@ -46,10 +46,12 @@ Dockerfile it comes from:
 | `docker compose pull && docker compose up -d` | The published images (`ghcr.io/scruz84/striker-backend` and `ghcr.io/scruz84/striker-frontend`) at `STRIKER_TAG` |
 | `docker compose up --build -d` | Images built from this checkout, tagged with the same names |
 
-`STRIKER_TAG` (in `.env`) picks the version: `latest` (the default) or `sha-<commit>` - the first
-seven characters of a commit on `main` - to pin one exact build. Pinning is the safer choice on a
-server: an upgrade then only happens when you change the tag, and rolling back is setting the
-previous one again.
+`STRIKER_TAG` (in `.env`) picks the version: `latest` (the default), a release such as `0.4.2`
+(listed under the repository's [Releases](https://github.com/scruz84/striker/releases), each with
+what changed since the previous one), or `sha-<commit>` - the first seven characters of a commit on
+`main` - to pin a build between releases. Pinning a release is the safer choice on a server: an
+upgrade then only happens when you change the tag, and rolling back is setting the previous one
+again.
 
 **Upgrading** to a newer published version:
 
@@ -102,7 +104,7 @@ changing one needs only `docker compose up -d`, never a rebuild.
 |---|---|---|
 | `SVC_PORT` / `FRONTEND_PORT` | `1984` / `3000` | Host ports the API and the frontend are published on |
 | `POSTGRES_HOST_PORT` / `REDIS_HOST_PORT` | `5432` / `6379` | Host ports of the bundled Postgres/Redis, bound to `127.0.0.1` only |
-| `STRIKER_TAG` | `latest` | Version of the published images |
+| `STRIKER_TAG` | `latest` | Version of the published images: `latest`, a release (`0.4.2`) or `sha-<commit>` |
 | `COMPOSE_PROFILES` | `postgres,redis` | Which bundled services start |
 | `POSTGRES_VOLUME` | `striker_postgres-data` | Volume holding the bundled Postgres data |
 
@@ -208,7 +210,28 @@ Raspberry Pi pulls the right one automatically) and tagged:
 
 - `sha-<commit>` - the first seven characters of the commit it was built from, never moved;
 - `latest` - the newest build of `main` (a manual run on another branch publishes only its
-  `sha-` tag).
+  `sha-` tag);
+- `X.Y.Z` and `X.Y` - added when that build is released (see below). `X.Y.Z` never moves;
+  `X.Y` follows the newest patch release of that line.
+
+### Releases
+
+Releases are cut by hand, whenever `main` holds a set of changes worth announcing - not on every
+merge. From the repository's Actions tab, open "Release" -> "Run workflow", keep the branch on
+`main` and choose which part of the version to raise (`patch` for fixes, `minor` for new features,
+`major` for a big step such as 1.0.0), or type an exact version.
+`.github/workflows/release.yml` then:
+
+1. works out the version from the latest `vX.Y.Z` tag (the first release is `0.1.0` with `minor`);
+2. adds the tags `X.Y.Z` and `X.Y` to the images already published for the newest commit of
+   `main` - nothing is rebuilt, so a release is exactly the build CI checked;
+3. creates the git tag `vX.Y.Z` and a GitHub Release whose notes list the pull requests merged
+   since the previous release.
+
+Wait until the CI and "Docker images" runs of the last merge have finished green: if that commit's
+images aren't published yet the run stops without creating anything, and can simply be started
+again. Release notes come from pull request titles, so a clear title is all they need; they can
+still be edited on the release page afterwards.
 
 The images carry no secrets: every password, key and client id is passed in as an environment
 variable when the container starts. After the first run, check each package's visibility on its
@@ -337,7 +360,7 @@ Before exposing a deployment to the internet:
       `http://localhost:3000`; never list `localhost` or a domain you no longer control) - it also
       decides who can send the `X-Striker-Client` CSRF header and who can open the live-match
       WebSocket.
-- [ ] `STRIKER_TAG` pinned to a `sha-<commit>` tag, so the version only changes when you decide.
+- [ ] `STRIKER_TAG` pinned to a release (`0.4.2`) or a `sha-<commit>` tag, so the version only changes when you decide.
 - [ ] With the bundled Postgres, `DB_PASSWORD` changed from the default `striker` before the first
       start (it is only applied when the database volume is created).
 - [ ] HTTPS only (the session cookie is `Secure`); redirect HTTP to HTTPS at the proxy.
