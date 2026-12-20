@@ -3324,6 +3324,7 @@
     "empty": "You aren't following anyone yet. Tap the star on any player of another club to follow them here.",
     "count": "Following {{count}} of {{max}} players",
     "takeOnLoan": "Take on loan",
+    "statusLabel": "Status",
     "status": {
       "transferListed": "Transfer listed · {{price}}",
       "loanListed_one": "Loan listed · {{count}} season",

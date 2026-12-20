@@ -155,6 +155,17 @@ A sheet that slides up from the bottom SHALL be an M3 modal bottom sheet on `sur
 - **WHEN** a player opens the transfer market's filters on a 360 px phone in light mode
 - **THEN** a sheet on `#f3f4ee` with 28 px top corners and a drag handle slides up, with the filters, "Clear" and "Show N results"
 
+### Requirement: Side sheet
+On a window at least 900 px wide, a sheet of filters or settings SHALL be an M3 modal side sheet instead of a bottom sheet: it slides in from the right edge on `surfaceContainerLow`, 400 px wide (at most the window) and the full window tall, with 16 px corners on its leading edge and no drag handle. Its body SHALL scroll between the title, with its close button, and the footer.
+
+#### Scenario: Market filters on desktop
+- **WHEN** a player opens the transfer market's filters in a 1440 px window in light mode
+- **THEN** a 400 px sheet on `#f3f4ee` slides in from the right with the same filters, "Clear" and "Show N results"
+
+#### Scenario: Market filters on a phone
+- **WHEN** the same player opens them on a 390 px phone
+- **THEN** the bottom sheet of the `Bottom sheet` requirement opens instead
+
 ### Requirement: Stat tiles
 A glanceable figure with a label SHALL be shown on a filled card (`surfaceContainerHighest`) with its icon and label in `onSurfaceVariant` and the value in the `stat` type style. A tile that leads somewhere SHALL be a single link covering the whole card. A value may keep a meaning colour (a negative budget in error red).
 
@@ -227,11 +238,11 @@ When the system asks for more contrast, the app SHALL switch to M3's high-contra
 - Tests: `frontend/src/theme.test.ts` (pinned colours, rating scale, contrast of every pair),
   `frontend/src/theme.components.test.tsx` (component scenarios), `frontend/src/app/Header.test.tsx`
   (top app bar), `frontend/src/features/lineup/MatchLineupForm.test.tsx` (compact mentality picker).
-- Composite components: `frontend/src/components/m3/` (`SearchBar`, `BottomSheet`, `StatTile`, each
-  with its test), used by `features/search/SearchPage.tsx`,
+- Composite components: `frontend/src/components/m3/` (`SearchBar`, `BottomSheet`, `SideSheet`,
+  `StatTile`, each with its test), used by `features/search/SearchPage.tsx`,
   `features/nationalteams/NationalMatchFilters.tsx`, `features/admin/UsersTab.tsx` (search bar),
-  `features/transfers/marketUi.tsx` (`FilterSheet`) and `features/dashboard/DashboardPage.tsx`
-  (`KpiGrid`).
+  `features/transfers/marketUi.tsx` (`FilterSheet`: the bottom sheet on a phone, the side sheet
+  from `md`) and `features/dashboard/DashboardPage.tsx` (`KpiGrid`).
 - Icon style: `frontend/src/iconStyle.test.ts` (fails on any two-tone icon import).
 - Motion, state layers and contrast: `frontend/src/theme.ts` (`M3_TRANSITIONS`, the palette
   `action` values, the reduced-motion rule in `MuiCssBaseline`, `buildTheme(mode, highContrast)`,

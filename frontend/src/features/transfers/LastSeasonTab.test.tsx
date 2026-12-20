@@ -1,9 +1,10 @@
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { POSITION_DEFENSE, POSITION_STRIKER, type Player, type PreContractMarketEntry } from '../../api/types'
 import i18n from '../../i18n'
 import { formatCurrency } from '../../utils/formatCurrency'
+import { stubViewportWidth } from '../../testUtils/viewport'
 import { LastSeasonRow, LastSeasonTab } from './LastSeasonTab'
 
 vi.mock('../../components/WatchToggle', () => ({ WatchToggle: () => null }))
@@ -116,5 +117,36 @@ describe('LastSeasonTab', () => {
   it('says so when no player matches', () => {
     renderTab('?lsMinSkill=90')
     expect(screen.getByText('No players match your filters.')).toBeTruthy()
+  })
+})
+
+// Desktop (from md): one outlined list of compact rows whose header sorts it.
+describe('LastSeasonTab on desktop', () => {
+  beforeEach(() => {
+    market.current = [
+      marketEntry(1, 'Vega', 27, {}, { averageSkill: 71, wage: 2000, releaseClause: 900000 }),
+      marketEntry(2, 'Rojo', 31, { open: false }, { averageSkill: 65, wage: 5000, releaseClause: 300000 }),
+    ]
+  })
+  afterEach(() => vi.unstubAllGlobals())
+
+  it('shows one row per player with his wage, clause and actions, and sorts by a header', () => {
+    stubViewportWidth(1440)
+    renderTab()
+    expect(screen.getByTestId('listing-header')).toBeTruthy()
+    expect(rowNames()).toEqual(['Leo Vega', 'Leo Rojo'])
+    const [vega, rojo] = screen.getAllByTestId('last-season-row')
+    expect(vega.textContent).toContain(`Release clause ${formatCurrency(900000)}`)
+    expect(rojo.textContent).toContain('Pre-contracts open once his league is halfway through.')
+    expect(screen.getByText('2 players')).toBeTruthy()
+    fireEvent.click(within(screen.getByTestId('listing-header')).getByRole('button', { name: /Salary/ }))
+    expect(rowNames()).toEqual(['Leo Rojo', 'Leo Vega'])
+  })
+
+  it('keeps the cards on a phone', () => {
+    stubViewportWidth(390)
+    renderTab()
+    expect(screen.queryByTestId('listing-header')).toBeNull()
+    expect(rowNames()).toEqual(['Leo Vega', 'Leo Rojo'])
   })
 })

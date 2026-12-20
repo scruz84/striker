@@ -19,6 +19,7 @@ import { TeamNameLink } from '../../components/TeamNameLink'
 import { TransferOfferDialog } from '../../components/TransferOfferDialog'
 import { WatchToggle } from '../../components/WatchToggle'
 import { formatCurrency } from '../../utils/formatCurrency'
+import { HeaderCellEnd, ListRow, RowList, useRowLayout } from './marketUi'
 
 /** The transfer market's Watchlist tab (openspec player-watchlist "Watchlist view"): every followed
  * player with where he stands - his club, or on the transfer or loan list, or a free agent - and
@@ -43,11 +44,19 @@ export function WatchlistTab() {
       <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>
         {t('watchlist.count', { count: watchlist.length, max: MAX_WATCHLIST_SIZE })}
       </Typography>
-      <Stack spacing={1}>
+      <RowList
+        header={
+          <>
+            <span>{t('transfers.table.player')}</span>
+            <HeaderCellEnd>{t('watchlist.statusLabel')}</HeaderCellEnd>
+            <span />
+          </>
+        }
+      >
         {watchlist.map((entry) => (
           <WatchlistRow key={entry.player.id} entry={entry} />
         ))}
-      </Stack>
+      </RowList>
     </Box>
   )
 }
@@ -62,6 +71,7 @@ function WatchlistRow({ entry }: { entry: WatchlistEntry }) {
   const { player, transferListing, loanListing } = entry
   const name = `${player.firstName} ${player.lastName}`
   const freeAgent = player.teamId === 0
+  const asRow = useRowLayout()
 
   let status: string
   let action: React.ReactNode
@@ -116,6 +126,52 @@ function WatchlistRow({ entry }: { entry: WatchlistEntry }) {
     )
   }
 
+  const details = (
+    <>
+      {t('transfers.ageLabel', { age: player.age })}
+      {player.averageSkill !== undefined && ` · ${t('team.averageSkill')} ${player.averageSkill}`}
+      {' · '}
+      {freeAgent || !entry.teamName ? t('search.freeAgent') : <TeamNameLink teamId={player.teamId}>{entry.teamName}</TeamNameLink>}
+    </>
+  )
+  const dialogs = (
+    <>
+      {offerOpen && <TransferOfferDialog player={player} open={offerOpen} onClose={() => setOfferOpen(false)} />}
+      {signOpen && <FreeAgentSigningDialog player={player} open={signOpen} onClose={() => setSignOpen(false)} />}
+    </>
+  )
+
+  // Desktop (inside a RowList): who, where he stands, then the one action his status allows and the star.
+  if (asRow) {
+    return (
+      <ListRow testId="watchlist-row">
+        <Stack direction="row" spacing={1.25} sx={{ alignItems: 'center', minWidth: 0 }}>
+          <CartoonAvatar seed={player.id} birthCountry={player.birthCountry} size={32} />
+          <Box sx={{ minWidth: 0 }}>
+            <Stack direction="row" spacing={0.75} sx={{ alignItems: 'baseline', flexWrap: 'wrap' }}>
+              <Typography variant="body2" component="span" sx={{ fontWeight: 600, overflowWrap: 'anywhere' }}>
+                <CountryFlag code={player.birthCountry} height={14} marginRight={0.5} />
+                <PlayerNameLink playerId={player.id}>{name}</PlayerNameLink>
+              </Typography>
+              <Typography variant="caption" color="text.secondary">
+                {details}
+              </Typography>
+            </Stack>
+            <SpecialtyChip specialty={player.specialty} dense />
+          </Box>
+        </Stack>
+        <Typography variant="body2" sx={{ textAlign: 'right' }}>
+          {status}
+        </Typography>
+        <Stack direction="row" spacing={1} sx={{ alignItems: 'center', justifyContent: 'flex-end' }}>
+          {action}
+          <WatchToggle player={player} size="small" />
+          {dialogs}
+        </Stack>
+      </ListRow>
+    )
+  }
+
   return (
     <Paper variant="outlined" sx={{ p: 1.5 }} data-testid="watchlist-row">
       <Stack direction="row" spacing={1.25} sx={{ alignItems: 'center' }}>
@@ -126,10 +182,7 @@ function WatchlistRow({ entry }: { entry: WatchlistEntry }) {
             <PlayerNameLink playerId={player.id}>{name}</PlayerNameLink>
           </Typography>
           <Typography variant="caption" color="text.secondary" component="div">
-            {t('transfers.ageLabel', { age: player.age })}
-            {player.averageSkill !== undefined && ` · ${t('team.averageSkill')} ${player.averageSkill}`}
-            {' · '}
-            {freeAgent || !entry.teamName ? t('search.freeAgent') : <TeamNameLink teamId={player.teamId}>{entry.teamName}</TeamNameLink>}
+            {details}
           </Typography>
           <Typography variant="body2" sx={{ mt: 0.25 }}>
             {status}
@@ -141,8 +194,7 @@ function WatchlistRow({ entry }: { entry: WatchlistEntry }) {
       <Stack direction="row" spacing={1} sx={{ justifyContent: 'flex-end', mt: 1 }}>
         {action}
       </Stack>
-      {offerOpen && <TransferOfferDialog player={player} open={offerOpen} onClose={() => setOfferOpen(false)} />}
-      {signOpen && <FreeAgentSigningDialog player={player} open={signOpen} onClose={() => setSignOpen(false)} />}
+      {dialogs}
     </Paper>
   )
 }
