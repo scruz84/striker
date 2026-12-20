@@ -44,6 +44,7 @@ import {
   toDateTimeLocalValue,
 } from '../../utils/friendlyKickoff'
 import { formatDateTime } from '../../utils/formatDate'
+import { useIsDesktop } from '../../components/RowList'
 
 export function FriendliesPage() {
   const { t } = useTranslation()
@@ -89,6 +90,9 @@ export function FriendliesPage() {
 
   const myTeamId = userTeam?.team.id
   const [helpOpen, setHelpOpen] = useState(false)
+  // On desktop the challenge form is one row - opponent, kickoff, side and the button - instead of
+  // four full-width controls stacked; a phone keeps the stack.
+  const desktop = useIsDesktop()
 
   const nothingToShow =
     !receivedLoading &&
@@ -99,6 +103,51 @@ export function FriendliesPage() {
     !sent?.length &&
     !upcoming?.length &&
     !recent?.length
+
+  const opponentField = (
+    <TeamAutocomplete
+      label={t('friendlies.challenge.opponent')}
+      value={opponent}
+      onChange={setOpponent}
+      excludeTeamId={myTeamId}
+      inputRef={opponentInputRef}
+    />
+  )
+  const kickoffField = (
+    <TextField
+      type="datetime-local"
+      label={t('friendlies.challenge.proposedKickoff')}
+      value={proposedKickoff}
+      onChange={(e) => setProposedKickoff(e.target.value)}
+      error={!proposedKickoffAllowed}
+      helperText={proposedKickoffHelp ? t(proposedKickoffHelp) : undefined}
+      slotProps={{ inputLabel: { shrink: true }, htmlInput: { min: defaultKickoffValue(MIN_KICKOFF_LEAD_MINUTES), step: KICKOFF_STEP_SECONDS } }}
+      fullWidth
+    />
+  )
+  const sideToggle = (
+    <ToggleButtonGroup
+      exclusive
+      fullWidth
+      value={challengerIsHome}
+      aria-label={t('friendlies.challenge.side')}
+      onChange={(_event, value: boolean | null) => {
+        if (value !== null) setChallengerIsHome(value)
+      }}
+    >
+      <ToggleButton value={true}>{t('friendlies.challenge.home')}</ToggleButton>
+      <ToggleButton value={false}>{t('friendlies.challenge.away')}</ToggleButton>
+    </ToggleButtonGroup>
+  )
+  const sendButton = (
+    <Button
+      type="submit"
+      variant="contained"
+      disabled={!opponent || challenge.isPending || (!!proposedKickoff && !proposedKickoffAllowed)}
+    >
+      {t('friendlies.challenge.button')}
+    </Button>
+  )
 
   return (
     <Box>
@@ -118,49 +167,33 @@ export function FriendliesPage() {
         <Typography variant="subtitle1" gutterBottom>
           {t('friendlies.challenge.title')}
         </Typography>
-        <Stack spacing={2}>
-          <TeamAutocomplete
-            label={t('friendlies.challenge.opponent')}
-            value={opponent}
-            onChange={setOpponent}
-            excludeTeamId={myTeamId}
-            inputRef={opponentInputRef}
-          />
-          <TextField
-            type="datetime-local"
-            label={t('friendlies.challenge.proposedKickoff')}
-            value={proposedKickoff}
-            onChange={(e) => setProposedKickoff(e.target.value)}
-            error={!proposedKickoffAllowed}
-            helperText={proposedKickoffHelp ? t(proposedKickoffHelp) : undefined}
-            slotProps={{ inputLabel: { shrink: true }, htmlInput: { min: defaultKickoffValue(MIN_KICKOFF_LEAD_MINUTES), step: KICKOFF_STEP_SECONDS } }}
-            fullWidth
-          />
-          <ToggleButtonGroup
-            exclusive
-            fullWidth
-            value={challengerIsHome}
-            aria-label={t('friendlies.challenge.side')}
-            onChange={(_event, value: boolean | null) => {
-              if (value !== null) setChallengerIsHome(value)
-            }}
-          >
-            <ToggleButton value={true}>{t('friendlies.challenge.home')}</ToggleButton>
-            <ToggleButton value={false}>{t('friendlies.challenge.away')}</ToggleButton>
-          </ToggleButtonGroup>
-          <Button
-            type="submit"
-            variant="contained"
-            disabled={!opponent || challenge.isPending || (!!proposedKickoff && !proposedKickoffAllowed)}
-          >
-            {t('friendlies.challenge.button')}
-          </Button>
-          {!opponent && (
-            <Typography variant="caption" color="text.secondary">
-              {t('friendlies.challenge.opponentHelper')}
-            </Typography>
-          )}
-        </Stack>
+        {desktop ? (
+          <Stack direction="row" spacing={2} sx={{ alignItems: 'flex-start' }} data-testid="challenge-form-row">
+            <Box sx={{ flex: 1, minWidth: 0 }}>
+              {opponentField}
+              {!opponent && (
+                <Typography variant="caption" color="text.secondary" component="div" sx={{ mt: 0.5, ml: 1.75 }}>
+                  {t('friendlies.challenge.opponentHelper')}
+                </Typography>
+              )}
+            </Box>
+            <Box sx={{ width: 260, flexShrink: 0 }}>{kickoffField}</Box>
+            <Box sx={{ width: 220, flexShrink: 0 }}>{sideToggle}</Box>
+            <Box sx={{ flexShrink: 0, pt: 0.5 }}>{sendButton}</Box>
+          </Stack>
+        ) : (
+          <Stack spacing={2}>
+            {opponentField}
+            {kickoffField}
+            {sideToggle}
+            {sendButton}
+            {!opponent && (
+              <Typography variant="caption" color="text.secondary">
+                {t('friendlies.challenge.opponentHelper')}
+              </Typography>
+            )}
+          </Stack>
+        )}
         {challenge.isSuccess && <Alert severity="success" sx={{ mt: 1 }}>{t('friendlies.challenge.success')}</Alert>}
         {challenge.isError && <Alert severity="error" sx={{ mt: 1 }}>{t('friendlies.challenge.error')}</Alert>}
       </Paper>

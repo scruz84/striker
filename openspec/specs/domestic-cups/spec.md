@@ -69,6 +69,17 @@ The cup page SHALL show the country's latest national cup and, when the user's l
 - **WHEN** a tier-V owner opens the cup page and tier V plays division cups
 - **THEN** the "Division Cup" tab is selected and the "National Cup" tab shows the national bracket
 
+### Requirement: Bracket tree on desktop
+From a 900 px window, a bracket shown as a tree (this cup page's and the international cup page's) SHALL spread its round columns over the page's width, none narrower than 220 px (past that it scrolls sideways). Each tie SHALL show both teams on their own line with their goals, or the kickoff before it is played, the side that went through in bold (with "(pens)" after its goals when a shootout decided it), and the user's own ties marked. Below 900 px the round-by-round list is unchanged.
+
+#### Scenario: A decided tie
+- **WHEN** a manager opens a cup whose round 1 tie ended 1-1 and the home side won the shootout, in a 1440 px window
+- **THEN** that tie shows both full names on two lines, the home side in bold with "1 (pens)", and the away side with "1"
+
+#### Scenario: Own tie
+- **WHEN** the manager's club plays in a round shown in the tree
+- **THEN** its tie box has the primary-coloured border
+
 ## Code map
 
 - Start: `engine.startCupForCountry`/`StartCupForCountry` (`engine/domesticcups.go`: per-country
@@ -93,7 +104,8 @@ The cup page SHALL show the country's latest national cup and, when the user's l
 - API: `GET /v1/cups/latest/:country` (national), `GET /v1/cups/latest-division/:leagueId`
   (`handlers.LatestDivisionCupHandler`, `service/fmservice.go`).
 - Frontend: `features/cup/CupPage.tsx` (`CupPage` tabs, `DomesticCupView`, `CupBracket`
-  `MAX_TREE_FIRST_ROUND_TIES`, `CupRoundsList` `MAX_LISTED_BYES`), `useLatestDivisionCupId`
+  `MAX_TREE_FIRST_ROUND_TIES` `BRACKET_MIN_COLUMN_WIDTH`, `BracketTie`, `CupRoundsList`
+  `MAX_LISTED_BYES`; tests `CupBracket.test.tsx`), `useLatestDivisionCupId`
   (`api/hooks.ts`), division cup status chip in `features/team/TeamDetailsPage.tsx`,
   `translateCupName` and ledger patterns (`utils/ledgerDescription.ts`); locale keys `cup.tabs.*`,
   `cup.divisionTitle`, `cup.byesSummary`, `cup.*EntryCriteria`, `cup.names.division`,
