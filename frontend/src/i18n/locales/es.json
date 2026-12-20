@@ -752,6 +752,8 @@
       "minCaps": "Internac. mín.",
       "capsCount_one": "{{count}} internacionalidad",
       "capsCount_other": "{{count}} internacionalidades",
+      "resultCount_one": "{{count}} jugador",
+      "resultCount_other": "{{count}} jugadores",
       "position": "Posición",
       "allPositions": "Todas las posiciones",
       "any": "Cualquiera",

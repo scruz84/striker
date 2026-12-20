@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react'
+import { createContext, useContext, useState, type ReactNode } from 'react'
 import ArrowDownwardIcon from '@mui/icons-material/ArrowDownward'
 import ArrowUpwardIcon from '@mui/icons-material/ArrowUpward'
 import TuneIcon from '@mui/icons-material/Tune'
@@ -14,12 +14,14 @@ import MenuItem from '@mui/material/MenuItem'
 import Paper from '@mui/material/Paper'
 import Select, { type SelectChangeEvent } from '@mui/material/Select'
 import Stack from '@mui/material/Stack'
+import TableSortLabel from '@mui/material/TableSortLabel'
 import TextField from '@mui/material/TextField'
 import ToggleButton from '@mui/material/ToggleButton'
 import ToggleButtonGroup from '@mui/material/ToggleButtonGroup'
 import Tooltip from '@mui/material/Tooltip'
 import Typography from '@mui/material/Typography'
 import { useTheme } from '@mui/material/styles'
+import useMediaQuery from '@mui/material/useMediaQuery'
 import { Link as RouterLink, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import {
@@ -43,6 +45,39 @@ import { formatCurrency } from '../../utils/formatCurrency'
 import { SKILL_FIELDS, SKILL_LABEL_KEYS, bestCorePosition, overallRating, ratingTierColor } from '../../utils/playerRating'
 
 export type SortDirection = 'asc' | 'desc'
+
+/** One way to order a market list. `column` says where its figure shows in the desktop list, so its
+ * header can be clicked there: the player column (default) or the price column. */
+export interface SortOption<T extends string> {
+  value: T
+  label: string
+  column?: 'player' | 'price'
+}
+
+/** A market list's current order and how to change it (shared by SortControl and the desktop header). */
+export interface ListSort<T extends string> {
+  value: T
+  onChange: (value: T) => void
+  direction: SortDirection
+  onToggleDirection: () => void
+  options: SortOption<T>[]
+}
+
+/** Whether the market lays its lists out for a wide window (`md` and up). Below that every tab keeps
+ * the phone layout: one ListingCard per player. */
+export function useIsDesktop() {
+  const theme = useTheme()
+  return useMediaQuery(theme.breakpoints.up('md'), { noSsr: true })
+}
+
+// Set by RowList on desktop to the list's fallback column widths (see ListRow), so every card inside
+// renders as a compact row of its grid instead; null everywhere else.
+const RowLayoutContext = createContext<string | null>(null)
+
+/** Whether this card is inside a desktop RowList, and so should render as a ListRow. */
+export function useRowLayout() {
+  return useContext(RowLayoutContext) !== null
+}
 
 // The four core positions bestCorePosition ever returns - offered, in this order, by the
 // market's "search by suggested position" filter on every browsable listing tab.
@@ -144,17 +179,7 @@ export function MetaItem({ children }: { children: ReactNode }) {
 // name, position, rating), the skill strip, a labelled meta line, then a bottom row with the
 // price on the left and the actions on the right at a comfortable 44px height - so every
 // attribute is visible at every viewport width, without a table's columns disappearing on mobile.
-export function ListingCard({
-  player,
-  formerClub,
-  badge,
-  meta,
-  priceLabel,
-  priceValue,
-  salary,
-  extra,
-  actions,
-}: {
+interface ListingCardProps {
   player: Player
   formerClub?: string
   badge?: ReactNode
@@ -165,7 +190,15 @@ export function ListingCard({
   salary?: ReactNode
   extra?: ReactNode
   actions: ReactNode
-}) {
+}
+
+// Inside a desktop ListingList the same card renders as a ListingRow instead.
+export function ListingCard(props: ListingCardProps) {
+  const asRow = useRowLayout()
+  return asRow ? <ListingRow {...props} /> : <ListingCardStacked {...props} />
+}
+
+function ListingCardStacked({ player, formerClub, badge, meta, priceLabel, priceValue, salary, extra, actions }: ListingCardProps) {
   return (
     <Paper variant="outlined" sx={{ p: 1.5 }}>
       <Stack direction="row" spacing={0.75} sx={{ alignItems: 'flex-start' }}>
@@ -219,15 +252,243 @@ export function ListingCard({
   )
 }
 
+// A desktop list's default three columns: the main one (who, and what), a figure (the price) and
+// the actions. Every column but the first takes its widest entry, so every row lines up with the
+// header; rows are subgrids of the list. A browser without subgrid gets fixed widths instead.
+const LIST_COLUMNS = 'minmax(0, 1fr) max-content max-content'
+const FALLBACK_COLUMNS = 'minmax(0, 1fr) 160px 240px'
+const rowSx = (fallbackColumns: string) =>
+  ({
+    display: 'grid',
+    gridColumn: '1 / -1',
+    gridTemplateColumns: 'subgrid',
+    alignItems: 'center',
+    px: 1.5,
+    '@supports not (grid-template-columns: subgrid)': { gridTemplateColumns: fallbackColumns, columnGap: 2 },
+  }) as const
+
+/** One row of a desktop RowList: its children are the cells, one per column. */
+export function ListRow({ children, testId = 'listing-row' }: { children: ReactNode; testId?: string }) {
+  const fallbackColumns = useContext(RowLayoutContext) ?? FALLBACK_COLUMNS
+  return (
+    <Box data-testid={testId} sx={{ ...rowSx(fallbackColumns), py: 1, borderTop: 1, borderColor: 'divider', '&:hover': { bgcolor: 'action.hover' } }}>
+      {children}
+    </Box>
+  )
+}
+
+/** A full-width row of a desktop RowList, heading the rows under it (the player a group of offers is for). */
+export function ListGroupRow({ children }: { children: ReactNode }) {
+  return (
+    <Box
+      data-testid="listing-group"
+      sx={{ gridColumn: '1 / -1', px: 1.5, py: 0.75, borderTop: 1, borderColor: 'divider', bgcolor: 'action.hover' }}
+    >
+      {children}
+    </Box>
+  )
+}
+
+/**
+ * A market list. On a phone, the children (cards) stacked as always. On desktop (`useIsDesktop`),
+ * one outlined grid of compact rows under `header` (one cell per column); the cards inside see
+ * `useRowLayout()` and render as a ListRow. `columns` is the grid template, `fallbackColumns` the
+ * fixed widths for a browser without subgrid.
+ */
+export function RowList({
+  header,
+  columns = LIST_COLUMNS,
+  fallbackColumns = FALLBACK_COLUMNS,
+  phoneSpacing = 1,
+  children,
+}: {
+  header: ReactNode
+  columns?: string
+  fallbackColumns?: string
+  phoneSpacing?: number
+  children: ReactNode
+}) {
+  const desktop = useIsDesktop()
+  if (!desktop) {
+    return <Stack spacing={phoneSpacing}>{children}</Stack>
+  }
+  return (
+    <Paper
+      variant="outlined"
+      sx={{
+        display: 'grid',
+        gridTemplateColumns: columns,
+        columnGap: 2,
+        overflow: 'hidden',
+        '@supports not (grid-template-columns: subgrid)': { display: 'block' },
+      }}
+    >
+      <Box
+        data-testid="listing-header"
+        sx={{ ...rowSx(fallbackColumns), py: 0.75, typography: 'caption', fontWeight: 600, color: 'text.secondary' }}
+      >
+        {header}
+      </Box>
+      <RowLayoutContext.Provider value={fallbackColumns}>{children}</RowLayoutContext.Provider>
+    </Paper>
+  )
+}
+
+/** A right-aligned header cell (the figures' columns). */
+export function HeaderCellEnd({ children }: { children?: ReactNode }) {
+  return (
+    <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center', justifyContent: 'flex-end' }}>
+      {children}
+    </Stack>
+  )
+}
+
+// A listing as one compact desktop row (about a third of the card's height): name, position,
+// rating, follow star and the meta line on the first line, the skill strip, specialty and contract
+// facts on the second, then the price and the actions in their own columns. The column header
+// names the price, so the row leaves out its label.
+function ListingRow({ player, formerClub, badge, meta, priceValue, salary, extra, actions }: ListingCardProps) {
+  const { t } = useTranslation()
+  const theme = useTheme()
+  const rating = overallRating(player)
+  return (
+    <ListRow>
+      <Box sx={{ minWidth: 0 }}>
+        <Stack direction="row" useFlexGap sx={{ alignItems: 'center', flexWrap: 'wrap', columnGap: 0.75, rowGap: 0.25 }}>
+          <CountryFlag code={player.birthCountry} height={14} />
+          <Link component={RouterLink} to={`/player/${player.id}`} underline="hover" color="inherit" sx={{ fontWeight: 600, overflowWrap: 'anywhere' }}>
+            {player.firstName} {player.lastName}
+          </Link>
+          <Chip
+            size="small"
+            variant="outlined"
+            translate="no"
+            className="notranslate"
+            label={t(POSITION_SHORT_LABEL_KEYS[bestCorePosition(player)])}
+            sx={{ height: 20 }}
+          />
+          <Typography variant="subtitle2" sx={{ fontWeight: 700, color: ratingTierColor(rating, theme.palette) }}>
+            {rating}
+          </Typography>
+          {badge}
+          {/* One line tall, so the star's touch target overflows it instead of making the line taller. */}
+          <Box sx={{ display: 'flex', alignItems: 'center', height: '1.4em' }}>
+            <WatchToggle player={player} size="small" />
+          </Box>
+          {(formerClub || meta) && (
+            <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center', flexWrap: 'wrap', rowGap: 0.25, ml: 0.5 }}>
+              {formerClub && <MetaItem>{formerClub}</MetaItem>}
+              {formerClub && meta && <MetaDot />}
+              {meta}
+            </Stack>
+          )}
+        </Stack>
+        <Stack direction="row" useFlexGap sx={{ alignItems: 'center', flexWrap: 'wrap', columnGap: 1, rowGap: 0.5, mt: 0.5 }}>
+          <SkillChipsRow player={player} inline />
+          <SpecialtyChip specialty={player.specialty} dense />
+          <ContractMeta player={player} inline />
+        </Stack>
+      </Box>
+      <Box sx={{ textAlign: 'right' }}>
+        <Typography variant="subtitle1" component="div" sx={{ fontWeight: 700, lineHeight: 1.2 }}>
+          {priceValue}
+        </Typography>
+        {salary && (
+          <Typography variant="caption" color="text.secondary" component="div">
+            {salary}
+          </Typography>
+        )}
+        {extra}
+      </Box>
+      <Stack direction="row" spacing={1} sx={{ alignItems: 'center', justifyContent: 'flex-end' }}>
+        {actions}
+      </Stack>
+    </ListRow>
+  )
+}
+
+/** Header sort links for one column: clicking the current order flips its direction, any other
+ * switches to it. */
+export function HeaderSortLabels<T extends string>({ sort, options }: { sort: ListSort<T>; options: SortOption<T>[] }) {
+  return (
+    <>
+      {options.map((option) => {
+        const active = sort.value === option.value
+        return (
+          <TableSortLabel
+            key={option.value}
+            active={active}
+            direction={active ? sort.direction : 'desc'}
+            onClick={() => (active ? sort.onToggleDirection() : sort.onChange(option.value))}
+            sx={{ fontSize: 'inherit' }}
+          >
+            {option.label}
+          </TableSortLabel>
+        )
+      })}
+    </>
+  )
+}
+
+/**
+ * The players of a market list. On a phone, a stack of ListingCards as always; on desktop
+ * (`useIsDesktop`), one outlined list of compact rows under a header that names the columns and,
+ * with `sort`, orders the list by clicking a column's figure.
+ */
+export function ListingList<T extends string>({ priceLabel, sort, children }: { priceLabel: string; sort?: ListSort<T>; children: ReactNode }) {
+  const { t } = useTranslation()
+  const playerOptions = sort?.options.filter((option) => option.column !== 'price') ?? []
+  const priceOptions = sort?.options.filter((option) => option.column === 'price') ?? []
+  return (
+    <RowList
+      header={
+        <>
+          <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center', flexWrap: 'wrap' }}>
+            <span>{t('transfers.table.player')}</span>
+            {sort && <HeaderSortLabels sort={sort} options={playerOptions} />}
+          </Stack>
+          <HeaderCellEnd>
+            {sort && priceOptions.length > 0 ? <HeaderSortLabels sort={sort} options={priceOptions} /> : <span>{priceLabel}</span>}
+          </HeaderCellEnd>
+          <span />
+        </>
+      }
+    >
+      {children}
+    </RowList>
+  )
+}
+
+/** A market list's heading. On a phone the title sits above the search bar (`children`), as
+ * before; on desktop they share one row, with the number of players the filters let through. */
+export function MarketHeading({ title, count, children }: { title?: string; count?: number; children?: ReactNode }) {
+  const { t } = useTranslation()
+  return (
+    <Box sx={{ display: { md: 'flex' }, alignItems: 'center', columnGap: 2 }}>
+      {title && (
+        <Typography variant="subtitle1" component="h2" sx={{ fontWeight: 600, mb: 1 }}>
+          {title}
+        </Typography>
+      )}
+      {count !== undefined && (
+        <Typography variant="body2" color="text.secondary" sx={{ display: { xs: 'none', md: 'block' }, mb: 1 }}>
+          {t('transfers.filters.resultCount', { count })}
+        </Typography>
+      )}
+      {children}
+    </Box>
+  )
+}
+
 /** The public contract facts of a club's player (openspec/specs/release-clauses "Clause visibility
  * and notifications", pre-contracts "Last-season marker"): his release clause and whether he is in
  * the last season of his contract. Renders nothing for a player with neither. */
-export function ContractMeta({ player }: { player: Player }) {
+export function ContractMeta({ player, inline = false }: { player: Player; inline?: boolean }) {
   const { t } = useTranslation()
   const lastSeason = isLastSeason(player)
   if (player.releaseClause === undefined && !lastSeason) return null
   return (
-    <Stack direction="row" spacing={0.75} sx={{ flexWrap: 'wrap', alignItems: 'center', rowGap: 0.25, mt: 0.5 }}>
+    <Stack direction="row" spacing={0.75} sx={{ flexWrap: 'wrap', alignItems: 'center', rowGap: 0.25, mt: inline ? 0 : 0.5 }}>
       {player.releaseClause !== undefined && (
         <MetaItem>{t('transfers.releaseClause.meta', { fee: formatCurrency(player.releaseClause) })}</MetaItem>
       )}
@@ -252,7 +513,7 @@ export function FilterBar({
 }) {
   const { t } = useTranslation()
   return (
-    <Stack direction="row" spacing={1} sx={{ alignItems: 'center', mb: 1 }}>
+    <Stack direction="row" spacing={1} sx={{ alignItems: 'center', mb: 1, width: { md: 440 }, ml: { md: 'auto' } }}>
       <TextField
         label={t('transfers.filters.search')}
         value={search}
@@ -371,7 +632,7 @@ export function SortControl<T extends string>({
   onChange: (value: T) => void
   direction: SortDirection
   onToggleDirection: () => void
-  options: { value: T; label: string }[]
+  options: SortOption<T>[]
 }) {
   const { t } = useTranslation()
   return (

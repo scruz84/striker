@@ -1,10 +1,11 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { createTheme, ThemeProvider } from '@mui/material/styles'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { MemoryRouter, useLocation } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { FreeAgentListing, LoanListing, Player, TransferListing } from '../../api/types'
+import type { FreeAgentListing, LoanListing, Player, Trainer, TransferListing, TransferOffer } from '../../api/types'
 import i18n from '../../i18n'
+import { stubViewportWidth } from '../../testUtils/viewport'
 import { TransferMarketPage } from './TransferMarketPage'
 
 // openspec player-specialties "Market search by specialty". The market tabs load their whole list
@@ -16,7 +17,12 @@ const data = vi.hoisted(() => ({
   transfers: [] as TransferListing[],
   loans: [] as LoanListing[],
   freeAgents: [] as FreeAgentListing[],
+  received: [] as TransferOffer[],
+  sent: [] as TransferOffer[],
+  trainer: undefined as Trainer | undefined,
+  trainers: [] as Trainer[],
 }))
+const mutation = { mutate: vi.fn(), isPending: false, isError: false, reset: vi.fn() }
 vi.mock('../../api/hooks', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../../api/hooks')>()),
   useMe: () => ({ data: { id: 1 } }),
@@ -26,6 +32,21 @@ vi.mock('../../api/hooks', async (importOriginal) => ({
   useLoanListings: () => ({ isLoading: false, data: data.loans }),
   useFreeAgents: () => ({ isLoading: false, data: data.freeAgents }),
   useTransferMarketStats: () => ({ data: undefined }),
+  useOffersReceived: () => ({ isLoading: false, data: data.received }),
+  useOffersSent: () => ({ isLoading: false, data: data.sent }),
+  usePreContractsReceived: () => ({ data: [] }),
+  usePreContractsSent: () => ({ data: [] }),
+  useWithdrawPreContractOffer: () => mutation,
+  useAcceptOffer: () => mutation,
+  useRejectOffer: () => mutation,
+  useWithdrawOffer: () => mutation,
+  useAcceptCounterOffer: () => mutation,
+  useDeclineCounterOffer: () => mutation,
+  useCounterOffer: () => mutation,
+  useTeamTrainer: () => ({ isLoading: false, data: data.trainer }),
+  useAvailableTrainers: () => ({ isLoading: false, data: data.trainers }),
+  useHireTrainer: () => mutation,
+  useFireTrainer: () => mutation,
 }))
 vi.mock('../../components/WatchToggle', () => ({ WatchToggle: () => null }))
 vi.mock('../../components/confirmDialogContext', () => ({ useConfirm: () => vi.fn() }))
@@ -167,5 +188,116 @@ describe.each([
     expect(screen.getByTestId('where').textContent).not.toContain(expKey)
     expect(screen.getByTestId('where').textContent).not.toContain(leadKey)
     expect(shown()).toEqual(['Header', 'Quick', 'Maker', 'Plain', 'Keeper'])
+  })
+})
+
+// Desktop layout (from md, 900px): one outlined list of compact rows under a header whose column
+// labels sort the list; a phone keeps one card per player.
+describe.each([
+  ['transfers', 'tab=transfers', 'Price', 'tSort', 'tDir'],
+  ['loans', 'tab=loans', 'Duration', 'lSort', 'lDir'],
+  ['free agents', 'tab=freeAgents', 'Wage', 'faSort', 'faDir'],
+] as const)('desktop market list: %s tab', (_name, tabParam, priceHeader, sortKey, dirKey) => {
+  afterEach(() => vi.unstubAllGlobals())
+
+  it('keeps the stacked cards on a phone', () => {
+    stubViewportWidth(390)
+    renderMarket(`?${tabParam}`)
+    expect(screen.queryByTestId('listing-header')).not.toBeInTheDocument()
+    expect(screen.queryAllByTestId('listing-row')).toHaveLength(0)
+    expect(shown()).toEqual(['Header', 'Quick', 'Maker', 'Plain', 'Keeper'])
+  })
+
+  it('shows one compact row per player under a header, with the result count', () => {
+    stubViewportWidth(1440)
+    renderMarket(`?${tabParam}`)
+    expect(screen.getByTestId('listing-header')).toBeInTheDocument()
+    expect(screen.getAllByTestId('listing-row')).toHaveLength(5)
+    expect(shown()).toEqual(['Header', 'Quick', 'Maker', 'Plain', 'Keeper'])
+    expect(screen.getByText('5 players')).toBeInTheDocument()
+  })
+
+  it('sorts by a column header, and flips the direction on a second click', () => {
+    stubViewportWidth(1440)
+    renderMarket(`?${tabParam}`)
+    const header = () => within(screen.getByTestId('listing-header')).getByRole('button', { name: new RegExp(priceHeader) })
+    fireEvent.click(within(screen.getByTestId('listing-header')).getByRole('button', { name: /Age/ }))
+    expect(screen.getByTestId('where').textContent).toContain(`${sortKey}=age`)
+    fireEvent.click(header())
+    const where = screen.getByTestId('where').textContent ?? ''
+    // The free agents' default order is the wage, which leaves the URL; any other is written to it.
+    expect(where.includes(`${sortKey}=age`)).toBe(false)
+    fireEvent.click(header())
+    expect(screen.getByTestId('where').textContent).toContain(`${dirKey}=asc`)
+  })
+
+  it('orders the rows by the clicked column', () => {
+    stubViewportWidth(1440)
+    renderMarket(`?${tabParam}&${sortKey}=skill&${dirKey}=asc`)
+    const names = screen.getAllByTestId('listing-row').map((row) => row.querySelector('a')?.textContent)
+    // The keeper-like player has the lowest average of the seven skills.
+    expect(names[0]).toBe('Leo Keeper')
+  })
+})
+
+// Offers and Coaches tabs on desktop: compact rows instead of a card each.
+describe('desktop offers and coaches', () => {
+  afterEach(() => vi.unstubAllGlobals())
+  const offer = (offerId: number, lastName: string, fromTeamName: string, amount: number): TransferOffer => ({
+    offerId, player: player(offerId, lastName, 0), fromTeamId: 10 + offerId, fromTeamName, toTeamId: 1, toTeamName: 'Home FC',
+    amount, offeredWage: 1500, offeredYears: 2, createdAt: '2026-10-01T10:00:00Z', acceptableAt: '2026-10-01T12:00:00Z',
+  })
+
+  beforeEach(() => {
+    data.received = [offer(1, 'Vega', 'Low FC', 500000), offer(2, 'Vega', 'High FC', 900000), offer(3, 'Ruiz', 'Other FC', 300000)]
+    data.received[1].player = data.received[0].player
+    data.sent = [offer(4, 'Target', 'Home FC', 700000)]
+    data.trainer = { id: 1, firstName: 'Ana', lastName: 'Coach', skill: 60, wage: 2000 }
+    data.trainers = [
+      { id: 2, firstName: 'Low', lastName: 'Level', skill: 40, wage: 900 },
+      { id: 3, firstName: 'Top', lastName: 'Level', skill: 80, wage: 3000 },
+    ]
+  })
+
+  it('lists received offers under a row per player, the best first, and sent offers as rows', () => {
+    stubViewportWidth(1440)
+    renderMarket('?tab=offers')
+    expect(screen.getAllByTestId('listing-group').map((g) => g.textContent)).toEqual(['Leo Vega2 competing offers', 'Leo Ruiz'])
+    const rows = screen.getAllByTestId('offer-row').map((r) => r.textContent ?? '')
+    expect(rows).toHaveLength(4)
+    expect(rows[0]).toContain('High FC')
+    expect(rows[0]).toContain('Best offer')
+    expect(rows[1]).toContain('Low FC')
+    expect(rows[3]).toContain('Leo Target')
+  })
+
+  it('keeps the offer cards on a phone', () => {
+    stubViewportWidth(390)
+    renderMarket('?tab=offers')
+    expect(screen.queryByTestId('offer-row')).toBeNull()
+    expect(screen.getByText('High FC')).toBeInTheDocument()
+  })
+
+  it('shows the coach in post on one line and the market as sortable rows', () => {
+    stubViewportWidth(1440)
+    renderMarket('?tab=coaching')
+    expect(screen.getByTestId('current-coach').textContent).toContain('Ana Coach')
+    const names = () => screen.getAllByTestId('coach-row').map((r) => r.querySelector('p')?.textContent)
+    expect(names()).toEqual(['Top Level', 'Low Level'])
+    const header = within(screen.getByTestId('listing-header'))
+    fireEvent.click(header.getByRole('button', { name: /Skill/ }))
+    expect(names()).toEqual(['Low Level', 'Top Level'])
+    fireEvent.click(header.getByRole('button', { name: /Wage/ }))
+    expect(screen.getAllByTestId('coach-row')).toHaveLength(2)
+    // Sorting lives in the header on desktop, so the sort dropdown is gone.
+    expect(screen.queryByLabelText('Sort by')).toBeNull()
+  })
+
+  it('keeps the coach cards and the sort dropdown on a phone', () => {
+    stubViewportWidth(390)
+    renderMarket('?tab=coaching')
+    expect(screen.queryByTestId('coach-row')).toBeNull()
+    expect(screen.queryByTestId('current-coach')).toBeNull()
+    expect(screen.getByText('Top Level')).toBeInTheDocument()
   })
 })
