@@ -3,7 +3,8 @@ name: Docker images
 # Publishes the backend and frontend images to the GitHub Container Registry:
 #   ghcr.io/<owner>/striker-backend   (one image: svc, engine and init are its three commands)
 #   ghcr.io/<owner>/striker-frontend
-# for linux/amd64 and linux/arm64, tagged sha-<short commit> and, for main, latest.
+# for linux/amd64 and linux/arm64, tagged sha-<short commit> and, for main, latest. Releases add
+# their version tags to these images later, without rebuilding them (see release.yml).
 #
 # Runs after the CI workflow finishes green on a push to main (so an image is never published
 # for a commit with failing checks), and on demand from the Actions tab ("Run workflow"). A manual

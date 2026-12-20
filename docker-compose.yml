@@ -54,7 +54,7 @@ x-backend-env: &backend-env
 
 # svc, engine and init run the same image with a different command. `image` is the published
 # image (`docker compose pull`); `build` lets `docker compose up --build` build it from this
-# checkout instead. STRIKER_TAG picks the version: latest, or sha-<commit> to pin one.
+# checkout instead. STRIKER_TAG picks the version: latest, a release (0.4.2) or sha-<commit>.
 x-backend: &backend
   image: ghcr.io/scruz84/striker-backend:${STRIKER_TAG:-latest}
   build:
