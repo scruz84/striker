@@ -71,8 +71,9 @@ export function FinancesPage() {
         {t('finances.wageFactor', { factor: finances.wageFactor })}
       </Typography>
 
+      {/* Half and half from md, where the stadium's actions sit beside its figures instead of under them. */}
       <Grid container spacing={2} sx={{ mb: 2 }}>
-        <Grid size={{ xs: 12, sm: 8 }}>{finances.stadium && (
+        <Grid size={{ xs: 12, sm: 8, md: 6 }}>{finances.stadium && (
             <StadiumCard
               stadium={finances.stadium}
               recommendedTicketPrice={finances.recommendedTicketPrice}
@@ -80,7 +81,7 @@ export function FinancesPage() {
               openPriceDialog={searchParams.get('ticketPrice') === '1'}
             />
           )}</Grid>
-        <Grid size={{ xs: 12, sm: 4 }}>
+        <Grid size={{ xs: 12, sm: 4, md: 6 }}>
           <FanbaseCard fanbase={finances.fanbase} socios={finances.socios} />
         </Grid>
       </Grid>
@@ -297,70 +298,72 @@ export function StadiumCard({
 
   return (
     <Card sx={{ height: '100%' }}>
-      <CardContent>
-        <Typography variant="overline" color="text.secondary">
-          {t('finances.stadium')}
-        </Typography>
-        {editingName ? (
-          <Box component="form" onSubmit={handleRenameSubmit} sx={{ mb: 0.5 }}>
-            <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
-              <TextField
-                label={t('finances.stadiumNameLabel')}
+      <CardContent sx={{ display: { md: 'flex' }, gap: 2, alignItems: 'center' }}>
+        <Box sx={{ flex: 1, minWidth: 0 }}>
+          <Typography variant="overline" color="text.secondary">
+            {t('finances.stadium')}
+          </Typography>
+          {editingName ? (
+            <Box component="form" onSubmit={handleRenameSubmit} sx={{ mb: 0.5 }}>
+              <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
+                <TextField
+                  label={t('finances.stadiumNameLabel')}
+                  size="small"
+                  autoFocus
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                />
+                <Button type="submit" size="small" variant="outlined" disabled={renameStadium.isPending}>
+                  {t('common.save')}
+                </Button>
+              </Stack>
+            </Box>
+          ) : (
+            <Stack direction="row" spacing={0.5} sx={{ alignItems: 'center' }}>
+              <Typography variant="subtitle1">{stadium.name}</Typography>
+              <IconButton
                 size="small"
-                autoFocus
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-              />
-              <Button type="submit" size="small" variant="outlined" disabled={renameStadium.isPending}>
-                {t('common.save')}
-              </Button>
+                aria-label={t('finances.renameStadium')}
+                onClick={() => {
+                  setName(stadium.name)
+                  setEditingName(true)
+                }}
+              >
+                <EditIcon fontSize="inherit" />
+              </IconButton>
             </Stack>
-          </Box>
-        ) : (
-          <Stack direction="row" spacing={0.5} sx={{ alignItems: 'center' }}>
-            <Typography variant="subtitle1">{stadium.name}</Typography>
-            <IconButton
-              size="small"
-              aria-label={t('finances.renameStadium')}
-              onClick={() => {
-                setName(stadium.name)
-                setEditingName(true)
-              }}
-            >
-              <EditIcon fontSize="inherit" />
-            </IconButton>
+          )}
+          {renameStadium.isError && (
+            <Alert severity="error" sx={{ mb: 1 }}>
+              {t('finances.renameStadiumError')}
+            </Alert>
+          )}
+          <Stack direction="row" spacing={1} sx={{ alignItems: 'baseline' }}>
+            <Typography variant="stat" sx={{ fontSize: '1.75rem' }}>
+              {formatNumber(stadium.capacity)}
+            </Typography>
+            <Typography variant="caption" color="text.secondary">
+              {t('finances.seats')}
+            </Typography>
           </Stack>
-        )}
-        {renameStadium.isError && (
-          <Alert severity="error" sx={{ mb: 1 }}>
-            {t('finances.renameStadiumError')}
-          </Alert>
-        )}
-        <Stack direction="row" spacing={1} sx={{ alignItems: 'baseline' }}>
-          <Typography variant="stat" sx={{ fontSize: '1.75rem' }}>
-            {formatNumber(stadium.capacity)}
+          <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 1.5 }}>
+            {t('finances.maintenanceCost', { cost: formatCurrency(calculateStadiumMaintenanceCost(stadium.capacity)) })}
+            {' · '}
+            {t('finances.stadiumCard.currentPrice', { price: formatCurrency(stadium.ticketPrice) })}
           </Typography>
-          <Typography variant="caption" color="text.secondary">
-            {t('finances.seats')}
-          </Typography>
-        </Stack>
-        <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 1.5 }}>
-          {t('finances.maintenanceCost', { cost: formatCurrency(calculateStadiumMaintenanceCost(stadium.capacity)) })}
-          {' · '}
-          {t('finances.stadiumCard.currentPrice', { price: formatCurrency(stadium.ticketPrice) })}
-        </Typography>
-        {upgradePending && (
-          <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 1 }}>
-            {t('finances.expandInProgress', {
-              capacity: stadium.pendingCapacity === undefined ? undefined : formatNumber(stadium.pendingCapacity),
-              date: formatDateTime(stadium.upgradeCompletesAt ?? ''),
-            })}
-          </Typography>
-        )}
-        {upgradeStadium.isSuccess && <Alert severity="success" sx={{ mb: 1 }}>{t('finances.expandSuccess')}</Alert>}
-        {setTicketPrice.isSuccess && <Alert severity="success" sx={{ mb: 1 }}>{t('finances.ticketPriceSuccess')}</Alert>}
+          {upgradePending && (
+            <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 1 }}>
+              {t('finances.expandInProgress', {
+                capacity: stadium.pendingCapacity === undefined ? undefined : formatNumber(stadium.pendingCapacity),
+                date: formatDateTime(stadium.upgradeCompletesAt ?? ''),
+              })}
+            </Typography>
+          )}
+          {upgradeStadium.isSuccess && <Alert severity="success" sx={{ mb: 1 }}>{t('finances.expandSuccess')}</Alert>}
+          {setTicketPrice.isSuccess && <Alert severity="success" sx={{ mb: 1 }}>{t('finances.ticketPriceSuccess')}</Alert>}
+        </Box>
 
-        <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1}>
+        <Stack direction={{ xs: 'column', sm: 'row', md: 'column' }} spacing={1} sx={{ flexShrink: 0 }}>
           <Button variant="outlined" disabled={upgradePending} onClick={() => setDialog('expand')}>
             {t('finances.stadiumCard.expandButton')}
           </Button>
