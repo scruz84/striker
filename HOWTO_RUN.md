@@ -228,9 +228,9 @@ merge. From the repository's Actions tab, open "Release" -> "Run workflow", keep
 3. creates the git tag `vX.Y.Z` and a GitHub Release whose notes list the pull requests merged
    since the previous release.
 
-Wait until the CI and "Docker images" runs of the last merge have finished green: if that commit's
-images aren't published yet the run stops without creating anything, and can simply be started
-again. Release notes come from pull request titles, so a clear title is all they need; they can
+It can be started right after a merge: it waits (up to 20 minutes) for the CI and "Docker images"
+runs of that commit to publish its images. If one of them fails, or the wait runs out, it stops
+without creating anything, and can simply be started again once the images are there. Release notes come from pull request titles, so a clear title is all they need; they can
 still be edited on the release page afterwards.
 
 The images carry no secrets: every password, key and client id is passed in as an environment
