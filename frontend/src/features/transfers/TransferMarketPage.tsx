@@ -65,6 +65,8 @@ import {
   FilterBar,
   FilterSheet,
   ListingCard,
+  ListingList,
+  MarketHeading,
   MetaDot,
   MetaItem,
   PositionFilter,
@@ -76,6 +78,7 @@ import {
   usePersistedFilter,
   useFilterSheet,
   type ActiveFilter,
+  type ListSort,
   type SortDirection,
 } from './marketUi'
 import { CountryFlag } from '../../components/CountryFlag'
@@ -349,6 +352,20 @@ function TransfersTab() {
       return sortDir === 'asc' ? cmp : -cmp
     })
 
+  const sort: ListSort<TransferSortField> = {
+    value: sortField,
+    onChange: setSortField,
+    direction: sortDir,
+    onToggleDirection: () => setSortDir(sortDir === 'asc' ? 'desc' : 'asc'),
+    options: [
+      { value: 'listed', label: t('transfers.table.listed') },
+      { value: 'price', label: t('transfers.table.price'), column: 'price' },
+      { value: 'age', label: t('transfers.table.age') },
+      { value: 'skill', label: t('transfers.table.rating') },
+      { value: 'salary', label: t('transfers.table.salary'), column: 'price' },
+    ],
+  }
+
   const handleBuy = async (listing: TransferListing) => {
     const ok = await confirm({
       message: t('transfers.confirmBuy', {
@@ -365,13 +382,17 @@ function TransfersTab() {
 
   return (
     <Box>
-      <MarketStatsStrip />
-
-      <Stack direction="row" sx={{ justifyContent: 'flex-end', mb: 1.5 }}>
-        <Button variant="contained" onClick={() => setListOpen(true)} disabled={listablePlayers.length === 0}>
-          {t('transfers.listPlayer.title')}
-        </Button>
-      </Stack>
+      {/* On desktop the "list a player" button sits beside the stats instead of on a row of its own. */}
+      <Box sx={{ display: { md: 'flex' }, alignItems: 'center', columnGap: 2 }}>
+        <Box sx={{ flex: 1, minWidth: 0 }}>
+          <MarketStatsStrip />
+        </Box>
+        <Stack direction="row" sx={{ justifyContent: 'flex-end', mb: { xs: 1.5, md: 2 }, flexShrink: 0 }}>
+          <Button variant="contained" onClick={() => setListOpen(true)} disabled={listablePlayers.length === 0}>
+            {t('transfers.listPlayer.title')}
+          </Button>
+        </Stack>
+      </Box>
       <ListPlayerDialog open={listOpen} onClose={() => setListOpen(false)} players={listablePlayers} />
 
       {myListings.length > 0 && (
@@ -379,7 +400,7 @@ function TransfersTab() {
           <Typography variant="subtitle1" component="h2" sx={{ fontWeight: 600, mb: 1 }}>
             {t('transfers.yourListings')}
           </Typography>
-          <Stack spacing={1}>
+          <ListingList priceLabel={t('transfers.table.price')}>
             {myListings.map((listing) => (
               <ListingCard
                 key={listing.listingId}
@@ -401,13 +422,15 @@ function TransfersTab() {
                 }
               />
             ))}
-          </Stack>
+          </ListingList>
         </Box>
       )}
 
-      <Typography variant="subtitle1" component="h2" sx={{ fontWeight: 600, mb: 1 }}>
-        {t('transfers.market')}
-      </Typography>
+      <MarketHeading title={t('transfers.market')} count={marketListings.length > 0 ? filteredMarketListings.length : undefined}>
+        {marketListings.length > 0 && (
+          <FilterBar search={search} onSearch={setSearch} activeCount={activeFilters.length} onOpenFilters={sheet.show} />
+        )}
+      </MarketHeading>
       {marketListings.length === 0 ? (
         <EmptyState
           icon={<StorefrontOutlinedIcon fontSize="inherit" />}
@@ -416,7 +439,6 @@ function TransfersTab() {
         />
       ) : (
         <>
-          <FilterBar search={search} onSearch={setSearch} activeCount={activeFilters.length} onOpenFilters={sheet.show} />
           <ActiveFilterChips filters={activeFilters} />
           <FilterSheet
             open={sheet.open}
@@ -425,19 +447,7 @@ function TransfersTab() {
             onClear={clearFilters}
             hasActiveFilters={activeFilters.length > 0}
           >
-            <SortControl<TransferSortField>
-              value={sortField}
-              onChange={setSortField}
-              direction={sortDir}
-              onToggleDirection={() => setSortDir(sortDir === 'asc' ? 'desc' : 'asc')}
-              options={[
-                { value: 'listed', label: t('transfers.table.listed') },
-                { value: 'price', label: t('transfers.table.price') },
-                { value: 'age', label: t('transfers.table.age') },
-                { value: 'skill', label: t('transfers.table.rating') },
-                { value: 'salary', label: t('transfers.table.salary') },
-              ]}
-            />
+            <SortControl<TransferSortField> {...sort} />
             <PositionFilter value={position} onChange={setPosition} />
             <SpecialtyFilter value={specialties} onChange={setSpecialties} />
             <RangeFields label={t('transfers.filters.age')} min={minAge} max={maxAge} onMin={setMinAge} onMax={setMaxAge} />
@@ -455,7 +465,7 @@ function TransfersTab() {
               resetKey={JSON.stringify([search, minAge, maxAge, minPrice, maxPrice, minSkill, maxSkill, skillField, minSkillValue, minCaps, minExperience, minLeadership, position, sortField, sortDir])}
             >
               {(pageListings) => (
-                <Stack spacing={1}>
+                <ListingList priceLabel={t('transfers.table.price')} sort={sort}>
                   {pageListings.map((listing) => (
                     <ListingCard
                       key={listing.listingId}
@@ -483,7 +493,7 @@ function TransfersTab() {
                       actions={<MarketListingActions listing={listing} onBuy={handleBuy} buyPending={buyListing.isPending} />}
                     />
                   ))}
-                </Stack>
+                </ListingList>
               )}
             </Paginated>
           )}
@@ -816,6 +826,19 @@ function LoansTab() {
       return sortDir === 'asc' ? cmp : -cmp
     })
 
+  const sort: ListSort<LoanSortField> = {
+    value: sortField,
+    onChange: setSortField,
+    direction: sortDir,
+    onToggleDirection: () => setSortDir(sortDir === 'asc' ? 'desc' : 'asc'),
+    options: [
+      { value: 'listed', label: t('transfers.table.listed') },
+      { value: 'duration', label: t('transfers.table.duration'), column: 'price' },
+      { value: 'age', label: t('transfers.table.age') },
+      { value: 'skill', label: t('transfers.table.rating') },
+    ],
+  }
+
   const handleAcceptLoan = async (listing: LoanListing) => {
     const name = `${listing.player.firstName} ${listing.player.lastName}`
     const message = listing.loanFee
@@ -841,7 +864,7 @@ function LoansTab() {
           <Typography variant="subtitle1" component="h2" sx={{ fontWeight: 600, mb: 1 }}>
             {t('transfers.yourLoanListings')}
           </Typography>
-          <Stack spacing={1}>
+          <ListingList priceLabel={t('transfers.table.duration')}>
             {myListings.map((listing) => (
               <LoanCard
                 key={listing.listingId}
@@ -853,18 +876,19 @@ function LoansTab() {
                 }
               />
             ))}
-          </Stack>
+          </ListingList>
         </Box>
       )}
 
-      <Typography variant="subtitle1" component="h2" sx={{ fontWeight: 600, mb: 1 }}>
-        {t('transfers.loanMarket')}
-      </Typography>
+      <MarketHeading title={t('transfers.loanMarket')} count={marketListings.length > 0 ? filteredMarketListings.length : undefined}>
+        {marketListings.length > 0 && (
+          <FilterBar search={search} onSearch={setSearch} activeCount={activeFilters.length} onOpenFilters={sheet.show} />
+        )}
+      </MarketHeading>
       {marketListings.length === 0 ? (
         <EmptyState compact title={t('transfers.noLoanListings')} />
       ) : (
         <>
-          <FilterBar search={search} onSearch={setSearch} activeCount={activeFilters.length} onOpenFilters={sheet.show} />
           <ActiveFilterChips filters={activeFilters} />
           <FilterSheet
             open={sheet.open}
@@ -873,18 +897,7 @@ function LoansTab() {
             onClear={clearFilters}
             hasActiveFilters={activeFilters.length > 0}
           >
-            <SortControl<LoanSortField>
-              value={sortField}
-              onChange={setSortField}
-              direction={sortDir}
-              onToggleDirection={() => setSortDir(sortDir === 'asc' ? 'desc' : 'asc')}
-              options={[
-                { value: 'listed', label: t('transfers.table.listed') },
-                { value: 'duration', label: t('transfers.table.duration') },
-                { value: 'age', label: t('transfers.table.age') },
-                { value: 'skill', label: t('transfers.table.rating') },
-              ]}
-            />
+            <SortControl<LoanSortField> {...sort} />
             <PositionFilter value={position} onChange={setPosition} />
             <SpecialtyFilter value={specialties} onChange={setSpecialties} />
             <RangeFields label={t('transfers.filters.age')} min={minAge} max={maxAge} onMin={setMinAge} onMax={setMaxAge} />
@@ -918,7 +931,7 @@ function LoansTab() {
               resetKey={JSON.stringify([search, minAge, maxAge, maxDuration, skillField, minSkillValue, minCaps, minExperience, minLeadership, position, sortField, sortDir])}
             >
               {(pageListings) => (
-                <Stack spacing={1}>
+                <ListingList priceLabel={t('transfers.table.duration')} sort={sort}>
                   {pageListings.map((listing) => (
                     <LoanCard
                       key={listing.listingId}
@@ -930,7 +943,7 @@ function LoansTab() {
                       }
                     />
                   ))}
-                </Stack>
+                </ListingList>
               )}
             </Paginated>
           )}
@@ -1243,6 +1256,18 @@ function FreeAgentsTab() {
       return sortDir === 'asc' ? cmp : -cmp
     })
 
+  const sort: ListSort<FreeAgentSortField> = {
+    value: sortField,
+    onChange: setSortField,
+    direction: sortDir,
+    onToggleDirection: () => setSortDir(sortDir === 'asc' ? 'desc' : 'asc'),
+    options: [
+      { value: 'wage', label: t('transfers.freeAgents.wage'), column: 'price' },
+      { value: 'age', label: t('transfers.table.age') },
+      { value: 'skill', label: t('transfers.table.rating') },
+    ],
+  }
+
   return (
     <Box>
       <Alert severity="info" sx={{ mb: 2 }}>
@@ -1252,7 +1277,9 @@ function FreeAgentsTab() {
         <EmptyState compact title={t('transfers.freeAgents.none')} />
       ) : (
         <>
-          <FilterBar search={search} onSearch={setSearch} activeCount={activeFilters.length} onOpenFilters={sheet.show} />
+          <MarketHeading count={filteredFreeAgents.length}>
+            <FilterBar search={search} onSearch={setSearch} activeCount={activeFilters.length} onOpenFilters={sheet.show} />
+          </MarketHeading>
           <ActiveFilterChips filters={activeFilters} />
           <FilterSheet
             open={sheet.open}
@@ -1261,17 +1288,7 @@ function FreeAgentsTab() {
             onClear={clearFilters}
             hasActiveFilters={activeFilters.length > 0}
           >
-            <SortControl<FreeAgentSortField>
-              value={sortField}
-              onChange={setSortField}
-              direction={sortDir}
-              onToggleDirection={() => setSortDir(sortDir === 'asc' ? 'desc' : 'asc')}
-              options={[
-                { value: 'wage', label: t('transfers.freeAgents.wage') },
-                { value: 'age', label: t('transfers.table.age') },
-                { value: 'skill', label: t('transfers.table.rating') },
-              ]}
-            />
+            <SortControl<FreeAgentSortField> {...sort} />
             <PositionFilter value={position} onChange={setPosition} />
             <SpecialtyFilter value={specialties} onChange={setSpecialties} />
             <RangeFields label={t('transfers.filters.age')} min={minAge} max={maxAge} onMin={setMinAge} onMax={setMaxAge} />
@@ -1287,7 +1304,7 @@ function FreeAgentsTab() {
               resetKey={JSON.stringify([search, minAge, maxAge, skillField, minSkillValue, minCaps, minExperience, minLeadership, position, sortField, sortDir])}
             >
               {(pageFreeAgents) => (
-                <Stack spacing={1}>
+                <ListingList priceLabel={t('transfers.freeAgents.wage')} sort={sort}>
                   {pageFreeAgents.map((player) => (
                     <ListingCard
                       key={player.id}
@@ -1318,7 +1335,7 @@ function FreeAgentsTab() {
                       }
                     />
                   ))}
-                </Stack>
+                </ListingList>
               )}
             </Paginated>
           )}

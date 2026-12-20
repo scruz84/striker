@@ -1,10 +1,11 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { createTheme, ThemeProvider } from '@mui/material/styles'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { MemoryRouter, useLocation } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { FreeAgentListing, LoanListing, Player, TransferListing } from '../../api/types'
 import i18n from '../../i18n'
+import { stubViewportWidth } from '../../testUtils/viewport'
 import { TransferMarketPage } from './TransferMarketPage'
 
 // openspec player-specialties "Market search by specialty". The market tabs load their whole list
@@ -167,5 +168,54 @@ describe.each([
     expect(screen.getByTestId('where').textContent).not.toContain(expKey)
     expect(screen.getByTestId('where').textContent).not.toContain(leadKey)
     expect(shown()).toEqual(['Header', 'Quick', 'Maker', 'Plain', 'Keeper'])
+  })
+})
+
+// Desktop layout (from md, 900px): one outlined list of compact rows under a header whose column
+// labels sort the list; a phone keeps one card per player.
+describe.each([
+  ['transfers', 'tab=transfers', 'Price', 'tSort', 'tDir'],
+  ['loans', 'tab=loans', 'Duration', 'lSort', 'lDir'],
+  ['free agents', 'tab=freeAgents', 'Wage', 'faSort', 'faDir'],
+] as const)('desktop market list: %s tab', (_name, tabParam, priceHeader, sortKey, dirKey) => {
+  afterEach(() => vi.unstubAllGlobals())
+
+  it('keeps the stacked cards on a phone', () => {
+    stubViewportWidth(390)
+    renderMarket(`?${tabParam}`)
+    expect(screen.queryByTestId('listing-header')).not.toBeInTheDocument()
+    expect(screen.queryAllByTestId('listing-row')).toHaveLength(0)
+    expect(shown()).toEqual(['Header', 'Quick', 'Maker', 'Plain', 'Keeper'])
+  })
+
+  it('shows one compact row per player under a header, with the result count', () => {
+    stubViewportWidth(1440)
+    renderMarket(`?${tabParam}`)
+    expect(screen.getByTestId('listing-header')).toBeInTheDocument()
+    expect(screen.getAllByTestId('listing-row')).toHaveLength(5)
+    expect(shown()).toEqual(['Header', 'Quick', 'Maker', 'Plain', 'Keeper'])
+    expect(screen.getByText('5 players')).toBeInTheDocument()
+  })
+
+  it('sorts by a column header, and flips the direction on a second click', () => {
+    stubViewportWidth(1440)
+    renderMarket(`?${tabParam}`)
+    const header = () => within(screen.getByTestId('listing-header')).getByRole('button', { name: new RegExp(priceHeader) })
+    fireEvent.click(within(screen.getByTestId('listing-header')).getByRole('button', { name: /Age/ }))
+    expect(screen.getByTestId('where').textContent).toContain(`${sortKey}=age`)
+    fireEvent.click(header())
+    const where = screen.getByTestId('where').textContent ?? ''
+    // The free agents' default order is the wage, which leaves the URL; any other is written to it.
+    expect(where.includes(`${sortKey}=age`)).toBe(false)
+    fireEvent.click(header())
+    expect(screen.getByTestId('where').textContent).toContain(`${dirKey}=asc`)
+  })
+
+  it('orders the rows by the clicked column', () => {
+    stubViewportWidth(1440)
+    renderMarket(`?${tabParam}&${sortKey}=skill&${dirKey}=asc`)
+    const names = screen.getAllByTestId('listing-row').map((row) => row.querySelector('a')?.textContent)
+    // The keeper-like player has the lowest average of the seven skills.
+    expect(names[0]).toBe('Leo Keeper')
   })
 })

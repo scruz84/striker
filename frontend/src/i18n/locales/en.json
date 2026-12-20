@@ -755,6 +755,8 @@
       "minCaps": "Min caps",
       "capsCount_one": "{{count}} cap",
       "capsCount_other": "{{count}} caps",
+      "resultCount_one": "{{count}} player",
+      "resultCount_other": "{{count}} players",
       "position": "Position",
       "allPositions": "All positions",
       "any": "Any",

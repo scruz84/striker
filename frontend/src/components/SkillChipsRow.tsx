@@ -37,9 +37,10 @@ function StatChip({ labelKey, value }: { labelKey: string; value: number }) {
 // profile, in far less vertical space than PlayerStatsPopover's full-width SkillBar rows. Stamina/
 // Form are appended after the seven skills rather than mixed in among them - they're conceptually
 // different (see CONDITION_FIELDS) even though they share the same scale and coloring.
-export function SkillChipsRow({ player }: { player: Player }) {
+// `inline` drops the strip's top margin, for the desktop market row that lines it up with other chips.
+export function SkillChipsRow({ player, inline = false }: { player: Player; inline?: boolean }) {
   return (
-    <Stack direction="row" spacing={0.5} sx={{ flexWrap: 'wrap', rowGap: 0.5, mt: 0.5 }}>
+    <Stack direction="row" spacing={0.5} sx={{ flexWrap: 'wrap', rowGap: 0.5, mt: inline ? 0 : 0.5 }}>
       {SKILL_FIELDS.map((field) => (
         <StatChip key={field} labelKey={SKILL_SHORT_LABEL_KEYS[field]} value={player[field]} />
       ))}
