@@ -4,6 +4,8 @@ import Typography from '@mui/material/Typography'
 import { POSITION_GOALKEEPER, type Lineup, type Player, type MatchInstant } from '../../api/types'
 import { TeamNameLink } from '../../components/TeamNameLink'
 import { MatchHeadToHeadPitch } from './MatchHeadToHeadPitch'
+import { LandscapePitchHeader, useLandscapePitch } from './landscapePitch'
+import { useTwoColumnMatch } from './matchLayout'
 import { matchTimeline } from '../../utils/matchMinute'
 import { MatchMinuteZoneComparison } from './MatchMinuteZoneComparison'
 import { MentalityLabel } from './MentalityLabel'
@@ -50,12 +52,15 @@ export function Lineups({
   // scrub player ratings - not just the kickoff snapshot this used to be frozen at. A match without
   // stored instants (one played before they were stored) simply skips this panel and shows only the
   // pitch.
+  const landscape = useLandscapePitch()
+  // Pitch and zone duel side by side only where the pitch keeps its room (see TWO_COLUMN_MATCH_MIN_WIDTH).
+  const twoColumn = useTwoColumnMatch()
   const zoneHistory = matchInstants && matchInstants.length > 0 ? matchInstants : null
 
   return (
     <Grid container spacing={3}>
       {zoneHistory && (
-        <Grid size={{ xs: 12, md: 5 }}>
+        <Grid size={twoColumn ? 5 : 12} sx={{ order: { xs: 1, sm: 2 } }}>
           <MatchMinuteZoneComparison
             homeId={homeId}
             homeName={homeName}
@@ -68,12 +73,24 @@ export function Lineups({
           />
         </Grid>
       )}
-      <Grid size={{ xs: 12, md: zoneHistory ? 7 : 12 }}>
-        <Box sx={{ maxWidth: 380, mx: 'auto' }}>
-          <Typography variant="subtitle1" gutterBottom sx={{ textAlign: 'center' }}>
-            <TeamNameLink teamId={awayId}>{awayName}</TeamNameLink>
-            <MentalityLabel mentality={awayLineup?.mentality} />
-          </Typography>
+      <Grid size={twoColumn && zoneHistory ? 7 : 12} sx={{ order: { xs: 2, sm: 1 } }}>
+        <Box sx={landscape ? undefined : { maxWidth: 380, mx: 'auto' }}>
+          {landscape && (
+            <LandscapePitchHeader
+              homeId={homeId}
+              homeName={homeName}
+              homeMentality={homeLineup?.mentality}
+              awayId={awayId}
+              awayName={awayName}
+              awayMentality={awayLineup?.mentality}
+            />
+          )}
+          {!landscape && (
+            <Typography variant="subtitle1" gutterBottom sx={{ textAlign: 'center' }}>
+              <TeamNameLink teamId={awayId}>{awayName}</TeamNameLink>
+              <MentalityLabel mentality={awayLineup?.mentality} />
+            </Typography>
+          )}
           <MatchHeadToHeadPitch
             homeLineup={homeLineup}
             homePlayers={homePlayers}
@@ -81,10 +98,12 @@ export function Lineups({
             awayPlayers={awayPlayers}
             ratings={ratings}
           />
-          <Typography variant="subtitle1" sx={{ textAlign: 'center' }}>
-            <TeamNameLink teamId={homeId}>{homeName}</TeamNameLink>
-            <MentalityLabel mentality={homeLineup?.mentality} />
-          </Typography>
+          {!landscape && (
+            <Typography variant="subtitle1" sx={{ textAlign: 'center' }}>
+              <TeamNameLink teamId={homeId}>{homeName}</TeamNameLink>
+              <MentalityLabel mentality={homeLineup?.mentality} />
+            </Typography>
+          )}
         </Box>
       </Grid>
     </Grid>

@@ -193,3 +193,27 @@ export function layoutHeadToHeadSlots(
   const away = layoutPitchSlots(awayCounts, false, true).map((slot) => ({ ...slot, y: PITCH_HEIGHT_EDITOR - slot.y }))
   return { home, away }
 }
+
+// Landscape head-to-head canvas (desktop/tablet): the same two formations turned onto their side so a
+// wide screen is not left with a 980px-tall portrait pitch and empty margins. 700 units along the
+// pitch (home's goal on the left, away's on the right), 420 across - tall enough that the densest
+// row (a 5-across midfield) keeps a chip's height between neighbours.
+export const PITCH_WIDTH_LANDSCAPE = 700
+export const PITCH_HEIGHT_LANDSCAPE = 420
+
+/** layoutHeadToHeadSlots turned onto its side: the portrait layout's depth (y, 0..PITCH_HEIGHT_HEAD_TO_HEAD)
+ * becomes the distance from the left goal line - home's own goal on the left, so its formation reads
+ * left to right - and its width (x, 0..PITCH_WIDTH) is spread over the pitch's 400-unit height with a
+ * team's own left on top, the same non-mirrored convention as the portrait view. */
+export function layoutHeadToHeadSlotsLandscape(
+  homeCounts: Partial<Record<number, number>>,
+  awayCounts: Partial<Record<number, number>>,
+): HeadToHeadSlots {
+  const turn = (slot: PitchSlot): PitchSlot => ({
+    ...slot,
+    x: (1 - slot.y / PITCH_HEIGHT_HEAD_TO_HEAD) * PITCH_WIDTH_LANDSCAPE,
+    y: (slot.x / PITCH_WIDTH) * PITCH_HEIGHT_LANDSCAPE,
+  })
+  const { home, away } = layoutHeadToHeadSlots(homeCounts, awayCounts)
+  return { home: home.map(turn), away: away.map(turn) }
+}

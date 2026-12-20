@@ -9,7 +9,7 @@ import {
   POSITION_MIDFIELD,
   POSITION_STRIKER,
 } from '../../api/types'
-import { labelMaxWidth, layoutPitchSlots, PITCH_WIDTH } from './pitchLayout'
+import { labelMaxWidth, layoutHeadToHeadSlotsLandscape, layoutPitchSlots, PITCH_HEIGHT_LANDSCAPE, PITCH_WIDTH, PITCH_WIDTH_LANDSCAPE } from './pitchLayout'
 
 const slotsOf = (formation: number) => layoutPitchSlots(FORMATION_POSITION_COUNTS[formation], true, true)
 const find = (slots: ReturnType<typeof slotsOf>, position: number, slotIndex = 0) => slots.find((s) => s.position === position && s.slotIndex === slotIndex)!
@@ -54,5 +54,33 @@ describe('labelMaxWidth', () => {
     const others = slots.filter((s) => Math.abs(s.y - centre.y) >= 1)
     expect(others.length).toBeGreaterThan(0)
     expect(labelMaxWidth(slots, centre, 60, 76)).toBe(labelMaxWidth(slots.filter((s) => Math.abs(s.y - centre.y) < 1), centre, 60, 76))
+  })
+})
+
+describe('layoutHeadToHeadSlotsLandscape', () => {
+  const counts = FORMATION_POSITION_COUNTS[FORMATION_THREE_FIVE_TWO]
+  const { home, away } = layoutHeadToHeadSlotsLandscape(counts, counts)
+
+  it('keeps every slot inside the canvas', () => {
+    for (const slot of [...home, ...away]) {
+      expect(slot.x).toBeGreaterThan(0)
+      expect(slot.x).toBeLessThan(PITCH_WIDTH_LANDSCAPE)
+      expect(slot.y).toBeGreaterThan(0)
+      expect(slot.y).toBeLessThan(PITCH_HEIGHT_LANDSCAPE)
+    }
+  })
+
+  it('puts home on the left half with its goalkeeper nearest its own goal, and away mirrored on the right', () => {
+    expect(home.every((slot) => slot.x < PITCH_WIDTH_LANDSCAPE / 2)).toBe(true)
+    expect(away.every((slot) => slot.x > PITCH_WIDTH_LANDSCAPE / 2)).toBe(true)
+    expect(Math.min(...home.map((s) => s.x))).toBe(find(home, POSITION_GOALKEEPER).x)
+    expect(Math.max(...away.map((s) => s.x))).toBe(find(away, POSITION_GOALKEEPER).x)
+  })
+
+  it('lines the rows up goalkeeper, defense, midfield, strikers away from the own goal', () => {
+    const [gk, defense, midfield, striker] = [POSITION_GOALKEEPER, POSITION_DEFENSE, POSITION_MIDFIELD, POSITION_STRIKER].map((p) => find(home, p).x)
+    expect(gk).toBeLessThan(defense)
+    expect(defense).toBeLessThan(midfield)
+    expect(midfield).toBeLessThan(striker)
   })
 })

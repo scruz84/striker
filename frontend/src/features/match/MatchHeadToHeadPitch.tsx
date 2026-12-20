@@ -4,7 +4,16 @@ import { useTranslation } from 'react-i18next'
 import type { Lineup, Player } from '../../api/types'
 import { FORMATION_POSITION_COUNTS, FORMATION_BALANCED, POSITION_LABEL_KEYS } from '../../api/types'
 import { PitchField, PitchSlotPosition } from '../../components/pitch/PitchField'
-import { layoutHeadToHeadSlots, PITCH_HEIGHT_HEAD_TO_HEAD, labelMaxWidth, type PitchSlot } from '../../components/pitch/pitchLayout'
+import {
+  layoutHeadToHeadSlots,
+  layoutHeadToHeadSlotsLandscape,
+  PITCH_HEIGHT_HEAD_TO_HEAD,
+  PITCH_HEIGHT_LANDSCAPE,
+  PITCH_WIDTH_LANDSCAPE,
+  labelMaxWidth,
+  type PitchSlot,
+} from '../../components/pitch/pitchLayout'
+import { useLandscapePitch } from './landscapePitch'
 import { MatchPitchChip, slotIndexWithinPosition } from './MatchPitchChip'
 
 interface MatchHeadToHeadPitchProps {
@@ -21,6 +30,7 @@ interface MatchHeadToHeadPitchProps {
  * pitch. See pitchLayout.layoutHeadToHeadSlots for the coordinate math. */
 export function MatchHeadToHeadPitch({ homeLineup, homePlayers, awayLineup, awayPlayers, ratings }: MatchHeadToHeadPitchProps) {
   const { t } = useTranslation()
+  const landscape = useLandscapePitch()
 
   if (!homeLineup || !homePlayers || !awayLineup || !awayPlayers || homeLineup.positions.length === 0 || awayLineup.positions.length === 0) {
     return (
@@ -32,12 +42,12 @@ export function MatchHeadToHeadPitch({ homeLineup, homePlayers, awayLineup, away
 
   const homeCounts = FORMATION_POSITION_COUNTS[homeLineup.formation] ?? FORMATION_POSITION_COUNTS[FORMATION_BALANCED]
   const awayCounts = FORMATION_POSITION_COUNTS[awayLineup.formation] ?? FORMATION_POSITION_COUNTS[FORMATION_BALANCED]
-  const { home: homeSlots, away: awaySlots } = layoutHeadToHeadSlots(homeCounts, awayCounts)
+  const { home: homeSlots, away: awaySlots } = (landscape ? layoutHeadToHeadSlotsLandscape : layoutHeadToHeadSlots)(homeCounts, awayCounts)
 
   return (
-    <PitchField height={PITCH_HEIGHT_HEAD_TO_HEAD}>
-      {renderTeamSlots(homeSlots, homeLineup, homePlayers, t, ratings)}
-      {renderTeamSlots(awaySlots, awayLineup, awayPlayers, t, ratings)}
+    <PitchField height={PITCH_HEIGHT_HEAD_TO_HEAD} orientation={landscape ? 'landscape' : 'portrait'} maxWidth={landscape ? 900 : 420}>
+      {renderTeamSlots(homeSlots, homeLineup, homePlayers, t, landscape, ratings)}
+      {renderTeamSlots(awaySlots, awayLineup, awayPlayers, t, landscape, ratings)}
     </PitchField>
   )
 }
@@ -47,6 +57,7 @@ function renderTeamSlots(
   lineup: Lineup,
   players: Record<string, Player>,
   t: (key: string) => string,
+  landscape: boolean,
   ratings?: Record<string, number> | null,
 ) {
   const playerIdBySlot = new Map<string, number>()
@@ -63,14 +74,16 @@ function renderTeamSlots(
         key={`${lineup.teamId}-${slot.position}-${slot.slotIndex}`}
         x={slot.x}
         y={slot.y}
-        pitchHeight={PITCH_HEIGHT_HEAD_TO_HEAD}
+        pitchHeight={landscape ? PITCH_HEIGHT_LANDSCAPE : PITCH_HEIGHT_HEAD_TO_HEAD}
+        pitchWidth={landscape ? PITCH_WIDTH_LANDSCAPE : undefined}
       >
         {player ? (
           <MatchPitchChip
             player={player}
             rating={rating}
             captain={lineup.captainId !== undefined && lineup.captainId === playerId}
-            nameMaxWidth={labelMaxWidth(slots, slot, 68, 84)}
+            // Landscape: a row's neighbours sit above and below, so a name can only grow into the gap to the next row.
+            nameMaxWidth={landscape ? 'max(68px, min(88px, 10cqw))' : labelMaxWidth(slots, slot, 68, 84)}
           />
         ) : (
           <Box
