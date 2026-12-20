@@ -14,6 +14,8 @@ import ToggleButton from '@mui/material/ToggleButton'
 import ToggleButtonGroup from '@mui/material/ToggleButtonGroup'
 import Typography from '@mui/material/Typography'
 import ContentCopyIcon from '@mui/icons-material/ContentCopy'
+import { useTheme } from '@mui/material/styles'
+import useMediaQuery from '@mui/material/useMediaQuery'
 import { useTranslation } from 'react-i18next'
 import {
   FORMATION_LABEL_KEYS,
@@ -31,6 +33,7 @@ import {
   type Player,
 } from '../../api/types'
 import { bestCorePosition } from '../../utils/playerRating'
+import { useIsDesktop } from '../../components/RowList'
 import { LineupRatingCard, LineupRatingSummary } from './LineupRatingCard'
 import { LineupSaveBar } from './LineupSaveBar'
 import { LoadPreviousLineupControl } from './LoadPreviousLineupControl'
@@ -251,7 +254,62 @@ export function MatchLineupForm({
   useUnsavedChangesGuard(dirty)
 
   const [copyOpen, setCopyOpen] = useState(false)
+  // Desktop (from md): formation, mentality and copy share one toolbar row and the team rating sits
+  // above the bench; from lg the pitch and the bench split the width and the bench rows are one
+  // line each, so the whole squad sits beside the pitch. A phone keeps its own layout.
+  const desktop = useIsDesktop()
+  const theme = useTheme()
+  const wide = useMediaQuery(theme.breakpoints.up('lg'), { noSsr: true })
   const selectedPlayer = selectedPlayerId === null ? undefined : players.find((p) => p.id === selectedPlayerId)
+
+  const formationSelect = (
+    <FormControl sx={{ flex: { sm: 1 }, minWidth: 0, maxWidth: { sm: 280 } }}>
+      <InputLabel id="match-formation-label">{t('lineup.formation')}</InputLabel>
+      <Select labelId="match-formation-label" label={t('lineup.formation')} value={formation} onChange={handleFormationChange}>
+        {Object.keys(FORMATION_LABEL_KEYS).map((value) => (
+          <MenuItem key={value} value={Number(value)}>
+            {t(FORMATION_LABEL_KEYS[Number(value)])}
+          </MenuItem>
+        ))}
+      </Select>
+    </FormControl>
+  )
+  const copyButton = (
+    <Button
+      variant={copyOpen ? 'contained' : 'outlined'}
+      startIcon={<ContentCopyIcon />}
+      onClick={() => setCopyOpen((open) => !open)}
+      aria-expanded={copyOpen}
+      sx={{ flexShrink: 0 }}
+    >
+      {t('lineup.copyFromMatch')}
+    </Button>
+  )
+  const mentalityLabel = (
+    <Typography variant="caption" color="text.secondary" component="div" id="match-mentality-label" sx={{ flexShrink: 0 }}>
+      {t('lineup.mentality.label')}
+    </Typography>
+  )
+  const mentalityToggle = (
+    <ToggleButtonGroup
+      value={mentality}
+      exclusive
+      size="small"
+      fullWidth
+      aria-labelledby="match-mentality-label"
+      onChange={(_, value: number | null) => {
+        if (value !== null) setMentality(value)
+      }}
+      sx={{ maxWidth: { sm: 360 }, '& .MuiToggleButton-root': { py: 0.25, px: 0.75, minHeight: 32, [TOUCH]: { minHeight: 44 }, textTransform: 'none', lineHeight: 1.2 } }}
+    >
+      {[MENTALITY_DEFENSIVE, MENTALITY_BALANCED, MENTALITY_ATTACKING].map((value) => (
+        <ToggleButton key={value} value={value}>
+          {t(`lineup.mentality.${MENTALITY_KEYS[value]}`)}
+        </ToggleButton>
+      ))}
+    </ToggleButtonGroup>
+  )
+  const ratingCard = ratingContext && <LineupRatingCard live={liveRating} />
 
   const content = (
     <>
@@ -261,50 +319,28 @@ export function MatchLineupForm({
         </Typography>
       )}
 
-      {/* A phone gives the selector the full width (its labels were cut to "Balanc…" beside the copy button). */}
-      <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1} sx={{ mb: 1, alignItems: { xs: 'stretch', sm: 'center' } }}>
-        <FormControl sx={{ flex: { sm: 1 }, minWidth: 0, maxWidth: { sm: 280 } }}>
-          <InputLabel id="match-formation-label">{t('lineup.formation')}</InputLabel>
-          <Select labelId="match-formation-label" label={t('lineup.formation')} value={formation} onChange={handleFormationChange}>
-            {Object.keys(FORMATION_LABEL_KEYS).map((value) => (
-              <MenuItem key={value} value={Number(value)}>
-                {t(FORMATION_LABEL_KEYS[Number(value)])}
-              </MenuItem>
-            ))}
-          </Select>
-        </FormControl>
-        <Button
-          variant={copyOpen ? 'contained' : 'outlined'}
-          startIcon={<ContentCopyIcon />}
-          onClick={() => setCopyOpen((open) => !open)}
-          aria-expanded={copyOpen}
-          sx={{ flexShrink: 0 }}
-        >
-          {t('lineup.copyFromMatch')}
-        </Button>
-      </Stack>
-      <Stack direction="row" spacing={1} sx={{ mb: 1, alignItems: 'center' }}>
-        <Typography variant="caption" color="text.secondary" component="div" id="match-mentality-label" sx={{ flexShrink: 0 }}>
-          {t('lineup.mentality.label')}
-        </Typography>
-        <ToggleButtonGroup
-          value={mentality}
-          exclusive
-          size="small"
-          fullWidth
-          aria-labelledby="match-mentality-label"
-          onChange={(_, value: number | null) => {
-            if (value !== null) setMentality(value)
-          }}
-          sx={{ maxWidth: { sm: 360 }, '& .MuiToggleButton-root': { py: 0.25, px: 0.75, minHeight: 32, [TOUCH]: { minHeight: 44 }, textTransform: 'none', lineHeight: 1.2 } }}
-        >
-          {[MENTALITY_DEFENSIVE, MENTALITY_BALANCED, MENTALITY_ATTACKING].map((value) => (
-            <ToggleButton key={value} value={value}>
-              {t(`lineup.mentality.${MENTALITY_KEYS[value]}`)}
-            </ToggleButton>
-          ))}
-        </ToggleButtonGroup>
-      </Stack>
+      {desktop ? (
+        <Stack direction="row" spacing={2} sx={{ mb: 1, alignItems: 'center' }} data-testid="lineup-toolbar">
+          {formationSelect}
+          <Stack direction="row" spacing={1} sx={{ alignItems: 'center', flex: 1, minWidth: 0 }}>
+            {mentalityLabel}
+            {mentalityToggle}
+          </Stack>
+          {copyButton}
+        </Stack>
+      ) : (
+        <>
+          {/* A phone gives the selector the full width (its labels were cut to "Balanc…" beside the copy button). */}
+          <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1} sx={{ mb: 1, alignItems: { xs: 'stretch', sm: 'center' } }}>
+            {formationSelect}
+            {copyButton}
+          </Stack>
+          <Stack direction="row" spacing={1} sx={{ mb: 1, alignItems: 'center' }}>
+            {mentalityLabel}
+            {mentalityToggle}
+          </Stack>
+        </>
+      )}
       <Collapse in={copyOpen} unmountOnExit>
         <LoadPreviousLineupControl
           teamId={teamId}
@@ -328,10 +364,10 @@ export function MatchLineupForm({
         </Alert>
       )}
 
-      {ratingContext && <LineupRatingCard live={liveRating} />}
+      {!desktop && ratingCard}
 
       <Grid container spacing={{ xs: 1, sm: 2 }}>
-        <Grid size={{ xs: 12, md: 8, lg: 7 }}>
+        <Grid size={{ xs: 12, md: 8, lg: 6 }}>
           <SoccerPitch
             counts={counts}
             getPlayer={getPlayer}
@@ -353,8 +389,10 @@ export function MatchLineupForm({
           )}
           <RolesSummary roles={savableRoles} players={players} />
         </Grid>
-        <Grid size={{ xs: 12, md: 4, lg: 5 }}>
+        <Grid size={{ xs: 12, md: 4, lg: 6 }}>
+          {desktop && ratingCard}
           <PlayerBench
+            dense={wide}
             players={benchPlayers}
             selectedPlayerId={selectedPlayerId}
             onSelectPlayer={handleBenchPlayerClick}
@@ -365,12 +403,13 @@ export function MatchLineupForm({
         </Grid>
       </Grid>
 
-      {/* Side by side from 1200px when both exist, so the page is not one long column. */}
+      {/* Side by side from 1536px when both exist, so the page is not one long column. Below that each
+          takes the full width, where a desktop change or order fits on one row with its names whole. */}
       <Box
         sx={{
           display: 'grid',
           columnGap: 2,
-          gridTemplateColumns: { xs: '1fr', lg: substitutionsEnabled && ordersEnabled ? '1fr 1fr' : '1fr' },
+          gridTemplateColumns: { xs: '1fr', xl: substitutionsEnabled && ordersEnabled ? '1fr 1fr' : '1fr' },
           alignItems: 'start',
         }}
       >

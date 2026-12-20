@@ -1,7 +1,7 @@
 import { fireEvent, render as baseRender, screen } from '@testing-library/react'
 import { createTheme, ThemeProvider } from '@mui/material/styles'
 import type { ReactElement } from 'react'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { UNAVAILABLE_INJURY, type Player, type PlayerUnavailability } from '../../api/types'
 import i18n from '../../i18n'
 import { PlayerChip } from './PlayerChip'
@@ -124,5 +124,22 @@ describe('PlayerChip name label width', () => {
 
     expect(styles()).toContain('@supports (width: 1cqw)')
     expect(styles()).toContain('max(60px, min(76px, calc(25cqw - 4px)))')
+  })
+})
+
+// The dense bench row of a wide desktop window: everything on one line, still one tap target.
+describe('PlayerChip dense bench row', () => {
+  it('shows name, position, age, form and rating in one button that selects the player', () => {
+    const onSelect = vi.fn()
+    render(<PlayerChip player={{ ...player(1, 'Dense'), form: 61 }} variant="bench" dense onSelect={onSelect} />)
+    const button = screen.getByRole('button', { name: /P Dense \(25\)/ })
+    expect(button.textContent).toContain('P Dense')
+    expect(button.textContent).toContain(i18n.t('lineup.ageShort', { age: 25 }))
+    expect(button.textContent).toContain('61')
+    expect(button.textContent).toContain('50')
+    fireEvent.click(button)
+    expect(onSelect).toHaveBeenCalled()
+    // The skills still fold away behind the chevron.
+    expect(screen.getByRole('button', { name: i18n.t('lineup.showSkills') })).toBeInTheDocument()
   })
 })

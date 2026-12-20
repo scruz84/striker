@@ -1,3 +1,5 @@
+import type { ReactNode } from 'react'
+import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
 import FormControl from '@mui/material/FormControl'
 import InputLabel from '@mui/material/InputLabel'
@@ -10,6 +12,7 @@ import DeleteOutlinedIcon from '@mui/icons-material/DeleteOutlined'
 import { NumberField } from '../../components/NumberField'
 import Typography from '@mui/material/Typography'
 import { useTranslation } from 'react-i18next'
+import { useIsDesktop } from '../../components/RowList'
 import { MAX_SCHEDULED_SUBSTITUTIONS, type Player } from '../../api/types'
 import type { SubstitutionDraft } from './useSubstitutionDrafts'
 import { CountryFlag } from '../../components/CountryFlag'
@@ -42,6 +45,9 @@ export function SubstitutionsEditor({
   onChange,
 }: SubstitutionsEditorProps) {
   const { t } = useTranslation()
+  // A phone stacks a change's three fields at full width; desktop puts them on one row.
+  const desktop = useIsDesktop()
+  const FieldsRow = desktop ? DesktopFieldsRow : PhoneFields
 
   return (
     <Paper variant="outlined" sx={{ p: { xs: 1.5, sm: 2 }, mt: { xs: 2, sm: 3 } }}>
@@ -62,7 +68,7 @@ export function SubstitutionsEditor({
                 <DeleteOutlinedIcon />
               </IconButton>
             </Stack>
-            <Stack spacing={1.5}>
+            <FieldsRow>
               <FormControl fullWidth>
                 <InputLabel id={`sub-out-label-${index}`}>{t('lineup.substitutions.playerOut')}</InputLabel>
                 <Select
@@ -109,7 +115,7 @@ export function SubstitutionsEditor({
                 suffix="'"
                 fullWidth
               />
-            </Stack>
+            </FieldsRow>
           </Paper>
         ))}
       </Stack>
@@ -123,4 +129,13 @@ export function SubstitutionsEditor({
       </Button>
     </Paper>
   )
+}
+
+function PhoneFields({ children }: { children: ReactNode }) {
+  return <Stack spacing={1.5}>{children}</Stack>
+}
+
+/** Player out, player in and the minute side by side. */
+function DesktopFieldsRow({ children }: { children: ReactNode }) {
+  return <Box sx={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr) 104px', gap: 1.5 }}>{children}</Box>
 }

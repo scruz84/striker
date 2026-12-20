@@ -1,3 +1,5 @@
+import type { ReactNode } from 'react'
+import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
 import FormControl from '@mui/material/FormControl'
 import IconButton from '@mui/material/IconButton'
@@ -23,6 +25,7 @@ import {
   type Player,
 } from '../../api/types'
 import { NumberField } from '../../components/NumberField'
+import { useIsDesktop } from '../../components/RowList'
 import { isValidFromMinute, type OrderDraft } from './useOrderDrafts'
 
 export interface OrdersEditorProps {
@@ -40,6 +43,10 @@ export interface OrdersEditorProps {
 // <change mentality | substitute>", which the engine follows minute by minute.
 export function OrdersEditor({ starters, benchPlayers, unavailability, drafts, onAdd, onRemove, onChange }: OrdersEditorProps) {
   const { t } = useTranslation()
+  // A phone stacks an order's fields at full width; desktop puts the minute, condition and action on
+  // one row and what the action does (mentality, or player out and in) under the last two.
+  const desktop = useIsDesktop()
+  const Fields = desktop ? DesktopOrderFields : PhoneOrderFields
 
   return (
     <Paper variant="outlined" sx={{ p: { xs: 1.5, sm: 2 }, mt: { xs: 2, sm: 3 } }}>
@@ -60,7 +67,7 @@ export function OrdersEditor({ starters, benchPlayers, unavailability, drafts, o
                   <DeleteOutlinedIcon />
                 </IconButton>
               </Stack>
-              <Stack spacing={1.5}>
+              <Fields>
                 <NumberField
                   label={t('lineup.orders.fromMinute')}
                   value={draft.fromMinute === '' ? '' : String(draft.fromMinute)}
@@ -100,7 +107,7 @@ export function OrdersEditor({ starters, benchPlayers, unavailability, drafts, o
                   </Select>
                 </FormControl>
                 {draft.action === ORDER_ACTION_MENTALITY ? (
-                  <FormControl fullWidth>
+                  <FormControl fullWidth sx={{ gridColumn: '2 / -1' }}>
                     <InputLabel id={`order-mentality-${index}`}>{t('lineup.mentality.label')}</InputLabel>
                     <Select
                       labelId={`order-mentality-${index}`}
@@ -117,7 +124,7 @@ export function OrdersEditor({ starters, benchPlayers, unavailability, drafts, o
                   </FormControl>
                 ) : (
                   <>
-                    <FormControl fullWidth>
+                    <FormControl fullWidth sx={{ gridColumn: '2' }}>
                       <InputLabel id={`order-out-${index}`}>{t('lineup.substitutions.playerOut')}</InputLabel>
                       <Select
                         labelId={`order-out-${index}`}
@@ -151,7 +158,7 @@ export function OrdersEditor({ starters, benchPlayers, unavailability, drafts, o
                     </FormControl>
                   </>
                 )}
-              </Stack>
+              </Fields>
             </Paper>
           )
         })}
@@ -161,4 +168,13 @@ export function OrdersEditor({ starters, benchPlayers, unavailability, drafts, o
       </Button>
     </Paper>
   )
+}
+
+function PhoneOrderFields({ children }: { children: ReactNode }) {
+  return <Stack spacing={1.5}>{children}</Stack>
+}
+
+/** From minute, condition and action on one row; the action's own fields under condition and action. */
+function DesktopOrderFields({ children }: { children: ReactNode }) {
+  return <Box sx={{ display: 'grid', gridTemplateColumns: '120px minmax(0, 1fr) minmax(0, 1fr)', gap: 1.5, alignItems: 'start' }}>{children}</Box>
 }
