@@ -107,7 +107,11 @@ On viewports narrower than the `md` breakpoint (900 px), the page SHALL show fou
 - **THEN** the "Tabla", "Jornadas" and "Datos" tabs are shown
 
 ### Requirement: Desktop layout
-From the `md` breakpoint up, the page SHALL show the standings (8 of 12 columns) beside a stack of league leaders, team of the week and recent transfers (4 of 12 columns), with the matchday navigator and the two matchday cards side by side below, and no tabs.
+From the `md` breakpoint up, the page SHALL show the standings with the matchday navigator and the two matchday cards side by side below them (8 of 12 columns) beside a stack of league leaders and team of the week (4 of 12 columns), and the recent transfers across the full width below both, their moves in two columns (the newest half down the left one), and no tabs. The transfers MUST NOT sit in the side column, where their ten two-line moves left that column far below the standings.
+
+#### Scenario: Transfers on desktop
+- **WHEN** a user opens a division with 10 recent transfers on a 1440 px screen
+- **THEN** the transfers panel spans the page under the standings and the side column, moves 1-5 in its left column and 6-10 in its right one
 
 #### Scenario: Desktop browse
 - **WHEN** a user on a 1280 px screen taps "›" in the navigator
