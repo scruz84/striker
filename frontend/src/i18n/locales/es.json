@@ -83,7 +83,6 @@
     "delete": "Eliminar notificación",
     "deliveryPreferences": "Preferencias de entrega",
     "deliverBy": "Enviar notificaciones también por:",
-    "email": "Correo electrónico",
     "push": "Push",
     "pushUnsupported": "Las notificaciones push no están disponibles en este navegador, o en este despliegue.",
     "pushPermissionDenied": "Se denegó el permiso de notificaciones - actívalo en la configuración del sitio de tu navegador para poder usarlo.",
@@ -113,6 +112,7 @@
       "relegated": "¡{{team}} ha descendido!",
       "matchResult": "{{home}} {{homeGoals}} - {{awayGoals}} {{away}}",
       "friendlyResult": "Amistoso: {{home}} {{homeGoals}} - {{awayGoals}} {{away}}",
+      "friendlyChallenge": "{{team}} te ha retado a un amistoso",
       "playerEvolutions_one": "{{count}} de tus jugadores ha evolucionado tras el partido - revisa sus últimas evoluciones",
       "playerEvolutions_other": "{{count}} de tus jugadores han evolucionado tras el partido - revisa sus últimas evoluciones",
       "goldenBoot": "¡{{name}} ha ganado la Bota de Oro con {{goals}} goles!",
@@ -360,7 +360,8 @@
     "relegated": "Descenso",
     "cup": "Copa",
     "goldenBoot": "Bota de Oro",
-    "playerOfSeason": "Jugador de la Temporada"
+    "playerOfSeason": "Jugador de la Temporada",
+    "teamOfTheSeason": "Once ideal de la temporada"
   },
   "lineup": {
     "title": "Alineación - {{teamName}}",
@@ -1421,6 +1422,7 @@
     "fullTime": "FINAL DEL PARTIDO",
     "connecting": "Conectando...",
     "scheduled": "Programado",
+    "versus": "vs",
     "venue": "🏟️ {{name}}",
     "leaguePosition": "#{{position}}",
     "tabs": {
@@ -1860,7 +1862,6 @@
     "hide": "Ocultar",
     "noHistory": "{{opponent}} aún no ha jugado partidos de liga o copa, así que no hay nada que mostrar.",
     "form": "Forma:",
-    "formLatestFirst": "← último",
     "likelyXi": "Once probable · {{formation}}",
     "likelyXiSource": "El once con el que salió en su último partido",
     "inForm": "Jugadores en forma",

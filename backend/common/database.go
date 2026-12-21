@@ -632,7 +632,11 @@ func AssignTeam(dbCtx *DatabaseContext, userId int64, country string) (*Team, er
 		return nil, err
 	}
 	defer ustmt.Close()
-	teamName := RandomTeamName(country)
+	// The CPU club's own name counts as free: with a full pyramid it is the only plain one left.
+	teamName, err := UniqueTeamName(tx, country, teamId)
+	if err != nil {
+		return nil, err
+	}
 	stadiumName := RandomStadiumName(country)
 	_, err = ustmt.Exec(teamName, userId, stadiumName, teamId)
 	if err != nil {

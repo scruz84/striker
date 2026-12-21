@@ -5,7 +5,7 @@ on:
     branches: [main]
   pull_request:
 
-# Both jobs only check out, build and test: the token never needs to write.
+# The jobs only check out, build and test: the token never needs to write.
 permissions:
   contents: read
 
@@ -24,6 +24,44 @@ jobs:
       - run: go build ./...
       - run: go vet ./...
       - run: go test ./...
+
+  # The tests against a real Postgres, which skip themselves in the job above. One database per
+  # package: the packages' tests run at the same time and share world-wide rows (the season, the
+  # World Cup). engine alone takes several minutes.
+  backend-integration:
+    name: Backend integration (${{ matrix.package }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        package: [common, engine, handlers]
+    defaults:
+      run:
+        working-directory: backend
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: striker
+          POSTGRES_PASSWORD: striker
+          POSTGRES_DB: striker
+        ports:
+          - 5432:5432
+        # The data lives in memory: nothing outlives the job, and the schema is applied many times.
+        options: >-
+          --tmpfs /var/lib/postgresql/data
+          --health-cmd "pg_isready -U striker"
+          --health-interval 2s
+          --health-timeout 5s
+          --health-retries 30
+    env:
+      STRIKER_TEST_DB_DSN: postgres://striker:striker@localhost:5432/striker?sslmode=disable
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: backend/go.mod
+      - run: go test -timeout 20m ./${{ matrix.package }}
 
   frontend:
     name: Frontend (typecheck, lint, test, build)

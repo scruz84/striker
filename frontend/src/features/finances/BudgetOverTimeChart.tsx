@@ -11,7 +11,11 @@ import { formatDateTime, formatShortDate } from '../../utils/formatDate'
 import { useElementWidth } from '../../utils/useElementWidth'
 
 const FONT_SIZE = 11 // never smaller than the app's 11px floor, whatever the screen width
-const PADDING = { top: 12, right: 12, bottom: 24, left: 58 }
+const PADDING = { top: 12, right: 12, bottom: 24 }
+// Room for the Y labels: at least MIN_LEFT, and enough for the longest one ("428,5 mil €").
+const MIN_LEFT = 58
+const LABEL_GAP = 8
+const CHAR_WIDTH = FONT_SIZE * 0.6
 
 // Reconstructs and charts the running budget balance across the visible transaction history
 // (mirroring SeasonPositionChart's hand-rolled SVG line approach, the existing convention for a
@@ -35,7 +39,6 @@ export function BudgetOverTimeChart({ transactions, budget }: { transactions: Te
 
   const graphWidth = Math.max(width, 240)
   const graphHeight = isPhone ? 170 : 220
-  const plotWidth = graphWidth - PADDING.left - PADDING.right
   const plotHeight = graphHeight - PADDING.top - PADDING.bottom
 
   // transactions is ordered most-recent-first; walk backward from the current budget, undoing
@@ -54,14 +57,18 @@ export function BudgetOverTimeChart({ transactions, budget }: { transactions: Te
   const maxBalance = Math.max(...balances, 0)
   const span = Math.max(maxBalance - minBalance, 1)
 
+  const yTicks = Array.from(new Set([minBalance, Math.round((minBalance + maxBalance) / 2), maxBalance]))
+  const tickLabel = (tick: number) => formatCurrency(tick, { compact: true })
+  const left = Math.max(MIN_LEFT, Math.ceil(Math.max(...yTicks.map((tick) => tickLabel(tick).length)) * CHAR_WIDTH) + LABEL_GAP)
+  const plotWidth = graphWidth - left - PADDING.right
+
   const xFor = (index: number) =>
-    chronological.length === 1 ? PADDING.left + plotWidth / 2 : PADDING.left + (index / (chronological.length - 1)) * plotWidth
+    chronological.length === 1 ? left + plotWidth / 2 : left + (index / (chronological.length - 1)) * plotWidth
   const yFor = (balance: number) => PADDING.top + (1 - (balance - minBalance) / span) * plotHeight
 
   const linePath = chronological.map((p, i) => `${i === 0 ? 'M' : 'L'} ${xFor(i)} ${yFor(p.balance)}`).join(' ')
   const zeroLineY = minBalance <= 0 && maxBalance >= 0 ? yFor(0) : null
 
-  const yTicks = Array.from(new Set([minBalance, Math.round((minBalance + maxBalance) / 2), maxBalance]))
   // X axis: first and last date of the window (a middle one too when there is room).
   const xTicks = Array.from(new Set(plotWidth > 360 ? [0, Math.floor((chronological.length - 1) / 2), chronological.length - 1] : [0, chronological.length - 1]))
 
@@ -100,9 +107,9 @@ export function BudgetOverTimeChart({ transactions, budget }: { transactions: Te
         >
           {yTicks.map((tick) => (
             <g key={tick}>
-              <line x1={PADDING.left} x2={graphWidth - PADDING.right} y1={yFor(tick)} y2={yFor(tick)} stroke={theme.palette.divider} strokeWidth={1} />
-              <text x={PADDING.left - 8} y={yFor(tick)} textAnchor="end" dominantBaseline="middle" fontSize={FONT_SIZE} fill={theme.palette.text.secondary}>
-                {formatCurrency(tick, { compact: true })}
+              <line x1={left} x2={graphWidth - PADDING.right} y1={yFor(tick)} y2={yFor(tick)} stroke={theme.palette.divider} strokeWidth={1} />
+              <text x={left - LABEL_GAP} y={yFor(tick)} textAnchor="end" dominantBaseline="middle" fontSize={FONT_SIZE} fill={theme.palette.text.secondary}>
+                {tickLabel(tick)}
               </text>
             </g>
           ))}
@@ -121,7 +128,7 @@ export function BudgetOverTimeChart({ transactions, budget }: { transactions: Te
           ))}
 
           {zeroLineY !== null && (
-            <line x1={PADDING.left} x2={graphWidth - PADDING.right} y1={zeroLineY} y2={zeroLineY} stroke={theme.palette.error.main} strokeWidth={1} strokeDasharray="4 4" />
+            <line x1={left} x2={graphWidth - PADDING.right} y1={zeroLineY} y2={zeroLineY} stroke={theme.palette.error.main} strokeWidth={1} strokeDasharray="4 4" />
           )}
 
           <path d={linePath} fill="none" stroke={theme.palette.primary.main} strokeWidth={2} />

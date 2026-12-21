@@ -20,7 +20,7 @@ import { useConfirm } from '../../components/confirmDialogContext'
 import { EmptyState } from '../../components/EmptyState'
 import { PageHeader } from '../../components/PageHeader'
 import { TeamAutocomplete } from '../../components/TeamAutocomplete'
-import { NestedTeamNameLink } from '../../components/TeamNameLink'
+import { NestedTeamNameLink, TeamNameLink } from '../../components/TeamNameLink'
 import {
   useAcceptFriendlyChallenge,
   useChallengeToFriendly,
@@ -326,8 +326,8 @@ function ChallengesReceived({ challenges, isLoading }: { challenges?: FriendlyCh
             <Stack key={c.challengeId} spacing={1}>
               <Stack direction="row" spacing={1} sx={{ alignItems: 'center', justifyContent: 'space-between' }}>
                 <Stack>
-                  <Typography variant="body2" component={RouterLink} to={`/team/${c.challengerTeamId}`}>
-                    {c.challengerTeamName}
+                  <Typography variant="body2" sx={{ fontWeight: 600 }}>
+                    <TeamNameLink teamId={c.challengerTeamId}>{c.challengerTeamName}</TeamNameLink>
                   </Typography>
                   <Typography variant="caption" color="text.secondary">
                     {c.challengerIsHome ? t('friendlies.received.youPlayAway') : t('friendlies.received.youPlayHome')}
@@ -420,9 +420,9 @@ function ChallengesSent({ challenges, isLoading }: { challenges?: FriendlyChalle
           {challenges.map((c) => (
             <Stack key={c.challengeId} direction="row" spacing={1} sx={{ alignItems: 'center', justifyContent: 'space-between' }}>
               <Stack>
-                <Typography variant="body2" component={RouterLink} to={`/team/${c.opponentTeamId}`}>
-                  {c.opponentTeamName}
-                </Typography>
+                <Typography variant="body2" sx={{ fontWeight: 600 }}>
+                    <TeamNameLink teamId={c.opponentTeamId}>{c.opponentTeamName}</TeamNameLink>
+                  </Typography>
                 <Typography variant="caption" color="text.secondary">
                   {c.challengerIsHome ? t('friendlies.sent.youPlayHome') : t('friendlies.sent.youPlayAway')}
                 </Typography>

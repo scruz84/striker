@@ -63,6 +63,7 @@ var spanishNotificationTemplates = map[string]string{
 	"notifications.messages.restructureMoved":        "{{team}} jugará la próxima temporada en {{league}} por la reestructuración de las ligas",
 	"notifications.messages.matchResult":             "{{home}} {{homeGoals}} - {{awayGoals}} {{away}}",
 	"notifications.messages.friendlyResult":          "Amistoso: {{home}} {{homeGoals}} - {{awayGoals}} {{away}}",
+	"notifications.messages.friendlyChallenge":       "{{team}} te ha retado a un amistoso",
 	"notifications.messages.playerEvolutions":        "{{count}} de tus jugadores han evolucionado esta temporada - revisa sus últimas evoluciones",
 	"notifications.messages.goldenBoot":              "¡{{name}} ha ganado la Bota de Oro con {{goals}} goles!",
 	"notifications.messages.playerOfSeason":          "¡{{name}} ha sido nombrado Jugador de la Temporada!",

@@ -1,4 +1,5 @@
 import type { TFunction } from 'i18next'
+import { formatDivisionName } from '../../utils/divisionName'
 import { describe, expect, it } from 'vitest'
 import type { CupDetails, CupTie, CupTieDetails, DivisionDetails, FriendlyMatch, WeekMatch } from '../../api/types'
 import i18n from '../../i18n'
@@ -94,6 +95,12 @@ function friendly(overrides: Partial<FriendlyMatch> = {}): FriendlyMatch {
 }
 
 describe('subtitleLabel per competition', () => {
+  it('league: names a division like everywhere else', () => {
+    const label = fromWeekMatch(weekMatch(), { ...division(20), name: 'I.1' }, t).subtitleLabel
+    expect(label).toBe(`${formatDivisionName(t, 'I.1')} · Matchday 3 of 38`)
+    expect(label).not.toContain('I.1')
+  })
+
   it('league: "<division> · Matchday 3 of 38" once the division is known, the bare week before that', () => {
     expect(weeksInASeason(20)).toBe(38)
     expect(fromWeekMatch(weekMatch(), division(20), t).subtitleLabel).toBe('D · Matchday 3 of 38')

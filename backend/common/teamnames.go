@@ -3,6 +3,7 @@ package common
 import (
 	"fmt"
 	"math/rand"
+	"strings"
 )
 
 // Invented place-like names per seeded country (see SeededCountries) - deliberately
@@ -1261,15 +1262,83 @@ var teamNamePatternsByCountry = map[string][]string{
 // appending "Team" to a random person's first name. Falls back to the "en" pools for an
 // unrecognized country rather than producing an empty name.
 func RandomTeamName(country string) string {
+	places, patterns := teamNamingData(country)
+	place := places[rand.Intn(len(places))]
+	pattern := patterns[rand.Intn(len(patterns))]
+	return fmt.Sprintf(pattern, place)
+}
+
+// teamNamingData is country's place names and naming patterns, the "en" pools for an unrecognized
+// country.
+func teamNamingData(country string) (places []string, patterns []string) {
 	places, ok := placeNamesByCountry[country]
 	if !ok {
 		places = placeNamesByCountry["en"]
 	}
-	patterns, ok := teamNamePatternsByCountry[country]
+	patterns, ok = teamNamePatternsByCountry[country]
 	if !ok {
 		patterns = teamNamePatternsByCountry["en"]
 	}
-	place := places[rand.Intn(len(places))]
-	pattern := patterns[rand.Intn(len(patterns))]
-	return fmt.Sprintf(pattern, place)
+	return places, patterns
+}
+
+const GetOtherTeamNamesInCountryStmtSql = "SELECT name FROM teams WHERE country = $1 AND team_id <> $2"
+
+// UniqueTeamName is a random name in the style of RandomTeamName that no team of country but teamId has,
+// so two clubs of a country (let alone of a league) are never told apart only by their badge. teamId
+// is the club being renamed, whose current name it may get again, or 0 when every name is taken for
+// good. Pass the transaction the name is written in, if there is one.
+func UniqueTeamName(q sqlQueryer, country string, teamId int64) (string, error) {
+	rows, err := q.Query(GetOtherTeamNamesInCountryStmtSql, country, teamId)
+	if err != nil {
+		return "", err
+	}
+	defer rows.Close()
+	taken := make(map[string]bool)
+	for rows.Next() {
+		var name string
+		if err := rows.Scan(&name); err != nil {
+			return "", err
+		}
+		taken[strings.ToLower(name)] = true
+	}
+	if err := rows.Err(); err != nil {
+		return "", err
+	}
+	return pickFreeTeamName(country, taken), nil
+}
+
+// pickFreeTeamName picks at random among country's names that are not in taken (lower-cased names).
+// A country has far fewer plain names (16 places in 7 patterns are 112) than a full pyramid has
+// clubs (310), so once they run out it names clubs after two places ("Real Villanueva-Montoro"),
+// and in the end numbers them.
+func pickFreeTeamName(country string, taken map[string]bool) string {
+	places, patterns := teamNamingData(country)
+	var pairs []string
+	for i, a := range places {
+		for j, b := range places {
+			if i != j {
+				pairs = append(pairs, a+"-"+b)
+			}
+		}
+	}
+	for _, pool := range [][]string{places, pairs} {
+		var free []string
+		for _, place := range pool {
+			for _, pattern := range patterns {
+				if name := fmt.Sprintf(pattern, place); !taken[strings.ToLower(name)] {
+					free = append(free, name)
+				}
+			}
+		}
+		if len(free) > 0 {
+			return free[rand.Intn(len(free))]
+		}
+	}
+	base := RandomTeamName(country)
+	for n := 2; ; n++ {
+		if name := fmt.Sprintf("%s %d", base, n); !taken[strings.ToLower(name)] {
+			return name
+		}
+	}
 }

@@ -276,9 +276,11 @@ func TestTransferComparables_UsesIndex(t *testing.T) {
 	// Bitmap scans are off too: on a selective age/average band the planner may legitimately gather
 	// the index range with a bitmap scan and sort the few survivors, which is just as index-served.
 	// What this test pins is that the index can also be walked in ORDER BY order (no sort node) and
-	// that nothing falls back to scanning the table.
-	if _, err := tx.Exec(`SET LOCAL enable_seqscan = off; SET LOCAL enable_bitmapscan = off`); err != nil {
-		t.Fatalf("disabling seq and bitmap scans: %s", err)
+	// that nothing falls back to scanning the table. Merge and hash joins are off for the same reason:
+	// they read all of players, which only pays off on the few thousand that a test database holds.
+	if _, err := tx.Exec(`SET LOCAL enable_seqscan = off; SET LOCAL enable_bitmapscan = off;
+		SET LOCAL enable_mergejoin = off; SET LOCAL enable_hashjoin = off`); err != nil {
+		t.Fatalf("disabling the scans and joins that read a whole table: %s", err)
 	}
 	// The planner's choice depends on table statistics, which an almost empty test table does not
 	// have: seed a realistic history (rolled back with the transaction) - sales spread over many
@@ -298,7 +300,7 @@ func TestTransferComparables_UsesIndex(t *testing.T) {
 		FROM generate_series(1, 20000) g JOIN seeded s ON s.rn = g % 500`, w.teamA, w.teamB); err != nil {
 		t.Fatalf("seeding a transfer history: %s", err)
 	}
-	if _, err := tx.Exec(`ANALYZE player_transfers`); err != nil {
+	if _, err := tx.Exec(`ANALYZE player_transfers, players`); err != nil {
 		t.Fatalf("analyzing: %s", err)
 	}
 	for _, band := range []struct {

@@ -179,7 +179,7 @@ export function Scoreboard({
           </Box>
           <Box sx={{ flex: '0 0 auto', minWidth: { xs: 64, sm: 96 }, textAlign: 'center' }}>
             <Typography sx={{ fontWeight: 700, fontSize: { xs: '1.5rem', sm: '3rem' }, whiteSpace: 'nowrap' }}>
-              {homeGoals} - {awayGoals}
+              {status === 'scheduled' ? t('match.versus') : `${homeGoals} - ${awayGoals}`}
             </Typography>
             {typeof minute === 'number' && minute > 0 && (
               <Typography variant="body2" align="center" color="text.secondary">
@@ -256,7 +256,7 @@ function CompactScoreboard({
               <RivalryChip level={rivalry} />
             </Stack>
             <Typography sx={{ fontWeight: 700, fontSize: '2.5rem', lineHeight: 1.15, whiteSpace: 'nowrap' }}>
-              {homeGoals} - {awayGoals}
+              {status === 'scheduled' ? t('match.versus') : `${homeGoals} - ${awayGoals}`}
             </Typography>
             {typeof minute === 'number' && minute > 0 && (
               <Typography variant="body2" color="text.secondary">

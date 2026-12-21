@@ -98,19 +98,7 @@ export function NotificationBell() {
       <ListSubheader disableSticky sx={{ lineHeight: '32px' }}>
         {t('notifications.deliverBy')}
       </ListSubheader>
-      <ListItem
-        secondaryAction={
-          <Switch
-            edge="end"
-            checked={prefs?.emailEnabled ?? false}
-            disabled={!prefs || setPrefs.isPending}
-            onChange={(event) => prefs && setPrefs.mutate({ ...prefs, emailEnabled: event.target.checked })}
-            slotProps={{ input: { 'aria-label': t('notifications.email') } }}
-          />
-        }
-      >
-        <ListItemText primary={t('notifications.email')} />
-      </ListItem>
+      {/* No email switch: the backend has no email channel yet and only logs what it would send. */}
       <ListItem
         secondaryAction={
           <Switch
@@ -128,7 +116,7 @@ export function NotificationBell() {
           />
         }
       >
-        <ListItemText primary={t('notifications.push')} secondary={pushSupported ? undefined : t('notifications.pushUnsupported')} />
+        <ListItemText sx={{ pr: 5 }} primary={t('notifications.push')} secondary={pushSupported ? undefined : t('notifications.pushUnsupported')} />
       </ListItem>
       {subscribeToPush.isError && (
         <ListItem>

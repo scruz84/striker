@@ -7,7 +7,7 @@ own saved lineup is projected to win or lose the duel on the pitch, using only p
 ## Requirements
 
 ### Requirement: Preview contents
-The preview of an upcoming fixture SHALL show the opponent's last 5 league and cup results (most recent first), its current league position, the formation and XI it kicked off with in its latest league or cup match, and its 3 best average match ratings over its last 5 league and cup matches among players with at least 3 rated appearances there.
+The preview of an upcoming fixture SHALL show the opponent's last 5 league and cup results (the latest on the right, as in every form strip), its current league position, the formation and XI it kicked off with in its latest league or cup match, and its 3 best average match ratings over its last 5 league and cup matches among players with at least 3 rated appearances there.
 
 #### Scenario: Established opponent
 - **WHEN** the opponent played 8 league matches, the latest in a 4-3-3

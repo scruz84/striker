@@ -16,6 +16,7 @@ import { COUNTRY_NAME_KEYS, POSITION_LABEL_KEYS, UNAVAILABLE_INJURY, type Player
 import { overallRating, ratingTierColor } from '../utils/playerRating'
 import { CountryFlag } from './CountryFlag'
 import { daysUntilNextBirthday } from '../utils/playerBirthday'
+import { formatDivisionName } from '../utils/divisionName'
 import { formatCurrency } from '../utils/formatCurrency'
 import { formatDateTime } from '../utils/formatDate'
 import { clausePayability } from '../utils/releaseClause'
@@ -228,7 +229,7 @@ export function PlayerProfileRail({
               label={t('playerPage.profile.division')}
               value={
                 <Link component={RouterLink} to={`/division/${player.divisionId}`} underline="hover" variant="body2" sx={{ fontWeight: 600 }}>
-                  {player.divisionName}
+                  {formatDivisionName(t, player.divisionName)}
                 </Link>
               }
             />

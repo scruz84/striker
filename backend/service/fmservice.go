@@ -84,6 +84,13 @@ func StartSvc() {
 	if err := common.BackfillAiStyles(dbCtx); err != nil {
 		log.Errorf("error backfilling CPU club styles at startup: %s", err)
 	}
+	// Renames, once, the CPU clubs that share their name with another club of their country, in a
+	// world created before names were unique - see common.RenameRepeatedCpuClubs.
+	if renamed, err := common.RenameRepeatedCpuClubs(dbCtx); err != nil {
+		log.Errorf("error renaming CPU clubs with a repeated name at startup: %s", err)
+	} else if renamed > 0 {
+		log.Infof("renamed %d CPU clubs that shared their name with another club of their country", renamed)
+	}
 	// Creates a national team for any active country that existed before this feature shipped -
 	// see common.BackfillNationalTeams.
 	if err := common.BackfillNationalTeams(dbCtx); err != nil {

@@ -7,6 +7,8 @@ import (
 	"sort"
 	"strconv"
 	"time"
+
+	log "github.com/sirupsen/logrus"
 )
 
 var ErrCannotChallengeOwnTeam = errors.New("cannot challenge your own team to a friendly")
@@ -336,7 +338,9 @@ func ChallengeToFriendly(dbCtx *DatabaseContext, challengerTeamId int64, opponen
 		return err
 	}
 	if opponentOwner > 0 {
-		return nil // waits for a human to accept/reject from their Friendlies page
+		// Waits for a human to accept/reject from their Friendlies page.
+		notifyFriendlyChallengeReceived(dbCtx, challengerTeamId, opponentTeamId)
+		return nil
 	}
 
 	// Unowned - accept on the opponent's behalf right away, since nothing else will ever
@@ -356,6 +360,23 @@ func ChallengeToFriendly(dbCtx *DatabaseContext, challengerTeamId int64, opponen
 		return err
 	}
 	return nil
+}
+
+// notifyFriendlyChallengeReceived tells opponentTeamId's owner that a challenge is waiting for an
+// answer. Best effort, like every notification.
+func notifyFriendlyChallengeReceived(dbCtx *DatabaseContext, challengerTeamId int64, opponentTeamId int64) {
+	challenger, err := GetTeamById(challengerTeamId, dbCtx)
+	if err != nil {
+		log.Errorf("error reading team %d to announce its friendly challenge: %s", challengerTeamId, err)
+		return
+	}
+	if err := NotifyTeamOwnerWithLink(dbCtx, opponentTeamId, NOTIFICATION_FRIENDLY, NotificationMessage{
+		Text:   challenger.TeamName + " challenged you to a friendly",
+		Key:    "notifications.messages.friendlyChallenge",
+		Params: map[string]any{"team": challenger.TeamName},
+	}, "/friendlies"); err != nil {
+		log.Errorf("error notifying team %d of a friendly challenge: %s", opponentTeamId, err)
+	}
 }
 
 // AcceptFriendlyChallenge agrees to play a pending challenge: creates the actual fixture (see

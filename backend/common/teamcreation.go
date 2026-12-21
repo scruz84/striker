@@ -66,14 +66,18 @@ func CreateTeamsForTier(dbCtx *DatabaseContext, country string, leagueIds []int6
 const insertTeamStmtSql = "INSERT INTO teams (country, league_id, name, stadium_name, stadium_capacity, ai_level) " +
 	"VALUES ($1, $2, $3, $4, $5, $6) RETURNING team_id"
 
-// CreateTeam creates one unowned CPU team in leagueId: a random name and stadium, an AI level for
+// CreateTeam creates one unowned CPU team in leagueId: a random name (unique in its country) and stadium, an AI level for
 // its tier and a CPU style, a full squad, trainer candidates and a default lineup. It does not add
 // the team's classification row (see CreateClassification / InsertTeamsToClassification).
 func CreateTeam(dbCtx *DatabaseContext, country string, leagueId int64, tier int) (int64, error) {
 	var teamId int64
 	// Every team starts unowned (see AssignTeam for how a human later claims one), so it gets an
 	// AI level right away - see RandomAiLevel.
-	if err := dbCtx.Db.QueryRow(insertTeamStmtSql, country, leagueId, RandomTeamName(country), RandomStadiumName(country),
+	name, err := UniqueTeamName(dbCtx.Db, country, 0)
+	if err != nil {
+		return 0, err
+	}
+	if err := dbCtx.Db.QueryRow(insertTeamStmtSql, country, leagueId, name, RandomStadiumName(country),
 		DefaultStadiumCapacity, RandomAiLevel(tier)).Scan(&teamId); err != nil {
 		return 0, err
 	}

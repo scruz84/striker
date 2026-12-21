@@ -834,7 +834,7 @@ func executeTransferMove(dbCtx *common.DatabaseContext, team *common.Team, profi
 
 // makeAiOffer opens an offer for an unlisted player (or below a listed one's asking price), within
 // the limits on open offers: no more than common.AiMaxOpenOffersPerHumanPlayer CPU offers at once
-// on a human manager's player (who is told about each), and only one at a time on another CPU
+// on a human manager's player (who is told about each, see common.MakeTransferOffer), and only one at a time on another CPU
 // team's player, so CPU teams don't all pile onto the same target.
 func makeAiOffer(dbCtx *common.DatabaseContext, team *common.Team, profile common.AiTransferProfile,
 	state *transferState, target scoredCandidate) bool {
@@ -879,15 +879,6 @@ func makeAiOffer(dbCtx *common.DatabaseContext, team *common.Team, profile commo
 		action = "offer_made_on_listing"
 	}
 	recordAiMarketAction(team, action, p.Id, amount)
-
-	if humanOwned {
-		playerName := p.FirstName + " " + p.LastName
-		_ = common.NotifyTeamOwnerWithLink(dbCtx, target.SellerTeamId, common.NOTIFICATION_TRANSFER, common.NotificationMessage{
-			Text:   team.TeamName + " made an offer for " + playerName,
-			Key:    "notifications.messages.cpuOfferReceived",
-			Params: map[string]any{"team": team.TeamName, "player": playerName},
-		}, "/transfers?tab=offers")
-	}
 	return true
 }
 

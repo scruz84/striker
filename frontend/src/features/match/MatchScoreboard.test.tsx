@@ -47,6 +47,25 @@ describe('Scoreboard added time', () => {
   })
 })
 
+describe('Scoreboard before kickoff', () => {
+  beforeEach(async () => {
+    await i18n.changeLanguage('en')
+  })
+  afterEach(() => vi.unstubAllGlobals())
+
+  it.each([[390], [1280]])('shows no score for a scheduled match at %ipx', (width) => {
+    stubViewportWidth(width)
+    renderScoreboard({ status: 'scheduled', homeGoals: 0, awayGoals: 0 })
+    expect(screen.getByText('vs')).toBeInTheDocument()
+    expect(screen.queryByText('0 - 0')).not.toBeInTheDocument()
+  })
+
+  it('shows 0 - 0 once it is being played', () => {
+    renderScoreboard({ status: 'live', homeGoals: 0, awayGoals: 0 })
+    expect(screen.getByText('0 - 0')).toBeInTheDocument()
+  })
+})
+
 // openspec/specs/match-viewer "Desktop layout": from 900px the scoreboard is one row.
 describe('Scoreboard on a desktop window', () => {
   beforeEach(async () => {

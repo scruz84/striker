@@ -26,6 +26,7 @@ import {
   FilterSheet,
   HeaderCellEnd,
   HeaderSortLabels,
+  PlayerHeaderCell,
   ListRow,
   MarketHeading,
   PositionFilter,
@@ -209,10 +210,7 @@ export function LastSeasonTab() {
                 <RowList
                   header={
                     <>
-                      <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center', flexWrap: 'wrap' }}>
-                        <span>{t('transfers.table.player')}</span>
-                        <HeaderSortLabels sort={sort} options={sort.options.filter((o) => o.column !== 'price')} />
-                      </Stack>
+                      <PlayerHeaderCell label={t('transfers.table.player')} sort={sort} options={sort.options.filter((o) => o.column !== 'price')} />
                       <HeaderCellEnd>
                         <HeaderSortLabels sort={sort} options={sort.options.filter((o) => o.column === 'price')} />
                       </HeaderCellEnd>

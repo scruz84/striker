@@ -340,8 +340,8 @@ func TestRestructure_RetryIsSafeWithConcurrentReplicas(t *testing.T) {
 	}
 	f.assertCountryInShape(structure124x8)
 	f.assertOneSeasonOff(players)
-	if n := f.scan(`SELECT count(*) FROM cups WHERE country = $1 AND season = 2 AND kind = 'cup'`, f.country); n != 1 {
-		t.Errorf("%d season-2 cups, want 1", n)
+	if n := f.scan(`SELECT count(*) FROM cups WHERE country = $1 AND season = 2 AND kind = 'cup' AND league_id IS NULL`, f.country); n != 1 {
+		t.Errorf("%d season-2 national cups, want 1", n)
 	}
 	if n := f.scan(`SELECT count(*) FROM leagues WHERE country = $1 AND archived_season IS NULL AND tier = 3`, f.country); n != 4 {
 		t.Errorf("%d active tier-3 groups, want 4", n)
