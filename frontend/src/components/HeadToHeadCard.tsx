@@ -9,7 +9,7 @@ import { Link as RouterLink } from 'react-router-dom'
 import { useHeadToHead } from '../api/hooks'
 import type { HeadToHeadMeeting } from '../api/types'
 import { formatDate } from '../utils/formatDate'
-import { matchTeamColors } from '../utils/teamColors'
+import { useMatchTeamColors } from './clubCrests'
 import { TeamBadge } from './TeamBadge'
 import { TeamNameLink } from './TeamNameLink'
 
@@ -35,6 +35,9 @@ const TABULAR = { fontVariantNumeric: 'tabular-nums' } as const
 
 export function HeadToHeadCard({ teamAId, teamAName, teamBId, teamBName }: HeadToHeadCardProps) {
   const { t } = useTranslation()
+  // Distinct colors even when both teams' default badge colors collide, since the badges are what
+  // tells the two apart in the meetings list.
+  const colors = useMatchTeamColors(teamAId, teamBId)
   const { data, isLoading } = useHeadToHead(teamAId, teamBId)
 
   if (isLoading) {
@@ -54,9 +57,6 @@ export function HeadToHeadCard({ teamAId, teamAName, teamBId, teamBName }: HeadT
     )
   }
 
-  // Distinct colors even when both teams' default badge colors collide, since the badges are what
-  // tells the two apart in the meetings list.
-  const colors = matchTeamColors(teamAId, teamBId)
   const teamA: Side = { id: teamAId, name: teamAName, color: colors.home }
   const teamB: Side = { id: teamBId, name: teamBName, color: colors.away }
 

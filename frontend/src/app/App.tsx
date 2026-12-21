@@ -4,6 +4,7 @@ import { QueryClientProvider } from '@tanstack/react-query'
 import { GoogleOAuthProvider } from '@react-oauth/google'
 import { createBrowserRouter, RouterProvider, type RouteObject } from 'react-router-dom'
 import { getGoogleOAuthClientId, getLegalConfig } from '../config'
+import { ClubCrestsProvider } from '../components/ClubCrestsProvider'
 import { ConfirmProvider } from '../components/ConfirmDialog'
 import { NotifyProvider } from '../components/NotifyProvider'
 import { HomePage } from '../features/home/HomePage'
@@ -70,7 +71,9 @@ function App() {
           <ThemeModeProvider>
             <ConfirmProvider>
               <NotifyProvider>
-                <RouterProvider router={router} />
+                <ClubCrestsProvider>
+                  <RouterProvider router={router} />
+                </ClubCrestsProvider>
               </NotifyProvider>
             </ConfirmProvider>
           </ThemeModeProvider>

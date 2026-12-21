@@ -459,6 +459,16 @@ An owner can rename their own team exactly once, ever, via `PUT /v1/user/team/na
 update, so a second attempt (or two racing attempts) fails with a 400. There's no admin reset
 for that flag; it's a one-shot deal by design.
 
+### Club crests
+
+Every club starts with an automatic crest (its initials on a shield, in a colour picked from its id).
+An owner can design their own, as often as they like, with `PUT /v1/user/team/crest`
+(`{"shape": "round", "pattern": "stripes", "primary": "red", "secondary": "white"}`) and go back to
+the automatic one with `DELETE /v1/user/team/crest`. Each value is a key from the lists in
+`common/crest.go`, which `frontend/src/utils/crest.ts` draws; there is no image upload. The crests are
+stored in `teams.crest` and read in one go by every client from `GET /v1/teams/crests`, which lists
+only the clubs that have one. Resetting a released club clears its crest.
+
 ### Player contracts & free agency
 
 Every player has a contract (`players.contract_years_remaining`) that counts down by one every

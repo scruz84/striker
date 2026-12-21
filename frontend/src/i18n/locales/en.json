@@ -247,6 +247,48 @@
     "renameTeam": "Rename team (one-time)",
     "renameSave": "Save",
     "renameError": "Could not rename the team. Names must be 2-50 characters.",
+    "crest": {
+      "title": "Crest and colours",
+      "shape": "Shape",
+      "pattern": "Pattern",
+      "primary": "Main colour",
+      "secondary": "Second colour",
+      "save": "Save crest",
+      "automatic": "Use the automatic one",
+      "error": "Could not save the crest. Try again.",
+      "shapes": {
+        "shield": "Shield",
+        "pointed": "Pointed shield",
+        "round": "Round",
+        "hexagon": "Hexagon",
+        "square": "Square"
+      },
+      "patterns": {
+        "plain": "Plain",
+        "halves": "Halves",
+        "stripes": "Stripes",
+        "hoops": "Hoops",
+        "sash": "Sash"
+      },
+      "colors": {
+        "red": "Red",
+        "maroon": "Maroon",
+        "pink": "Pink",
+        "orange": "Orange",
+        "yellow": "Yellow",
+        "lime": "Lime",
+        "green": "Green",
+        "teal": "Teal",
+        "sky": "Sky blue",
+        "blue": "Blue",
+        "navy": "Navy",
+        "purple": "Purple",
+        "brown": "Brown",
+        "black": "Black",
+        "grey": "Grey",
+        "white": "White"
+      }
+    },
     "leaguePosition": "#{{position}}",
     "nextMatch": "Next match",
     "lastResult": "Last result",
@@ -2692,6 +2734,10 @@
           {
             "q": "Can I rename my team?",
             "a": "Yes, once, from the dashboard. Names must be between 2 and 50 characters."
+          },
+          {
+            "q": "Can I choose my club's crest and colours?",
+            "a": "Yes, as often as you like. On the dashboard, press the shield next to your club's name: pick a shape, a pattern and two colours, and the crest shows up everywhere other managers see your club. Your colours also stand for your side in the match figures and the head-to-head. If the rival wears a similar colour, the visiting side takes another one so you can tell them apart. You can go back to the automatic crest whenever you want."
           },
           {
             "q": "What's the goal of the game?",
