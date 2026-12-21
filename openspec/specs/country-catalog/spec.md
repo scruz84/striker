@@ -69,11 +69,19 @@ Every known country SHALL have: a region (`europe`, `americas`, `asia` or `afric
 - **THEN** a backend or frontend test fails, naming the code
 
 ### Requirement: Unique generated club names
-A club name the game generates (a new world, a restructure, a claimed or a reset club) SHALL NOT be used by another club of the same country, ignoring case; a claimed club MAY keep the name it had as a CPU club, a reset one never gets its old name back. It SHALL be one of the country's plain names (one place in one pattern) while any is free, then a pattern with two places joined by a hyphen, and last a numbered name. Clubs that already exist keep their names, and an owner's rename is not restricted.
+A club name the game generates SHALL NOT be used by another club of the same country, ignoring case. It SHALL be one of the country's plain names (one place in one pattern) while any is free, then a pattern with two places joined by a hyphen, and last a numbered name. Existing clubs keep their names, and an owner's rename is not restricted.
 
 #### Scenario: Full pyramid
 - **WHEN** a country with 16 places and 7 patterns is seeded with 310 clubs
 - **THEN** the first 112 clubs created, top tiers first, get plain names such as "Real Villanueva", the rest names such as "Real Villanueva-Montoro", and no two are equal
+
+#### Scenario: Claimed club
+- **WHEN** a user claims a CPU club and every other plain name is taken
+- **THEN** the club may keep the name it had
+
+#### Scenario: Reset club
+- **WHEN** a released club is reset
+- **THEN** its new name is not the one it had
 
 ### Requirement: Country-typical avatars
 A player's generated avatar SHALL depend on their birth country, not only on its continent: every known country belongs to an appearance group whose odds shape skin tone, hair colour, hair style and facial hair, while every option stays reachable. A missing or unknown birth country SHALL fall back to central Europe's group.
