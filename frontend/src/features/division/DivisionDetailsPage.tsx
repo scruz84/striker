@@ -705,7 +705,7 @@ export function ClassificationTable({
         />
       )}
       <TableContainer component={Paper} variant="outlined">
-        <Table size="small" aria-label={t('division.tabs.table')} sx={{ '& td, & th': { px: { xs: 0.75, sm: 2 } } }}>
+        <Table size="small" aria-label={t('division.tabs.table')} sx={{ '& td, & th': { px: { xs: 0.75, sm: 2, md: 1.5 } } }}>
           <TableHead>
             <TableRow sx={{ '& th': { fontWeight: 700, bgcolor: 'action.hover' } }}>
               <TableCell sx={{ width: 36 }}>{t('division.table.position')}</TableCell>
@@ -738,7 +738,7 @@ export function ClassificationTable({
                   sx={{
                     ...(isMyTeam ? { bgcolor: alpha(theme.palette.primary.main, 0.08) } : undefined),
                     // Zone marker: a coloured bar on the row's leading edge.
-                    '& > :first-of-type': { boxShadow: zone ? `inset 4px 0 0 ${zoneColor[zone]}` : undefined },
+                    '& > th': { boxShadow: zone ? `inset 4px 0 0 ${zoneColor[zone]}` : undefined },
                   }}
                 >
                   <TableCell component="th" scope="row">
@@ -769,10 +769,11 @@ export function ClassificationTable({
                       </Typography>
                     )}
                   </TableCell>
-                  <TableCell sx={{ maxWidth: { xs: 150, sm: 'none' } }}>
+                  {/* A long name is cut rather than pushing the last columns out of the table. */}
+                  <TableCell sx={{ maxWidth: { xs: 150, sm: 'none', md: 240 } }}>
                     <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
                       <TeamBadge teamId={row.teamId} teamName={row.teamName} size={24} />
-                      <TeamNameLink teamId={row.teamId} variant="body2" noWrap sx={{ minWidth: 0, fontWeight: isMyTeam ? 700 : 400 }}>
+                      <TeamNameLink teamId={row.teamId} title={row.teamName} variant="body2" noWrap sx={{ minWidth: 0, fontWeight: isMyTeam ? 700 : 400 }}>
                         {row.teamName}
                       </TeamNameLink>
                       {mark && (

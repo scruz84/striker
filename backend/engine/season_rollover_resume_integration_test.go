@@ -115,8 +115,8 @@ func (f *resumeFixture) checkRolledOverOnce(t *testing.T) {
 		WHERE t.country = $1 GROUP BY tt.team_id, tt.reason, tt.description HAVING count(*) > 1) d`, f.country); dup != 0 {
 		t.Errorf("%d team/ledger lines were booked twice", dup)
 	}
-	if cups := f.scan(t, `SELECT count(*) FROM cups WHERE country = $1 AND season = 2`, f.country); cups != 1 {
-		t.Errorf("%d cups for season 2, want 1", cups)
+	if cups := f.scan(t, `SELECT count(*) FROM cups WHERE country = $1 AND season = 2 AND league_id IS NULL`, f.country); cups != 1 {
+		t.Errorf("%d national cups for season 2, want 1", cups)
 	}
 	if history := f.scan(t, `SELECT count(*) FROM season_history sh JOIN teams t ON t.team_id = sh.team_id WHERE t.country = $1 AND sh.season = 1`, f.country); history != 2*resumeTeamsPerLeague {
 		t.Errorf("%d season-1 history rows, want %d", history, 2*resumeTeamsPerLeague)

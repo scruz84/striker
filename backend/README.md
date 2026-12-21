@@ -450,6 +450,9 @@ destructive - see above).
 
 New teams get a randomly generated, realistic-sounding club name (`common.RandomTeamName`,
 e.g. "Ashford United", "Real Villanueva") rather than a plain "<player name> Team" placeholder.
+No two generated clubs of a country share a name (`common.UniqueTeamName`): when the plain names
+run out it combines two places ("Real Villanueva-Montoro"). Clubs created before that rule keep
+their names.
 An owner can rename their own team exactly once, ever, via `PUT /v1/user/team/name`
 (`{"name": "..."}`) - `common.RenameTeam` flips `teams.name_changed` atomically on the same
 update, so a second attempt (or two racing attempts) fails with a 400. There's no admin reset

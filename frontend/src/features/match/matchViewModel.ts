@@ -15,6 +15,7 @@ import {
   type PlayerRating,
   type WeekMatch,
 } from '../../api/types'
+import { formatDivisionName } from '../../utils/divisionName'
 import { translateCupName } from '../../utils/ledgerDescription'
 import { liveMatchPath } from '../../utils/matchSummary'
 import { localizedTeamName } from '../../utils/nationalTeamName'
@@ -98,7 +99,7 @@ export function positionOf(division: DivisionDetails | undefined, teamId: number
 
 export function fromWeekMatch(match: WeekMatch, division: DivisionDetails | undefined, t: TFunction): MatchView {
   const subtitleLabel = division
-    ? `${division.name} · ${t('match.matchday', { week: match.weekNumber, total: weeksInASeason(division.classification.positions.length) })}`
+    ? `${formatDivisionName(t, division.name)} · ${t('match.matchday', { week: match.weekNumber, total: weeksInASeason(division.classification.positions.length) })}`
     : t('division.weekChip', { week: match.weekNumber })
   return {
     homeId: match.home,

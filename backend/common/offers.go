@@ -219,10 +219,30 @@ func MakeTransferOfferWithClause(dbCtx *DatabaseContext, playerId int64, fromTea
 		log.Errorf("error logging transfer offer activity: %s", err)
 	}
 	TransferOffersMadeCounter.Add(context.Background(), 1)
+	notifyOfferReceived(dbCtx, *player, fromTeamId)
 
 	result.Accepted = true
 	result.OfferId = offerId
 	return result, nil
+}
+
+// notifyOfferReceived tells the owner of player's club that fromTeamId made an offer for him. Best
+// effort, like every notification; a CPU club has nobody to tell.
+func notifyOfferReceived(dbCtx *DatabaseContext, player Player, fromTeamId int64) {
+	buyer, err := GetTeamById(fromTeamId, dbCtx)
+	if err != nil {
+		log.Errorf("error reading team %d to announce its offer for player %d: %s", fromTeamId, player.Id, err)
+		return
+	}
+	playerName := player.FirstName + " " + player.LastName
+	if err := NotifyTeamOwnerWithLink(dbCtx, player.TeamId, NOTIFICATION_TRANSFER, NotificationMessage{
+		Text: buyer.TeamName + " made an offer for " + playerName,
+		// Named when only CPU clubs' offers were announced; kept because stored notifications use it.
+		Key:    "notifications.messages.cpuOfferReceived",
+		Params: map[string]any{"team": buyer.TeamName, "player": playerName},
+	}, "/transfers?tab=offers"); err != nil {
+		log.Errorf("error notifying team %d of an offer for player %d: %s", player.TeamId, player.Id, err)
+	}
 }
 
 // scanTransferOffers reads every row from a GetOffersReceivedStmtSql/GetOffersSentStmtSql query

@@ -18,6 +18,17 @@ Every notification SHALL be stored as a row for the recipient (optionally with a
 - **WHEN** an event concerns a team nobody owns
 - **THEN** no notification is created
 
+### Requirement: Offers and challenges from other managers
+A transfer offer SHALL notify the owner of the player's club once the offer exists, whether the buyer is a manager or a CPU club, linking to the offers tab; terms the player turns down create no offer and MUST NOT notify. A friendly challenge SHALL notify the owner of the challenged club, linking to the friendlies page.
+
+#### Scenario: Another manager bids for a player
+- **WHEN** a manager's offer for another manager's player is made
+- **THEN** the player's club owner gets one notification naming the buyer and the player, linking to `/transfers?tab=offers`
+
+#### Scenario: Friendly challenge
+- **WHEN** a manager challenges another manager's club to a friendly
+- **THEN** the challenged owner gets one notification naming the challenger, linking to `/friendlies`
+
 ### Requirement: Localizable messages
 Every notification SHALL be built as a message with English text, an i18n key and its parameters, all stored. The frontend MUST render the key in the viewer's language when present and fall back to the English text otherwise.
 
@@ -34,7 +45,7 @@ Every notification SHALL be built as a message with English text, an i18n key an
 - **THEN** they add the key and params at the call site, the `notifications.messages.*` entry in `en.json` and `es.json`, and the Spanish template in `common/notificationtranslations.go`
 
 ### Requirement: Notification preferences
-Each user SHALL have email and push delivery preferences, both off by default. The in-app notification MUST be created regardless of them.
+Each user SHALL have email and push delivery preferences, both off by default. The in-app notification MUST be created regardless of them. The app MUST NOT offer the email preference while email is log-only (see "Web Push channel").
 
 #### Scenario: Both off
 - **WHEN** a user has both preferences off

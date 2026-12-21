@@ -159,8 +159,8 @@ func TestAdvanceCountrySeason_ConcurrentReplicasFixturesFollowPromotionRelegatio
 			t.Errorf("league %d season 2 has %d fixtures, want %d", leagueId, got, want)
 		}
 	}
-	if cups := scan(`SELECT count(*) FROM cups WHERE country = $1 AND season = 2`, country); cups != 1 {
-		t.Errorf("concurrent rollovers created %d cups for season 2, want 1", cups)
+	if cups := scan(`SELECT count(*) FROM cups WHERE country = $1 AND season = 2 AND league_id IS NULL`, country); cups != 1 {
+		t.Errorf("concurrent rollovers created %d national cups for season 2, want 1", cups)
 	}
 }
 

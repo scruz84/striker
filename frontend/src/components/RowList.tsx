@@ -6,6 +6,7 @@ import TableSortLabel from '@mui/material/TableSortLabel'
 import { useTheme } from '@mui/material/styles'
 import useMediaQuery from '@mui/material/useMediaQuery'
 import { Link as RouterLink } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
 
 // Compact desktop lists (the transfer market's tabs, the squad): on a phone a list stays a stack
 // of cards; from `md` it is one outlined grid of rows under a header whose labels sort it. A card
@@ -177,6 +178,25 @@ export function HeaderCellEnd({ children }: { children?: ReactNode }) {
   return (
     <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center', justifyContent: 'flex-end' }}>
       {children}
+    </Stack>
+  )
+}
+
+/** The header of a player column whose rows show several facts on one line: its name, then the orders
+ * the list can take. "Sort by" sets the links apart from column titles, as they sit over no column. */
+export function PlayerHeaderCell<T extends string>({ label, sort, options }: { label: string; sort?: ListSort<T>; options: SortOption<T>[] }) {
+  const { t } = useTranslation()
+  return (
+    <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center', flexWrap: 'wrap' }}>
+      <span>{label}</span>
+      {sort && options.length > 0 && (
+        <>
+          <Box component="span" sx={{ fontWeight: 400, pl: 1.5 }}>
+            {t('transfers.filters.sortBy')}
+          </Box>
+          <HeaderSortLabels sort={sort} options={options} />
+        </>
+      )}
     </Stack>
   )
 }

@@ -329,7 +329,12 @@ func ResetReleasedTeam(dbCtx *DatabaseContext, teamId int64) (bool, []PlayerLoan
 		}
 	}
 
-	if _, err := tx.Exec(ResetTeamSettingsStmtSql, RandomTeamName(country), RandomStadiumName(country),
+	// 0: the reset club never gets back the name its former owner may have chosen.
+	name, err := UniqueTeamName(tx, country, 0)
+	if err != nil {
+		return false, nil, err
+	}
+	if _, err := tx.Exec(ResetTeamSettingsStmtSql, name, RandomStadiumName(country),
 		RandomAiLevel(tier), teamId); err != nil {
 		return false, nil, err
 	}

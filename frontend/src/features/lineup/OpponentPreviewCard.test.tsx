@@ -72,6 +72,16 @@ describe('OpponentPreviewCard', () => {
     hook.calls.length = 0
   })
 
+  it('shows the latest result on the right, like every other form strip', () => {
+    hook.result = { data: fullPreview, isLoading: false }
+    renderCard()
+    // The API lists the latest (Beta) first.
+    expect(screen.getAllByLabelText(/(Win|Draw|Loss): /).map((chip) => chip.getAttribute('aria-label'))).toEqual([
+      'Draw: Gamma 1-1',
+      'Win: Beta 2-0',
+    ])
+  })
+
   it('shows the form, the likely XI, the in-form players and the projected zone duel', () => {
     hook.result = { data: fullPreview, isLoading: false }
 

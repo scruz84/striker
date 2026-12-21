@@ -36,6 +36,7 @@ import { SideSheet } from '../../components/m3/SideSheet'
 import {
   HeaderCellEnd,
   HeaderSortLabels,
+  PlayerHeaderCell,
   ListGroupRow,
   ListRow,
   RowList,
@@ -57,7 +58,7 @@ import { SKILL_FIELDS, SKILL_LABEL_KEYS, bestCorePosition, overallRating, rating
 
 // The compact desktop lists live in components/RowList (the squad uses them too); the market tabs
 // import them from here along with the rest of the market's building blocks.
-export { HeaderCellEnd, HeaderSortLabels, ListGroupRow, ListRow, RowList, useIsDesktop, useRowLayout }
+export { HeaderCellEnd, HeaderSortLabels, PlayerHeaderCell, ListGroupRow, ListRow, RowList, useIsDesktop, useRowLayout }
 export type { ListSort, SortDirection, SortOption }
 
 // The four core positions bestCorePosition ever returns - offered, in this order, by the
@@ -310,10 +311,7 @@ export function ListingList<T extends string>({ priceLabel, sort, children }: { 
     <RowList
       header={
         <>
-          <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center', flexWrap: 'wrap' }}>
-            <span>{t('transfers.table.player')}</span>
-            {sort && <HeaderSortLabels sort={sort} options={playerOptions} />}
-          </Stack>
+          <PlayerHeaderCell label={t('transfers.table.player')} sort={sort} options={playerOptions} />
           <HeaderCellEnd>
             {sort && priceOptions.length > 0 ? <HeaderSortLabels sort={sort} options={priceOptions} /> : <span>{priceLabel}</span>}
           </HeaderCellEnd>

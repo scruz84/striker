@@ -91,7 +91,8 @@ function PreviewBody({ preview, teamId, teamName }: { preview: OpponentPreview; 
         <Typography variant="caption" color="text.secondary">
           {t('preview.form')}
         </Typography>
-        {opponent.form.map((match) => {
+        {/* The API lists the latest first; every form strip in the app has it on the right. */}
+        {[...opponent.form].reverse().map((match) => {
           const ownGoals = match.isHome ? match.homeGoals : match.awayGoals
           const rivalGoals = match.isHome ? match.awayGoals : match.homeGoals
           const outcome = ownGoals > rivalGoals ? 'win' : ownGoals < rivalGoals ? 'loss' : 'draw'
@@ -111,7 +112,7 @@ function PreviewBody({ preview, teamId, teamName }: { preview: OpponentPreview; 
           )
         })}
         <Typography variant="caption" color="text.secondary">
-          {t('preview.formLatestFirst')}
+          {t('dashboard.formLatest')}
         </Typography>
       </Stack>
 

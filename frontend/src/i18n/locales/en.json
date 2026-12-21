@@ -83,7 +83,6 @@
     "delete": "Delete notification",
     "deliveryPreferences": "Delivery preferences",
     "deliverBy": "Also deliver notifications by:",
-    "email": "Email",
     "push": "Push",
     "pushUnsupported": "Push notifications aren't available in this browser, or on this deployment.",
     "pushPermissionDenied": "Notification permission was denied - enable it in your browser's site settings to turn this on.",
@@ -113,6 +112,7 @@
       "relegated": "{{team}} was relegated!",
       "matchResult": "{{home}} {{homeGoals}} - {{awayGoals}} {{away}}",
       "friendlyResult": "Friendly: {{home}} {{homeGoals}} - {{awayGoals}} {{away}}",
+      "friendlyChallenge": "{{team}} challenged you to a friendly",
       "playerEvolutions_one": "{{count}} of your players developed after the match - check their latest evolutions",
       "playerEvolutions_other": "{{count}} of your players developed after the match - check their latest evolutions",
       "goldenBoot": "{{name}} won the Golden Boot with {{goals}} goals!",
@@ -363,7 +363,8 @@
     "relegated": "Relegated",
     "cup": "Cup",
     "goldenBoot": "Golden Boot",
-    "playerOfSeason": "Player of the Season"
+    "playerOfSeason": "Player of the Season",
+    "teamOfTheSeason": "Team of the season"
   },
   "lineup": {
     "title": "Lineup - {{teamName}}",
@@ -1424,6 +1425,7 @@
     "fullTime": "FULL TIME",
     "connecting": "Connecting...",
     "scheduled": "Scheduled",
+    "versus": "vs",
     "venue": "🏟️ {{name}}",
     "leaguePosition": "#{{position}}",
     "tabs": {
@@ -1866,7 +1868,6 @@
     "hide": "Hide",
     "noHistory": "{{opponent}} has no recent league or cup matches yet, so there is nothing to preview.",
     "form": "Form:",
-    "formLatestFirst": "← latest",
     "likelyXi": "Likely XI · {{formation}}",
     "likelyXiSource": "The XI it kicked off with in its latest match",
     "inForm": "In-form players",

@@ -22,6 +22,7 @@ import { useSearch } from '../../api/hooks'
 import type { CoachSearchResult, PlayerSearchResult, StadiumSearchResult, TeamSearchResult } from '../../api/types'
 import { PageHeader } from '../../components/PageHeader'
 import { CountryFlag } from '../../components/CountryFlag'
+import { formatDivisionName } from '../../utils/divisionName'
 
 // A single global search page - look up a team, player, coach, or stadium by name and jump
 // straight into its details (a coach or stadium has no page of its own, so those results land on
@@ -117,12 +118,13 @@ function ResultSection<T>({
 }
 
 function TeamResultRow({ team }: { team: TeamSearchResult }) {
+  const { t } = useTranslation()
   return (
     <ListItemButton component={RouterLink} to={`/team/${team.id}`}>
       <ListItemIcon>
         <GroupsOutlinedIcon />
       </ListItemIcon>
-      <ListItemText primary={team.name} secondary={team.divisionName || undefined} />
+      <ListItemText primary={team.name} secondary={team.divisionName ? formatDivisionName(t, team.divisionName) : undefined} />
     </ListItemButton>
   )
 }
