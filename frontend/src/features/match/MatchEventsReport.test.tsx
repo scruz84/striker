@@ -8,10 +8,14 @@ import {
   EVENT_TYPE_MATCH_DEFAULT_RESULT,
   EVENT_TYPE_MENTALITY_CHANGE,
   EVENT_TYPE_NO_GOAL,
+  SHOT_OFF_TARGET,
+  SHOT_POST,
+  SHOT_SAVED,
   type MatchEvent,
+  type MatchInstant,
 } from '../../api/types'
 import i18n from '../../i18n'
-import { MatchEventsReport } from './MatchEventsReport'
+import { MatchEventsReport, MatchStatsSummary } from './MatchEventsReport'
 
 // The only event a fixture settled by default stores: 0-0 at minute 0, owned by the home side.
 const defaultResult: MatchEvent = {
@@ -247,5 +251,59 @@ describe('MatchEventsReport commentary bookends', () => {
     fireEvent.click(screen.getByRole('button', { name: i18n.t('match.report.fullCommentary') }))
     expect(container.textContent).toContain('Player30')
     expect([rowText('Player31'), rowText('Player34')]).toEqual(collapsed)
+  })
+})
+
+// openspec match-viewer "Match summary figures".
+describe('MatchStatsSummary', () => {
+  const shot = (teamOwner: number, eventType: number, shotOutcome?: number): MatchEvent => ({
+    ...defaultResult,
+    eventType,
+    minute: 10,
+    teamOwner,
+    shotOutcome,
+  })
+  const minute = (home: number, away: number): MatchInstant =>
+    ({ homeQua: { midfield: home }, awayQua: { midfield: away } }) as MatchInstant
+
+  function summary(events: MatchEvent[], instants?: MatchInstant[]) {
+    render(<MatchStatsSummary events={events} instants={instants} homeId={1} homeName="Real Norte" awayId={2} awayName="Atlético Sur" />)
+  }
+
+  // A row's text: its home figure, its label and its away figure.
+  function row(label: string): string | null | undefined {
+    return screen.queryByText(label)?.parentElement?.textContent
+  }
+
+  beforeEach(async () => {
+    await i18n.changeLanguage('en')
+  })
+
+  it('counts goals and saves as shots on target, but not the woodwork', () => {
+    summary([
+      shot(1, EVENT_TYPE_GOAL),
+      shot(1, EVENT_TYPE_NO_GOAL, SHOT_SAVED),
+      shot(1, EVENT_TYPE_NO_GOAL, SHOT_POST),
+      shot(1, EVENT_TYPE_NO_GOAL, SHOT_OFF_TARGET),
+      shot(2, EVENT_TYPE_NO_GOAL, SHOT_SAVED),
+    ])
+    expect(row('Chances')).toBe('4Chances1')
+    expect(row('Shots on target')).toBe('2Shots on target1')
+  })
+
+  it('leaves shots on target out of a match that did not record how its misses ended', () => {
+    summary([shot(1, EVENT_TYPE_GOAL), shot(2, EVENT_TYPE_NO_GOAL)])
+    expect(row('Chances')).toBe('1Chances1')
+    expect(row('Shots on target')).toBeUndefined()
+  })
+
+  it('averages the midfield share over the minutes, adding up to 100%', () => {
+    summary([], [minute(60, 40), minute(50, 50), minute(0, 0)])
+    expect(row('Midfield dominance')).toBe('55%Midfield dominance45%')
+  })
+
+  it('leaves midfield dominance out without minutes', () => {
+    summary([])
+    expect(row('Midfield dominance')).toBeUndefined()
   })
 })

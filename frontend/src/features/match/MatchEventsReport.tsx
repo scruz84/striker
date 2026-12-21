@@ -16,7 +16,9 @@ import {
   EVENT_TYPE_RED_CARD,
   EVENT_TYPE_SUBSTITUTION,
   EVENT_TYPE_YELLOW_CARD,
+  SHOT_SAVED,
   type MatchEvent,
+  type MatchInstant,
 } from '../../api/types'
 import { formatNumber } from '../../utils/formatCurrency'
 import { fullTimeLine, halfTimeLine, kickoffLine, narrateMatch } from '../../utils/matchCommentary'
@@ -41,13 +43,14 @@ const NOTABLE_EVENT_TYPES: number[] = [
 interface TeamStats {
   goals: number
   missedChances: number
+  savedChances: number
   yellowCards: number
   redCards: number
   injuries: number
 }
 
 function emptyStats(): TeamStats {
-  return { goals: 0, missedChances: 0, yellowCards: 0, redCards: 0, injuries: 0 }
+  return { goals: 0, missedChances: 0, savedChances: 0, yellowCards: 0, redCards: 0, injuries: 0 }
 }
 
 // Tallies each team's occasions (split into the ones that became a goal and the ones that
@@ -64,6 +67,7 @@ function statsByTeam(events: MatchEvent[], homeId: number): { home: TeamStats; a
         break
       case EVENT_TYPE_NO_GOAL:
         stats.missedChances++
+        if (event.shotOutcome === SHOT_SAVED) stats.savedChances++
         break
       case EVENT_TYPE_YELLOW_CARD:
         stats.yellowCards++
@@ -79,8 +83,22 @@ function statsByTeam(events: MatchEvent[], homeId: number): { home: TeamStats; a
   return { home, away }
 }
 
+// The home side's share (0-100) of the central midfield strength, averaged over the simulated
+// minutes - the same comparison the engine draws the next chance's side from. Undefined without
+// minutes to average (none simulated yet, or an archived match that no longer keeps them).
+function midfieldDominance(instants: MatchInstant[]): number | undefined {
+  const shares = instants
+    .map(({ homeQua, awayQua }) => ({ home: homeQua.midfield, total: homeQua.midfield + awayQua.midfield }))
+    .filter(({ total }) => total > 0)
+    .map(({ home, total }) => home / total)
+  if (shares.length === 0) return undefined
+  return Math.round((shares.reduce((sum, share) => sum + share, 0) / shares.length) * 100)
+}
+
 export interface MatchEventsReportProps {
   events: MatchEvent[]
+  // The simulated minutes, for the summary's midfield dominance; the row is left out without them.
+  instants?: MatchInstant[]
   homeId: number
   homeName: string
   awayId: number
@@ -120,6 +138,7 @@ export interface MatchEventsReportProps {
 // closing line and without the flavor fields it doesn't have yet.
 export function MatchEventsReport({
   events,
+  instants,
   homeId,
   homeName,
   awayId,
@@ -172,7 +191,15 @@ export function MatchEventsReport({
   return (
     <Stack spacing={1}>
       {!hideSummary && (
-        <MatchStatsSummary events={events} homeId={homeId} homeName={homeName} awayId={awayId} awayName={awayName} compact={compactSummary} />
+        <MatchStatsSummary
+          events={events}
+          instants={instants}
+          homeId={homeId}
+          homeName={homeName}
+          awayId={awayId}
+          awayName={awayName}
+          compact={compactSummary}
+        />
       )}
       {hasFlavor && (
         <ReportParagraph
@@ -250,13 +277,14 @@ export function MatchEventsReport({
   )
 }
 
-// A box-score-style summary above the narrative: total chances each team created, plus cards and
-// injuries - the numbers a reader would otherwise have to tally themselves by scanning the whole
+// A box-score-style summary above the narrative: midfield dominance, total chances and shots on
+// target of each team, plus cards and injuries - the numbers a reader would otherwise have to tally themselves by scanning the whole
 // event timeline below. Deliberately omits the goal/missed split (already implicit in the
 // scoreline shown above) and just gives the total. Teams are identified by their badge rather than
 // their name, which truncated on a phone.
 export function MatchStatsSummary({
   events,
+  instants = [],
   homeId,
   homeName,
   awayId,
@@ -264,19 +292,29 @@ export function MatchStatsSummary({
   compact = false,
 }: {
   events: MatchEvent[]
+  instants?: MatchInstant[]
   homeId: number
   homeName: string
   awayId: number
   awayName: string
-  // Two columns of two stats each instead of four stacked rows.
+  // Two columns of stats instead of one row each.
   compact?: boolean
 }) {
   const { t } = useTranslation()
   const { home, away } = statsByTeam(events, homeId)
   const colors = matchTeamColors(homeId, awayId)
 
-  const rows: Array<{ labelKey: string; home: number; away: number }> = [
+  const dominance = midfieldDominance(instants)
+  // A match played before the outcome of a miss was recorded would only count its goals, so its
+  // shots on target are left out rather than shown wrong.
+  const outcomesKnown = events.every((event) => event.eventType !== EVENT_TYPE_NO_GOAL || !!event.shotOutcome)
+
+  const rows: StatRowValues[] = [
+    ...(dominance === undefined ? [] : [{ labelKey: 'match.report.summary.dominance', home: dominance, away: 100 - dominance, unit: '%' }]),
     { labelKey: 'match.report.summary.chances', home: home.goals + home.missedChances, away: away.goals + away.missedChances },
+    ...(outcomesKnown
+      ? [{ labelKey: 'match.report.summary.shotsOnTarget', home: home.goals + home.savedChances, away: away.goals + away.savedChances }]
+      : []),
     { labelKey: 'match.report.summary.yellowCards', home: home.yellowCards, away: away.yellowCards },
     { labelKey: 'match.report.summary.redCards', home: home.redCards, away: away.redCards },
     { labelKey: 'match.report.summary.injuries', home: home.injuries, away: away.injuries },
@@ -303,11 +341,19 @@ export function MatchStatsSummary({
       )}
       <Box sx={{ display: 'grid', gridTemplateColumns: compact ? '1fr 1fr' : '1fr', columnGap: 3, rowGap: 1 }}>
         {rows.map((row) => (
-          <StatRow key={row.labelKey} label={t(row.labelKey)} home={row.home} away={row.away} homeColor={colors.home} awayColor={colors.away} />
+          <StatRow key={row.labelKey} label={t(row.labelKey)} home={row.home} away={row.away} unit={row.unit} homeColor={colors.home} awayColor={colors.away} />
         ))}
       </Box>
     </Paper>
   )
+}
+
+interface StatRowValues {
+  labelKey: string
+  home: number
+  away: number
+  // Printed right after both figures.
+  unit?: string
 }
 
 // One stat as a pair of opposing bars growing from the center, each sized by its share of the
@@ -316,12 +362,14 @@ function StatRow({
   label,
   home,
   away,
+  unit = '',
   homeColor,
   awayColor,
 }: {
   label: string
   home: number
   away: number
+  unit?: string
   homeColor: string
   awayColor: string
 }) {
@@ -333,12 +381,14 @@ function StatRow({
       <Stack direction="row" sx={{ alignItems: 'baseline', justifyContent: 'space-between' }}>
         <Typography variant="body2" sx={{ fontWeight: home > away ? 700 : 400, minWidth: 24 }}>
           {home}
+          {unit}
         </Typography>
         <Typography variant="caption" color="text.secondary">
           {label}
         </Typography>
         <Typography variant="body2" sx={{ fontWeight: away > home ? 700 : 400, minWidth: 24, textAlign: 'right' }}>
           {away}
+          {unit}
         </Typography>
       </Stack>
       <Stack direction="row" spacing={0.5}>

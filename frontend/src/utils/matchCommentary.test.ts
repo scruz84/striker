@@ -9,6 +9,9 @@ import {
   EVENT_TYPE_YELLOW_CARD,
   SET_PIECE_DIRECT_FREE_KICK,
   SET_PIECE_PENALTY,
+  SHOT_OFF_TARGET,
+  SHOT_POST,
+  SHOT_SAVED,
   type MatchEvent,
 } from '../api/types'
 import {
@@ -241,6 +244,32 @@ describe('narrateMatch cards and misses', () => {
     )
     expect(plain(withKeeper.text)).toContain('|Ruiz|')
     expect(plain(withoutKeeper.text)).toContain('|the goalkeeper|')
+  })
+})
+
+describe('narrateMatch miss outcomes', () => {
+  const miss = (shotOutcome?: number, setPiece?: number): MatchEvent => ({
+    ...ev({ type: EVENT_TYPE_NO_GOAL, minute: 10, side: 'home', keeper: 'Ruiz' }),
+    shotOutcome,
+    setPiece,
+  })
+
+  it('narrates a miss from the lines that fit how it ended', () => {
+    const keyFor = (event: MatchEvent) => narrateMatch([event], TEAMS, poolT())[0].key
+    expect(keyFor(miss(SHOT_SAVED))).toBe('match.commentary.noGoal.saved')
+    expect(keyFor(miss(SHOT_POST))).toBe('match.commentary.noGoal.post')
+    expect(keyFor(miss(SHOT_OFF_TARGET))).toBe('match.commentary.noGoal.wide')
+    expect(keyFor(miss(SHOT_SAVED, SET_PIECE_PENALTY))).toBe('match.commentary.penaltyMiss.saved')
+    expect(keyFor(miss(SHOT_POST, SET_PIECE_DIRECT_FREE_KICK))).toBe('match.commentary.freeKickMiss.post')
+  })
+
+  it('reads a miss with no outcome from every line of the pool', () => {
+    const split = (key: string): unknown =>
+      key === 'match.commentary.noGoal' ? { saved: ['saved'], post: ['post'], wide: ['wide'] } : poolT()(key)
+    const events = [10, 20, 30].map((minute) => ({ ...miss(), minute }))
+    const lines = narrateMatch(events, TEAMS, split).map((entry) => plain(entry.text))
+    expect(lines.sort()).toEqual(['post', 'saved', 'wide'])
+    expect(plain(commentaryFor(miss(), split, 1, 'Home', 2, 'Away'))).toMatch(/^(saved|post|wide)$/)
   })
 })
 

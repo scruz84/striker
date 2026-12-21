@@ -724,8 +724,8 @@ func GetStuckFriendlies(dbCtx *DatabaseContext) ([]FriendlyMatch, error) {
 }
 
 const InsertFriendlyEventStmtSql = "INSERT INTO friendly_events (match_id, event_type, team_owner, other_team, minute, " +
-	"team_players, team_player_names, other_team_players, other_team_player_names, home_goals, away_goals, set_piece, mentality, added_minute, added_time) " +
-	"VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)"
+	"team_players, team_player_names, other_team_players, other_team_player_names, home_goals, away_goals, set_piece, mentality, added_minute, added_time, shot_outcome) " +
+	"VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16)"
 const InsertFriendlyInstantStmtSql = "INSERT INTO friendly_instants(match_id, minute, home_goals, away_goals, home_qua, away_qua, " +
 	"midfield_diff, homeattack_right_diff, homeattack_left_diff, homeattack_center_diff, awayattack_right_diff, awayattack_left_diff, awayattack_center_diff, player_contributions, added_minute) " +
 	"VALUES($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)"
@@ -890,7 +890,7 @@ func GetLineupsForFriendly(dbCtx *DatabaseContext, matchId int64, teamIds []int6
 
 const GetFriendlyEventsStmtSql = "SELECT event_type, team_owner, other_team, minute, team_players, team_player_names, other_team_players, other_team_player_names, " +
 	"home_goals, away_goals, set_piece, mentality, " +
-	"added_minute, added_time FROM friendly_events WHERE match_id = $1 order by minute asc, added_minute asc, event_id asc"
+	"added_minute, added_time, shot_outcome FROM friendly_events WHERE match_id = $1 order by minute asc, added_minute asc, event_id asc"
 
 // GetFriendlyEvents reads back a played friendly's events (see SaveFriendlyResultTx) - the friendly
 // equivalent of GetMatchEvents, the other side's players (the defending keeper on a chance)
@@ -917,8 +917,9 @@ func GetFriendlyEvents(dbCtx *DatabaseContext, matchId int64) *[]Event {
 		var mentality sql.NullInt64
 		var addedMinute int
 		var addedTime sql.NullInt64
+		var shotOutcome int
 		if err := rows.Scan(&eventType, &teamOwner, &otherTeam, &minute, &teamPlayers, &teamPlayerNames,
-			&otherTeamPlayers, &otherTeamPlayerNames, &homeGoals, &awayGoals, &setPiece, &mentality, &addedMinute, &addedTime); err != nil {
+			&otherTeamPlayers, &otherTeamPlayerNames, &homeGoals, &awayGoals, &setPiece, &mentality, &addedMinute, &addedTime, &shotOutcome); err != nil {
 			continue
 		}
 
@@ -930,6 +931,7 @@ func GetFriendlyEvents(dbCtx *DatabaseContext, matchId int64) *[]Event {
 			HomeGoals:   homeGoals,
 			AwayGoals:   awayGoals,
 			SetPiece:    setPiece,
+			ShotOutcome: shotOutcome,
 			Mentality:   nullableInt(mentality),
 			AddedMinute: addedMinute,
 			AddedTime:   nullableInt(addedTime),

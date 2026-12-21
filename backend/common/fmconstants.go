@@ -64,6 +64,13 @@ const SET_PIECE_NONE = 0
 const SET_PIECE_PENALTY = 1
 const SET_PIECE_DIRECT_FREE_KICK = 2
 
+// Event.ShotOutcome: how a missed chance (NO_GOAL) ended. A goal and a saved shot are the shots on
+// target; a shot off the woodwork is not one, as in real statistics. Stored as shot_outcome in the
+// three event tables, 0 when unknown.
+const SHOT_SAVED = 1
+const SHOT_POST = 2
+const SHOT_OFF_TARGET = 3
+
 // player_unavailability.reason
 const UNAVAILABLE_SUSPENSION = 0
 const UNAVAILABLE_INJURY = 1

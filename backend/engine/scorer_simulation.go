@@ -64,6 +64,36 @@ const FreeKickConversionMax = 0.15
 const FreeKickShotWeight = 0.6
 const FreeKickPassWeight = 0.4
 
+// How a missed chance ends (openspec match-simulation "Outcome of a missed chance"): saved, off the
+// woodwork or, the rest, off target. It is drawn once the chance has already been missed, so it
+// changes nothing but the report and the shots on target. With 28% of open-play chances scored, about
+// 6 in 10 end on target - these are chances, not every shot a side takes. A missed penalty is mostly a
+// saved one; a missed direct free kick often hits the wall or flies over.
+type missShares struct{ saved, post float32 }
+
+var openPlayMiss = missShares{saved: 0.45, post: 0.07}
+var penaltyMiss = missShares{saved: 0.75, post: 0.10}
+var freeKickMiss = missShares{saved: 0.40, post: 0.08}
+
+// missOutcome draws how a missed chance of kind (SET_PIECE_*) ends.
+func missOutcome(r *rand.Rand, kind int) int {
+	shares := openPlayMiss
+	switch kind {
+	case common.SET_PIECE_PENALTY:
+		shares = penaltyMiss
+	case common.SET_PIECE_DIRECT_FREE_KICK:
+		shares = freeKickMiss
+	}
+	switch v := r.Float32(); {
+	case v < shares.saved:
+		return common.SHOT_SAVED
+	case v < shares.saved+shares.post:
+		return common.SHOT_POST
+	default:
+		return common.SHOT_OFF_TARGET
+	}
+}
+
 // ScorerSimulation calculates initial weights based on players.
 type ScorerSimulation struct {
 	r *rand.Rand
@@ -206,7 +236,7 @@ func processChance(s ScorerSimulation, dbCtx *common.DatabaseContext, match *com
 	//calculates if the chance was a success!
 	successfullyChance := s.r.Float32() < probSuccess
 
-	var eventType int
+	var eventType, shotOutcome int
 	if successfullyChance {
 		eventType = common.GOAL
 		if teamChance == match.Home {
@@ -216,6 +246,7 @@ func processChance(s ScorerSimulation, dbCtx *common.DatabaseContext, match *com
 		}
 	} else {
 		eventType = common.NO_GOAL
+		shotOutcome = missOutcome(s.r, common.SET_PIECE_NONE)
 	}
 
 	attackPlayerName, _ := GetPlayerFullName(dbCtx, attackPlayer)
@@ -238,6 +269,7 @@ func processChance(s ScorerSimulation, dbCtx *common.DatabaseContext, match *com
 		OtherTeamPlayersNames: keeperNames,
 		HomeGoals:             match.HomeGoals,
 		AwayGoals:             match.AwayGoals,
+		ShotOutcome:           shotOutcome,
 	})
 }
 
@@ -432,8 +464,10 @@ func processSetPiece(s ScorerSimulation, dbCtx *common.DatabaseContext, match *c
 			setPieceBonus((*players)[taker], common.SET_PIECE_DIRECT_FREE_KICK))
 	}
 
-	eventType := common.NO_GOAL
-	if s.r.Float32() < probSuccess {
+	eventType, shotOutcome := common.NO_GOAL, 0
+	if s.r.Float32() >= probSuccess {
+		shotOutcome = missOutcome(s.r, kind)
+	} else {
 		eventType = common.GOAL
 		if teamChance == match.Home {
 			match.HomeGoals++
@@ -457,6 +491,7 @@ func processSetPiece(s ScorerSimulation, dbCtx *common.DatabaseContext, match *c
 		HomeGoals:             match.HomeGoals,
 		AwayGoals:             match.AwayGoals,
 		SetPiece:              kind,
+		ShotOutcome:           shotOutcome,
 	})
 }
 

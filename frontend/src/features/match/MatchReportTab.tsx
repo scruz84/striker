@@ -14,6 +14,7 @@ export function MatchReportTab({ match }: { match: MatchView }) {
   const report = (
     <MatchEventsReport
       events={events}
+      instants={match.matchInstants ?? undefined}
       homeId={match.homeId}
       homeName={match.homeName}
       awayId={match.awayId}
@@ -35,7 +36,14 @@ export function MatchReportTab({ match }: { match: MatchView }) {
     <Grid container spacing={3}>
       <Grid size={8}>{report}</Grid>
       <Grid size={4} sx={{ position: 'sticky', top: DESKTOP_HEADER_HEIGHT + 16, alignSelf: 'flex-start' }}>
-        <MatchStatsSummary events={events} homeId={match.homeId} homeName={match.homeName} awayId={match.awayId} awayName={match.awayName} />
+        <MatchStatsSummary
+          events={events}
+          instants={match.matchInstants ?? undefined}
+          homeId={match.homeId}
+          homeName={match.homeName}
+          awayId={match.awayId}
+          awayName={match.awayName}
+        />
       </Grid>
     </Grid>
   )
