@@ -7,6 +7,7 @@ import type { Player, PlayerUnavailability } from '../../api/types'
 import { POSITION_LABEL_KEYS } from '../../api/types'
 import { PitchField, PitchSlotPosition } from '../../components/pitch/PitchField'
 import { layoutPitchSlots, PITCH_HEIGHT_EDITOR, labelMaxWidth, type PitchSlot } from '../../components/pitch/pitchLayout'
+import { slotValue } from '../../utils/playerRating'
 import { PlayerChip } from './PlayerChip'
 
 interface SoccerPitchProps {
@@ -86,6 +87,7 @@ function PitchSlotView({
         <PlayerChip
           player={player}
           variant="field"
+          rating={slotValue(player, slot.position)}
           selected={selected}
           highlight={highlight}
           onSelect={onClick}

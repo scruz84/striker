@@ -389,7 +389,7 @@
     "sortBy": "Sort by",
     "sortDefault": "Squad order",
     "sortAge": "Age",
-    "sortOverall": "Overall rating",
+    "sortSlot": "Rating at the position",
     "sortAscending": "Ascending order",
     "sortDescending": "Descending order",
     "unavailableStarters_one": "{{names}} is suspended or injured and can't play - replace them before saving.",
@@ -422,6 +422,20 @@
     "leaveMessage": "You have unsaved changes to the lineup. They will be lost if you leave now.",
     "leaveConfirm": "Leave without saving",
     "copyFromMatch": "Copy from another match",
+    "slotRating": {
+      "title": "Rating by position",
+      "best": "At his natural position",
+      "at": "Rated as {{position}}"
+    },
+    "bestXi": {
+      "button": "Best XI",
+      "placed": "This is your best XI for this formation, without injured or suspended players. Save it if you like it.",
+      "already": "You already have your best XI for this formation.",
+      "dropped_one": "{{count}} planned change or order that no longer fits was removed.",
+      "dropped_other": "{{count}} planned changes or orders that no longer fit were removed.",
+      "undo": "Undo",
+      "error": "The best XI couldn't be worked out. Try again."
+    },
     "subtitle": "vs {{opponent}} · {{date}} · {{side}}",
     "subtitleNone": "No match scheduled",
     "formationLabel": "Formation",
@@ -2722,6 +2736,14 @@
           {
             "q": "How do I set my lineup?",
             "a": "Tap a player to pick them up, then tap a spot on the pitch or the bench to place them there. Every outfield slot must be filled before you can save."
+          },
+          {
+            "q": "What does each player’s number mean in the lineup editor?",
+            "a": "What he is worth at the position he is in, from 0 to 99: only the skills that position uses count (a goalkeeper is worth his Goalkeeper; a centre-back, almost only his Defense), plus what his experience and specialty add. On the bench you see each player’s value at his natural position (the one on his label) and, when you select a starter, the one they would have at that starter’s position, so you can compare them. Selecting a player also shows what he is worth at every position of your formation. The average skill on his profile and in the squad list is something else: the average of his seven skills."
+          },
+          {
+            "q": "What does the “Best XI” button do?",
+            "a": "For the formation you have chosen, it fields the eleven players worth the most at their positions, without injured or suspended ones (suspensions don’t count in a friendly). It doesn’t change the formation, the mentality or the set-piece takers, and saves nothing: you can adjust it, undo it or save it. It doesn’t look at the opponent, so it is a good starting point, not always the best decision."
           },
           {
             "q": "What formations can I use?",

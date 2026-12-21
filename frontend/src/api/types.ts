@@ -91,6 +91,9 @@ export interface Player {
   // minute-by-minute) - also excluded from SKILL_FIELDS for the same reason. It doesn't feed the
   // rating itself. 50 is neutral (backend common.DefaultForm). See backend Player.Form.
   form: number
+  // What he is worth at each slot, 0-99, keyed by position - only on the user's own squad (see
+  // utils/playerRating slotValue).
+  slotValues?: Record<number, number>
   wage: number
   age: number
   contractYearsRemaining: number
@@ -1943,6 +1946,12 @@ export interface RateLineupRequest {
   mentality: number
   positions: LineupPosition[]
   context: LineupRatingContext
+}
+
+/** The best XI of the user's squad in a formation, among the players who can play. */
+export interface BestLineup {
+  formation: number
+  positions: LineupPosition[]
 }
 
 // LineupZoneRatings is a lineup's nine zone ratings, 0-99 with one decimal; null for a zone its

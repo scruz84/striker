@@ -224,6 +224,8 @@ export function useLineupSelections(
     benchPlayers,
     getPlayer,
     selectedPlayerId,
+    // The slot the selected player occupies; undefined with nobody selected or a bench player.
+    selectedPosition: selectedPlayerId === null ? undefined : findSlotForPlayer(selectedPlayerId)?.position,
     handleSlotClick,
     handleBenchPlayerClick,
     handleBenchAreaClick,

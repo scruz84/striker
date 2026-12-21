@@ -13,16 +13,19 @@ import Stack from '@mui/material/Stack'
 import ToggleButton from '@mui/material/ToggleButton'
 import ToggleButtonGroup from '@mui/material/ToggleButtonGroup'
 import Typography from '@mui/material/Typography'
+import AutoFixHighIcon from '@mui/icons-material/AutoFixHighOutlined'
 import ContentCopyIcon from '@mui/icons-material/ContentCopy'
 import { useTheme } from '@mui/material/styles'
 import useMediaQuery from '@mui/material/useMediaQuery'
 import { useTranslation } from 'react-i18next'
+import { useBestLineup } from '../../api/hooks'
 import {
   FORMATION_LABEL_KEYS,
   MENTALITY_ATTACKING,
   MENTALITY_BALANCED,
   MENTALITY_DEFENSIVE,
   MENTALITY_KEYS,
+  ORDER_ACTION_SUBSTITUTION,
   POSITION_GOALKEEPER,
   type Lineup,
   type LineupOrder,
@@ -32,7 +35,7 @@ import {
   type LineupSubstitution,
   type Player,
 } from '../../api/types'
-import { bestCorePosition } from '../../utils/playerRating'
+import { bestCorePosition, slotValue } from '../../utils/playerRating'
 import { useIsDesktop } from '../../components/RowList'
 import { LineupRatingCard, LineupRatingSummary } from './LineupRatingCard'
 import { LineupSaveBar } from './LineupSaveBar'
@@ -138,6 +141,7 @@ export function MatchLineupForm({
     benchPlayers,
     getPlayer,
     selectedPlayerId,
+    selectedPosition,
     handleSlotClick,
     handleBenchPlayerClick,
     handleBenchAreaClick,
@@ -151,12 +155,19 @@ export function MatchLineupForm({
     handleRemoveSubstitution,
     handleSubstitutionChange,
     resetSubstitutionDrafts,
+    restoreSubstitutionDrafts,
     validSubstitutions,
   } = useSubstitutionDrafts(lineup, usedPlayerIds, unavailability)
-  const { orderDrafts, handleAddOrder, handleRemoveOrder, handleOrderChange, resetOrderDrafts, ordersValid, validOrders } = useOrderDrafts(
-    lineup,
-    usedPlayerIds,
-  )
+  const {
+    orderDrafts,
+    handleAddOrder,
+    handleRemoveOrder,
+    handleOrderChange,
+    resetOrderDrafts,
+    restoreOrderDrafts,
+    ordersValid,
+    validOrders,
+  } = useOrderDrafts(lineup, usedPlayerIds)
 
   const starters = players.filter((p) => usedPlayerIds.has(p.id))
   // How the side plays (openspec/specs/match-simulation "Team mentality"), saved with the lineup.
@@ -253,6 +264,46 @@ export function MatchLineupForm({
   }, [isSuccess])
   useUnsavedChangesGuard(dirty)
 
+  // "Best XI" (openspec team-lineups "Best XI button"): puts the server's best XI for the formation on
+  // screen, unsaved. The notice about it, with its undo, goes as soon as the manager changes anything.
+  const bestLineup = useBestLineup()
+  const [bestNotice, setBestNotice] = useState<BestLineupNotice | null>(null)
+  const xi = visibleSelections.filter((s): s is LineupPosition => s.playerId !== '')
+  const xiKey = xiKeyOf(formation, xi)
+  const handleBestLineup = () => {
+    if (!ratingContext) return
+    bestLineup.mutate(
+      { formation, context: ratingContext },
+      {
+        onSuccess: (best) => {
+          if (isComplete && unavailableStarters.length === 0 && xiValue(xi, players) >= xiValue(best.positions, players)) {
+            setBestNotice({ key: xiKey, already: true })
+            return
+          }
+          const starts = new Set(best.positions.map((p) => p.playerId))
+          const fits = (d: { playerOutId: number | ''; playerInId: number | '' }) =>
+            (d.playerOutId === '' || starts.has(d.playerOutId)) && (d.playerInId === '' || !starts.has(d.playerInId))
+          const keptSubstitutions = substitutionDrafts.filter(fits)
+          const keptOrders = orderDrafts.filter((o) => o.action !== ORDER_ACTION_SUBSTITUTION || fits(o))
+          loadLineup({ ...lineup, ...best })
+          restoreSubstitutionDrafts(keptSubstitutions)
+          restoreOrderDrafts(keptOrders)
+          setBestNotice({
+            key: xiKeyOf(best.formation, best.positions),
+            already: false,
+            dropped: substitutionDrafts.length - keptSubstitutions.length + orderDrafts.length - keptOrders.length,
+            undo: () => {
+              loadLineup({ ...lineup, formation, positions: xi })
+              restoreSubstitutionDrafts(substitutionDrafts)
+              restoreOrderDrafts(orderDrafts)
+              setBestNotice(null)
+            },
+          })
+        },
+      },
+    )
+  }
+
   const [copyOpen, setCopyOpen] = useState(false)
   // Desktop (from md): formation, mentality and copy share one toolbar row and the team rating sits
   // above the bench; from lg the pitch and the bench split the width and the bench rows are one
@@ -263,7 +314,7 @@ export function MatchLineupForm({
   const selectedPlayer = selectedPlayerId === null ? undefined : players.find((p) => p.id === selectedPlayerId)
 
   const formationSelect = (
-    <FormControl sx={{ flex: { sm: 1 }, minWidth: 0, maxWidth: { sm: 280 } }}>
+    <FormControl sx={{ flex: { sm: 1 }, minWidth: { xs: 0, md: 190 }, maxWidth: { sm: 280 } }}>
       <InputLabel id="match-formation-label">{t('lineup.formation')}</InputLabel>
       <Select labelId="match-formation-label" label={t('lineup.formation')} value={formation} onChange={handleFormationChange}>
         {Object.keys(FORMATION_LABEL_KEYS).map((value) => (
@@ -280,9 +331,13 @@ export function MatchLineupForm({
       startIcon={<ContentCopyIcon />}
       onClick={() => setCopyOpen((open) => !open)}
       aria-expanded={copyOpen}
-      sx={{ flexShrink: 0 }}
     >
       {t('lineup.copyFromMatch')}
+    </Button>
+  )
+  const bestButton = ratingContext && (
+    <Button variant="outlined" startIcon={<AutoFixHighIcon />} onClick={handleBestLineup} disabled={bestLineup.isPending}>
+      {t('lineup.bestXi.button')}
     </Button>
   )
   const mentalityLabel = (
@@ -320,12 +375,13 @@ export function MatchLineupForm({
       )}
 
       {desktop ? (
-        <Stack direction="row" spacing={2} sx={{ mb: 1, alignItems: 'center' }} data-testid="lineup-toolbar">
+        <Stack direction="row" useFlexGap sx={{ mb: 1, alignItems: 'center', flexWrap: 'wrap', columnGap: 2, rowGap: 1 }} data-testid="lineup-toolbar">
           {formationSelect}
-          <Stack direction="row" spacing={1} sx={{ alignItems: 'center', flex: 1, minWidth: 0 }}>
+          <Stack direction="row" spacing={1} sx={{ alignItems: 'center', flex: 1, minWidth: 290 }}>
             {mentalityLabel}
             {mentalityToggle}
           </Stack>
+          {bestButton}
           {copyButton}
         </Stack>
       ) : (
@@ -333,7 +389,10 @@ export function MatchLineupForm({
           {/* A phone gives the selector the full width (its labels were cut to "Balanc…" beside the copy button). */}
           <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1} sx={{ mb: 1, alignItems: { xs: 'stretch', sm: 'center' } }}>
             {formationSelect}
-            {copyButton}
+            <Stack direction="row" spacing={1} sx={{ flexShrink: 0, '& > *': { flex: { xs: '1 1 auto', sm: 'none' }, px: { xs: 1.5, sm: 3 }, whiteSpace: 'nowrap' } }}>
+              {bestButton}
+              {copyButton}
+            </Stack>
           </Stack>
           <Stack direction="row" spacing={1} sx={{ mb: 1, alignItems: 'center' }}>
             {mentalityLabel}
@@ -355,6 +414,27 @@ export function MatchLineupForm({
         {t('lineup.tapHint')}
       </Typography>
 
+      {bestLineup.isError && (
+        <Alert severity="error" sx={{ mb: { xs: 1, sm: 2 } }}>
+          {t('lineup.bestXi.error')}
+        </Alert>
+      )}
+      {bestNotice?.key === xiKey && (
+        <Alert
+          severity={bestNotice.already ? 'success' : 'info'}
+          sx={{ mb: { xs: 1, sm: 2 } }}
+          action={
+            bestNotice.undo && (
+              <Button color="inherit" size="small" onClick={bestNotice.undo}>
+                {t('lineup.bestXi.undo')}
+              </Button>
+            )
+          }
+        >
+          {t(bestNotice.already ? 'lineup.bestXi.already' : 'lineup.bestXi.placed')}
+          {!!bestNotice.dropped && ` ${t('lineup.bestXi.dropped', { count: bestNotice.dropped })}`}
+        </Alert>
+      )}
       {unavailableStarters.length > 0 && (
         <UnavailableStartersWarning players={unavailableStarters} blocking={!isDefaultLineup} />
       )}
@@ -381,6 +461,8 @@ export function MatchLineupForm({
           {selectedPlayer && (
             <SelectedPlayerPanel
               player={selectedPlayer}
+              position={selectedPosition}
+              positions={Object.keys(counts).map(Number)}
               onClear={clearSelection}
               roles={savableRoles}
               onToggleRole={(role) => handleToggleRole(role, selectedPlayer.id)}
@@ -393,6 +475,7 @@ export function MatchLineupForm({
           {desktop && ratingCard}
           <PlayerBench
             dense={wide}
+            slotPosition={selectedPosition}
             players={benchPlayers}
             selectedPlayerId={selectedPlayerId}
             onSelectPlayer={handleBenchPlayerClick}
@@ -457,6 +540,28 @@ export function MatchLineupForm({
   )
 
   return embedded ? <Box>{content}</Box> : <Paper variant="outlined" sx={{ p: { xs: 1.5, sm: 2 } }}>{content}</Paper>
+}
+
+interface BestLineupNotice {
+  /** The XI it is about (see xiKeyOf): it shows while that XI is still the one on screen. */
+  key: string
+  already: boolean
+  /** Planned changes and orders left out because their players no longer fit. */
+  dropped?: number
+  undo?: () => void
+}
+
+/** The same XI in the same slots always gives the same key, whatever the order of its positions. */
+function xiKeyOf(formation: number, positions: LineupPosition[]): string {
+  return [formation, ...positions.map((p) => `${p.position}:${p.playerId}`).sort()].join('|')
+}
+
+/** An XI's total slot value - what the best XI maximizes. */
+function xiValue(positions: LineupPosition[], players: Player[]): number {
+  return positions.reduce((total, { position, playerId }) => {
+    const player = players.find((p) => p.id === playerId)
+    return player ? total + slotValue(player, position) : total
+  }, 0)
 }
 
 /** The lineup's roles, dropping any whose player is no longer in the squad. */

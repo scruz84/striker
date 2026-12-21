@@ -167,3 +167,26 @@ describe('HelpPage national teams', () => {
     expect(screen.getByText(new RegExp(friendlyPause.replace('.', '\\.')))).toBeTruthy()
   })
 })
+
+// openspec team-lineups "Ratings by slot" and "Best XI button".
+describe('HelpPage lineup editor', () => {
+  afterEach(async () => {
+    cleanup()
+    await i18n.changeLanguage('en')
+  })
+
+  it.each([
+    ['en', ['What does each player’s number mean in the lineup editor?', 'What does the “Best XI” button do?']],
+    ['es', ['¿Qué significa el número de cada jugador en el editor de alineación?', '¿Qué hace el botón «Mejor once»?']],
+  ])('explains the slot rating and the best XI in %s', async (language, questions) => {
+    await i18n.changeLanguage(language)
+    render(
+      <MemoryRouter>
+        <HelpPage />
+      </MemoryRouter>,
+    )
+    for (const question of questions) {
+      expect(screen.getByText(question, { exact: true }), question).toBeTruthy()
+    }
+  })
+})

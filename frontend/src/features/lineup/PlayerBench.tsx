@@ -11,11 +11,11 @@ import Stack from '@mui/material/Stack'
 import Tooltip from '@mui/material/Tooltip'
 import Typography from '@mui/material/Typography'
 import { useTranslation } from 'react-i18next'
-import type { Player, PlayerUnavailability } from '../../api/types'
-import { SKILL_FIELDS, SKILL_LABEL_KEYS, overallRating } from '../../utils/playerRating'
+import { POSITION_LABEL_KEYS, type Player, type PlayerUnavailability } from '../../api/types'
+import { SKILL_FIELDS, SKILL_LABEL_KEYS, bestCorePosition, slotValue } from '../../utils/playerRating'
 import { PlayerChip } from './PlayerChip'
 
-// Leadership and experience are not part of SKILL_FIELDS (neither feeds overallRating), but they
+// Leadership and experience are not part of SKILL_FIELDS (neither is a slot weight), but they
 // are offered after the seven skills: experience adds to the skills in a match and leadership
 // picks a captain, so both are worth comparing on the bench.
 const EXTRA_SORT_FIELDS = ['experience', 'leadership'] as const
@@ -24,11 +24,16 @@ const EXTRA_SORT_LABEL_KEYS: Record<(typeof EXTRA_SORT_FIELDS)[number], string> 
   leadership: 'playerCard.skills.leadership',
 }
 
-type BenchSortField = 'default' | 'age' | 'overall' | (typeof SKILL_FIELDS)[number] | (typeof EXTRA_SORT_FIELDS)[number]
+type BenchSortField = 'default' | 'age' | 'slot' | (typeof SKILL_FIELDS)[number] | (typeof EXTRA_SORT_FIELDS)[number]
 
-function sortValue(player: Player, field: BenchSortField): number {
+/** The figure on a bench player's card: his value at `slotPosition`, or at his best core position. */
+function shownRating(player: Player, slotPosition: number | undefined): number {
+  return slotValue(player, slotPosition ?? bestCorePosition(player))
+}
+
+function sortValue(player: Player, field: BenchSortField, slotPosition: number | undefined): number {
   if (field === 'age') return player.age
-  if (field === 'overall') return overallRating(player)
+  if (field === 'slot') return shownRating(player, slotPosition)
   // A missing value (an older payload) sorts as 0, like the market's experience/leadership filter.
   if (field === 'experience') return player.experience ?? 0
   if (field === 'leadership') return player.leadership ?? 0
@@ -36,12 +41,12 @@ function sortValue(player: Player, field: BenchSortField): number {
   return player[field as (typeof SKILL_FIELDS)[number]]
 }
 
-function sortPlayers(players: Player[], field: BenchSortField, direction: 'asc' | 'desc'): Player[] {
+function sortPlayers(players: Player[], field: BenchSortField, direction: 'asc' | 'desc', slotPosition: number | undefined): Player[] {
   if (field === 'default') {
     return players
   }
   return [...players].sort((a, b) => {
-    const diff = sortValue(a, field) - sortValue(b, field)
+    const diff = sortValue(a, field, slotPosition) - sortValue(b, field, slotPosition)
     return direction === 'asc' ? diff : -diff
   })
 }
@@ -55,6 +60,9 @@ interface PlayerBenchProps {
   onBenchAreaClick: () => void
   unavailability: Map<number, PlayerUnavailability>
   transferListed: Set<number>
+  /** The slot of the fielded player picked up, if any: the bench then shows what each player would be
+   * worth there, to compare them with him. */
+  slotPosition?: number
   /** One-line rows (a wide desktop window, where the bench sits beside the pitch) - see PlayerChip. */
   dense?: boolean
 }
@@ -63,16 +71,16 @@ interface PlayerBenchProps {
  * a bench player (to swap) or the bench's own background (to just bench them) - see
  * useLineupSelections for the actual placement logic.
  *
- * Sortable by age, overall rating, any single skill (goalkeeper/defense/lateral/pass/midfield/
+ * Sortable by age, the rating shown, any single skill (goalkeeper/defense/lateral/pass/midfield/
  * dribbling/shot), experience or leadership - e.g. sorting by Shot surfaces the bench's best finisher at a glance instead of
  * needing to open each player's own stats popover one at a time to compare them for a striker
  * slot. Purely a display order: it doesn't touch useLineupSelections' own state, so switching sort
  * order never disturbs an in-progress selection. */
-export function PlayerBench({ players, selectedPlayerId, onSelectPlayer, onBenchAreaClick, unavailability, transferListed, dense = false }: PlayerBenchProps) {
+export function PlayerBench({ players, selectedPlayerId, onSelectPlayer, onBenchAreaClick, unavailability, transferListed, slotPosition, dense = false }: PlayerBenchProps) {
   const { t } = useTranslation()
   const [sortField, setSortField] = useState<BenchSortField>('default')
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('desc')
-  const sortedPlayers = useMemo(() => sortPlayers(players, sortField, sortDir), [players, sortField, sortDir])
+  const sortedPlayers = useMemo(() => sortPlayers(players, sortField, sortDir, slotPosition), [players, sortField, sortDir, slotPosition])
   const hasSelection = selectedPlayerId !== null
   // The bench itself is only a meaningful tap target while the selection is a fielded player -
   // tapping it with a bench player already selected (or nothing selected) would do nothing.
@@ -81,8 +89,14 @@ export function PlayerBench({ players, selectedPlayerId, onSelectPlayer, onBench
   return (
     <Box>
       <Stack direction="row" spacing={1} sx={{ alignItems: 'center', mb: 1 }}>
-        <Typography variant="subtitle2">{t('lineup.bench')}</Typography>
-        <Box sx={{ flex: 1 }} />
+        <Box sx={{ flex: 1, minWidth: 0 }}>
+          <Typography variant="subtitle2">{t('lineup.bench')}</Typography>
+          <Typography variant="caption" color="text.secondary" component="div" sx={{ lineHeight: 1.2 }} aria-live="polite">
+            {slotPosition === undefined
+              ? t('lineup.slotRating.best')
+              : t('lineup.slotRating.at', { position: t(POSITION_LABEL_KEYS[slotPosition]) })}
+          </Typography>
+        </Box>
         <FormControl size="small" sx={{ minWidth: 140 }}>
           <InputLabel id="bench-sort-label">{t('lineup.sortBy')}</InputLabel>
           <Select
@@ -93,7 +107,7 @@ export function PlayerBench({ players, selectedPlayerId, onSelectPlayer, onBench
           >
             <MenuItem value="default">{t('lineup.sortDefault')}</MenuItem>
             <MenuItem value="age">{t('lineup.sortAge')}</MenuItem>
-            <MenuItem value="overall">{t('lineup.sortOverall')}</MenuItem>
+            <MenuItem value="slot">{t('lineup.sortSlot')}</MenuItem>
             {SKILL_FIELDS.map((field) => (
               <MenuItem key={field} value={field}>
                 {t(SKILL_LABEL_KEYS[field])}
@@ -144,6 +158,7 @@ export function PlayerBench({ players, selectedPlayerId, onSelectPlayer, onBench
               key={player.id}
               player={player}
               variant="bench"
+              rating={shownRating(player, slotPosition)}
               dense={dense}
               selected={player.id === selectedPlayerId}
               // Swapping only makes sense when the current selection is a fielded player - two

@@ -71,28 +71,11 @@ func RateLineupHandler(dbCtx *common.DatabaseContext) gin.HandlerFunc {
 			return
 		}
 
-		var team *common.Team
-		friendly := false
-		homeAdvantage := float32(1)
-		switch req.Context.Kind {
-		case RatingContextDefault, RatingContextFriendlyDefault:
-			t, err := common.GetTeamByOwner(*userId, dbCtx)
-			if err != nil {
-				c.JSON(http.StatusNotFound, GetError(0, "team not found for user"))
-				return
-			}
-			team, friendly = t, req.Context.Kind == RatingContextFriendlyDefault
-		default:
-			t, fixture, err := loadPreviewFixture(dbCtx, *userId, req.Context.Kind, req.Context.Id)
-			if err != nil {
-				writePreviewLookupError(c, req.Context.Kind, req.Context.Id, err)
-				return
-			}
-			team, friendly = t, fixture.friendly
-			if fixture.ownIsHome && fixture.homeAdvantage > 0 {
-				homeAdvantage = fixture.homeAdvantage
-			}
+		target, ok := resolveLineupTarget(c, dbCtx, *userId, req.Context)
+		if !ok {
+			return
 		}
+		team, homeAdvantage := target.team, target.homeAdvantage
 
 		squad, err := common.GetPlayersFromTeamId(dbCtx, team.Id)
 		if err != nil {
@@ -104,12 +87,7 @@ func RateLineupHandler(dbCtx *common.DatabaseContext) gin.HandlerFunc {
 			c.JSON(http.StatusBadRequest, GetError(0, err.Error()))
 			return
 		}
-		var unavailable map[int64]bool
-		if friendly {
-			unavailable, err = common.GetUnavailablePlayerIdsForFriendly(dbCtx, team.Id)
-		} else {
-			unavailable, err = common.GetUnavailablePlayerIds(dbCtx, team.Id)
-		}
+		unavailable, err := target.unavailable(dbCtx)
 		if err != nil {
 			log.Errorf("error getting unavailable players for team %d rating: %s", team.Id, err)
 			respondInternalError(c, err)
@@ -121,6 +99,48 @@ func RateLineupHandler(dbCtx *common.DatabaseContext) gin.HandlerFunc {
 		lineup = common.ApplyProjectedReplacements(lineup, replacements)
 		c.JSON(http.StatusOK, lineupRatingResponse(engine.RateLineup(lineup, *squad, req.Mentality, homeAdvantage), len(replacements), homeAdvantage))
 	}
+}
+
+// lineupTarget is what a draft lineup is for, resolved from its RateLineupContext: the caller's club,
+// whether it is a friendly (or the friendly default) and the home multiplier of its fixture (1 when
+// away, on neutral ground or for a default lineup).
+type lineupTarget struct {
+	team          *common.Team
+	friendly      bool
+	homeAdvantage float32
+}
+
+// resolveLineupTarget resolves ctx for userId. When it can't, it has already written the response:
+// 403 for a fixture the caller's club does not play, 404 without a club or for an unknown fixture.
+func resolveLineupTarget(c *gin.Context, dbCtx *common.DatabaseContext, userId int64, ctx RateLineupContext) (lineupTarget, bool) {
+	switch ctx.Kind {
+	case RatingContextDefault, RatingContextFriendlyDefault:
+		team, err := common.GetTeamByOwner(userId, dbCtx)
+		if err != nil {
+			c.JSON(http.StatusNotFound, GetError(0, "team not found for user"))
+			return lineupTarget{}, false
+		}
+		return lineupTarget{team: team, friendly: ctx.Kind == RatingContextFriendlyDefault, homeAdvantage: 1}, true
+	}
+	team, fixture, err := loadPreviewFixture(dbCtx, userId, ctx.Kind, ctx.Id)
+	if err != nil {
+		writePreviewLookupError(c, ctx.Kind, ctx.Id, err)
+		return lineupTarget{}, false
+	}
+	target := lineupTarget{team: team, friendly: fixture.friendly, homeAdvantage: 1}
+	if fixture.ownIsHome && fixture.homeAdvantage > 0 {
+		target.homeAdvantage = fixture.homeAdvantage
+	}
+	return target, true
+}
+
+// unavailable is who of the club can't play: injured and suspended players, injured ones only for a
+// friendly.
+func (t lineupTarget) unavailable(dbCtx *common.DatabaseContext) (map[int64]bool, error) {
+	if t.friendly {
+		return common.GetUnavailablePlayerIdsForFriendly(dbCtx, t.team.Id)
+	}
+	return common.GetUnavailablePlayerIds(dbCtx, t.team.Id)
 }
 
 var errDraftTooManyAtPosition = errors.New("too many players at a position for this formation")

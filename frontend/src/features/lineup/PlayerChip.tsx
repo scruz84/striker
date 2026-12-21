@@ -18,7 +18,7 @@ import { CartoonAvatar } from '../../components/avatar/CartoonAvatar'
 import { SkillChipsRow } from '../../components/SkillChipsRow'
 import { SpecialtyChip } from '../../components/SpecialtyChip'
 import { SpecialtyIcon } from '../../components/SpecialtyIcon'
-import { bestCorePosition, overallRating, ratingTierColor } from '../../utils/playerRating'
+import { bestCorePosition, ratingTierColor, slotValue } from '../../utils/playerRating'
 import { specialtyKey } from '../../utils/specialties'
 import { TransferListedBadge } from './TransferListedBadge'
 import { UnavailabilityBadge } from './UnavailabilityBadge'
@@ -53,6 +53,9 @@ interface PlayerChipProps {
   /** A CSS max-width for the name label, wider than the 60px chip where its row has room (see
    * pitchLayout.labelMaxWidth): a long surname is then cut short later. Undefined keeps the label inside the chip. */
   nameMaxWidth?: string
+  /** The figure on the chip, 0-99: what the player is worth at the slot he is shown for. Defaults to
+   * his value at his best core position, the one the bench card names. */
+  rating?: number
   /** Bench only: one line - avatar, name, position, age, form, badges and rating side by side -
    * for a wide desktop window where the bench sits beside the pitch. */
   dense?: boolean
@@ -96,6 +99,7 @@ export function PlayerChip({
   replacedBy,
   roleBadge,
   nameMaxWidth,
+  rating: ratingProp,
   dense = false,
 }: PlayerChipProps) {
   const { t } = useTranslation()
@@ -103,8 +107,8 @@ export function PlayerChip({
   const ringSx = useSelectionRingSx(selected, highlight)
   const [expanded, setExpanded] = useState(false)
 
-  const rating = overallRating(player)
   const position = bestCorePosition(player)
+  const rating = ratingProp ?? slotValue(player, position)
   const specialtyName = specialtyKey(player.specialty)
   const label = `${player.firstName} ${player.lastName} (${player.age})${specialtyName ? `, ${t(`specialties.${specialtyName}.name`)}` : ''}`
   const ratingColor = ratingTierColor(rating, theme.palette)
@@ -154,7 +158,7 @@ export function PlayerChip({
               />
             </Box>
           )}
-          {/* Average skill, quick-glance only - bottom-left mirrors the shirt number's top-right
+          {/* His value at this slot, quick-glance only - bottom-left mirrors the shirt number's top-right
               placement so neither badge crowds the face. */}
           <Box
             sx={{
