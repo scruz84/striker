@@ -69,7 +69,7 @@ Every known country SHALL have: a region (`europe`, `americas`, `asia` or `afric
 - **THEN** a backend or frontend test fails, naming the code
 
 ### Requirement: Unique generated club names
-A club name the game generates SHALL NOT be used by another club of the same country, ignoring case. It SHALL be one of the country's plain names (one place in one pattern) while any is free, then a pattern with two places joined by a hyphen, and last a numbered name. Existing clubs keep their names, and an owner's rename is not restricted.
+A club name the game generates SHALL NOT be used by another club of the same country, ignoring case. It SHALL be one of the country's plain names (one place in one pattern) while any is free, then a pattern with two places joined by a hyphen, and last a numbered name. An owner's rename is not restricted.
 
 #### Scenario: Full pyramid
 - **WHEN** a country with 16 places and 7 patterns is seeded with 310 clubs
@@ -82,6 +82,21 @@ A club name the game generates SHALL NOT be used by another club of the same cou
 #### Scenario: Reset club
 - **WHEN** a released club is reset
 - **THEN** its new name is not the one it had
+
+### Requirement: Repeated names of existing worlds
+The first `--svc` start on a world created before unique names SHALL rename the active CPU clubs that share their name with another active club of their country, once per database. One club keeps each repeated name: a user's club, else the one in the highest tier. A user's club MUST NOT be renamed.
+
+#### Scenario: A user's club shares its name
+- **WHEN** a user's club and two CPU clubs of its country are called "Real Villanueva"
+- **THEN** the user's club keeps the name and both CPU clubs get names nobody in the country has
+
+#### Scenario: Only CPU clubs share it
+- **WHEN** a tier-1 and a tier-4 CPU club share a name
+- **THEN** the tier-1 club keeps it
+
+#### Scenario: Restart
+- **WHEN** the service starts again, or two replicas start at once
+- **THEN** no more clubs are renamed
 
 ### Requirement: Country-typical avatars
 A player's generated avatar SHALL depend on their birth country, not only on its continent: every known country belongs to an appearance group whose odds shape skin tone, hair colour, hair style and facial hair, while every option stays reachable. A missing or unknown birth country SHALL fall back to central Europe's group.
