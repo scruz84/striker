@@ -82,6 +82,8 @@ of them with comments; the most common ones:
 | `SESSION_TIMEOUT` | `24h` | JWT session lifetime |
 | `SEEDED_COUNTRIES` | *(empty = es,en,fr,de)* | Countries a fresh world (`init`) is seeded with |
 | `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` / `VAPID_SUBJECT` | *(empty)* | Web push keypair; empty = notifications are only logged |
+| `RATE_LIMIT_PER_MINUTE`, `LOGIN_RATE_LIMIT_PER_MINUTE` | `1200`, `10` | Requests one client address may send per minute, in all and to sign in; over them the API answers 429. `0` turns a limit off |
+| `TRUSTED_PROXIES` | *(empty)* | Addresses or CIDR ranges whose `X-Forwarded-For` tells the API who a request is from, besides loopback and private ranges. Set it to your CDN's ranges when it sits in front of your proxy |
 | `PUSH_ALLOWED_HOSTS` | *(empty)* | Extra push-service hosts accepted in push subscriptions, beyond FCM, Mozilla, Windows and Apple (exact host or `.suffix`; https on 443 only). Normally empty |
 | `OTEL_METRICS_ENABLED` / `OTEL_EXPORTER_OTLP_ENDPOINT` | `false` / *(empty)* | OpenTelemetry metrics export (see backend/README.md) |
 | `DB_*` / `REDIS_*` | the bundled containers | See [Using Postgres or Redis that already run elsewhere](#using-postgres-or-redis-that-already-run-elsewhere) |
@@ -373,7 +375,12 @@ Before exposing a deployment to the internet:
       Apple.
 - [ ] The API is reachable only through your proxy/CDN (firewall the origin to its addresses), so
       the proxy's rate limiting and TLS cannot be bypassed by hitting the server directly.
-- [ ] Rate limiting at the proxy, at least on `/v1/login` and on `/v1` as a whole.
+- [ ] The API limits requests per client address (`RATE_LIMIT_PER_MINUTE`, 1200 by default, and
+      `LOGIN_RATE_LIMIT_PER_MINUTE`, 10). Behind a CDN, set `TRUSTED_PROXIES` to its published ranges, so
+      each visitor is counted on their own; and still limit `/v1/login` and `/v1` at the proxy, which
+      stops a flood before it reaches the server.
+- [ ] Your monitoring watches `GET /healthz` on the API: 200 when it can serve, 503 when the database
+      doesn't answer or it is shutting down.
 - [ ] Logs rotated and kept at most 30 days; database backups kept at most 30 days.
 - [ ] Secrets live in the host's secret store or environment, never in the repository or an image.
 - [ ] The database is bootstrapped with `docker compose run --rm init` (there is no

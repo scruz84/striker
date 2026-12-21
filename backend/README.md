@@ -78,11 +78,28 @@ defaults are dev-only placeholders - `--svc` **refuses to start** with them (or 
   `Referrer-Policy: no-referrer` and, over TLS (or `X-Forwarded-Proto: https`),
   `Strict-Transport-Security` (`service.securityHeadersMiddleware`). Request bodies are capped at
   1 MiB and the HTTP server has read/idle timeouts.
+- **Rate limits** (`service/ratelimit.go`): each client address gets `RATE_LIMIT_PER_MINUTE` requests
+  a minute (1200) and `LOGIN_RATE_LIMIT_PER_MINUTE` sign-in attempts (10), 0 for no limit; over them
+  the API answers `429` with `Retry-After`. An IPv6 client is counted by its /64. The address comes from
+  `X-Forwarded-For` only when the request arrives from loopback, a private range or `TRUSTED_PROXIES`.
+  The counters live in each `--svc` process.
 - **Errors**: an unexpected failure answers a generic `500` (`handlers.respondInternalError`) and logs
   the real error; a database error's text never reaches the client.
 - When dev login is on, startup logs an ERROR and the frontend shows a warning strip.
 
 See `HOWTO_RUN.md`'s "Production checklist" for what a public deployment must set.
+
+### Health and shutdown
+
+- `GET /healthz` (`service/health.go`) answers `{"status","database","redis"}`: `200` when the API can
+  serve, `503` when the database doesn't answer within 2 s or the process is stopping. A Redis failure is
+  reported but doesn't fail it (only caches and live scores need it). It is not logged, measured or rate
+  limited. `striker --healthcheck` asks it and exits 0 or 1 - what the `svc` service of the root
+  `docker-compose.yml` uses, since the image has no HTTP client.
+- On `SIGTERM`/`SIGINT`, `--svc` stops accepting requests and finishes the ones it is answering, and
+  `--engine` starts no more jobs and finishes the running ones, each for up to 20 s; then the metrics are
+  flushed. A second signal stops at once. Live-match WebSockets are cut (the viewer reconnects), and an
+  engine job cut half way is recovered on the next start, as after a crash.
 
 ### Account lifecycle
 

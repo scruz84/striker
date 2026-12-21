@@ -220,6 +220,7 @@
     "goToDashboard": "Go to dashboard",
     "title": "Sign in to Striker",
     "subtitle": "Use your Google account to claim a club and start managing.",
+    "tooManyAttempts": "Too many attempts in a row. Wait a minute and try again.",
     "signInFailed": "Sign-in failed. Please try again.",
     "backToHome": "Back to home",
     "devLogin": {

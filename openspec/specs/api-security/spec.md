@@ -84,6 +84,21 @@ When dev login is enabled, the API process SHALL log an error at startup saying 
 - **WHEN** a visitor opens any page of a deployment with `DEV_LOGIN_ENABLED=true`
 - **THEN** they see a "Development login enabled" warning strip
 
+### Requirement: Request rate limits
+The API SHALL limit how many requests one client address sends per minute: 1200 in all and 10 to `POST /v1/login` by default, set with `RATE_LIMIT_PER_MINUTE` and `LOGIN_RATE_LIMIT_PER_MINUTE` (0 turns one off). Over a limit it MUST answer 429 with `Retry-After` before any handler runs. The address comes from `X-Forwarded-For` only when the request arrives from loopback, a private range or a range in `TRUSTED_PROXIES`.
+
+#### Scenario: Repeated sign-in attempts
+- **WHEN** one address sends 11 sign-in attempts within a second
+- **THEN** the 11th gets 429 with the seconds to wait, and the sign-in page says to wait and try again
+
+#### Scenario: Made-up address
+- **WHEN** a limited client connecting from the internet adds an `X-Forwarded-For` with another address
+- **THEN** it is still limited
+
+#### Scenario: Several clients behind the proxy
+- **WHEN** two visitors reach the API through a proxy on its private network
+- **THEN** each has their own limit
+
 ### Requirement: Production deployment checklist
 The deployment documentation SHALL list everything a public deployment must set: dev login disabled, strong `SECRET_JWT`/`SESSION_SECRET`, `GOOGLE_OAUTH_CLIENT_ID` on backend and frontend, HTTPS only, the allowed CORS origins, security headers and rate limiting at the proxy, log and backup retention of at most 30 days, and secrets kept out of the repository.
 
@@ -110,6 +125,9 @@ The deployment documentation SHALL list everything a public deployment must set:
   `SelectCountryHandler` only.
 - CSRF: `backend/service/clientheader.go` (`RequireClientHeader`, `ClientHeader`), CORS allowed
   header in `service/fmservice.go`; frontend `src/api/client.ts` (`CLIENT_HEADER`).
+- Rate limits: `backend/service/ratelimit.go` (`rateLimitMiddleware`, `trustedProxies`), mounted in
+  `initRouter` and on `/v1/login`; tests in `service/ratelimit_test.go`; `login.tooManyAttempts` in
+  `LoginPage.tsx`.
 - Dev-login visibility: startup ERROR in `common.CheckDeploymentSecurity`; frontend
   `src/app/DevLoginWarning.tsx` mounted in `Layout.tsx`, text `devLogin.warningStrip` (en/es).
 - Production checklist: `HOWTO_RUN.md` ("Production checklist"); security notes in

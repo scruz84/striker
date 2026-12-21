@@ -220,6 +220,7 @@
     "goToDashboard": "Ir al panel",
     "title": "Inicia sesión en Striker",
     "subtitle": "Usa tu cuenta de Google para reclamar un club y empezar a gestionarlo.",
+    "tooManyAttempts": "Demasiados intentos seguidos. Espera un minuto y vuelve a probar.",
     "signInFailed": "No se pudo iniciar sesión. Inténtalo de nuevo.",
     "backToHome": "Volver al inicio",
     "devLogin": {

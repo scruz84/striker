@@ -34,7 +34,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        package: [common, engine, handlers]
+        package: [common, engine, handlers, service]
     defaults:
       run:
         working-directory: backend

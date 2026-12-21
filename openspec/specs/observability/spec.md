@@ -100,6 +100,28 @@ Each web push delivery attempt to one subscription SHALL add 1 to `striker.push.
 - **WHEN** the push service answers 410 for a subscription
 - **THEN** `striker.push.sent{outcome="expired"}` grows by 1 and the subscription is deleted
 
+### Requirement: Health endpoint
+`GET /healthz` on `--svc` SHALL answer 200 when it can serve and 503 when the database does not answer within 2 seconds or the process is stopping, naming the state of the database and of Redis. A Redis failure alone MUST NOT fail it. It MUST need no session and stay out of the request metrics and rate limits. `striker --healthcheck` SHALL exit 0 or 1 from it, and Docker Compose uses it for the `svc` service.
+
+#### Scenario: Database down
+- **WHEN** Postgres stops
+- **THEN** `/healthz` answers 503 with `"database":"unavailable"` and Docker marks the container unhealthy
+
+#### Scenario: Redis down
+- **WHEN** only Redis stops
+- **THEN** `/healthz` answers 200 with `"redis":"unavailable"`
+
+### Requirement: Graceful stop
+On SIGTERM or SIGINT, `--svc` SHALL stop taking requests and finish the ones being answered, and `--engine` SHALL start no more jobs and finish the running ones, each for up to 20 seconds, before the metrics are flushed and the process exits. Live-match WebSockets are not waited for.
+
+#### Scenario: Update during a request
+- **WHEN** the container is told to stop while it is answering a request that takes 2 seconds
+- **THEN** the client gets its answer and the process then exits
+
+#### Scenario: Job that takes too long
+- **WHEN** an engine job is still running after 20 seconds
+- **THEN** the process exits anyway and the next start recovers that work
+
 ### Requirement: Dashboard rows
 `backend/resources/grafana/striker-dashboard.json` SHALL be importable with the single datasource input `DS_PROMETHEUS`. It SHALL have, in this order, the rows: Service health, Engine health, Simulated world, Economy, Economy flows, Transfer & loan market, Community, Live & delivery and Per node. Every metric this spec names MUST appear in at least one panel.
 
@@ -178,6 +200,10 @@ The Simulated world row SHALL show, per `ai_level`, points per match and average
 
 ## Code map
 
+- Health and stop: `backend/service/health.go` (`healthHandler`, `CheckHealth`), `serveUntilDone` in
+  `service/fmservice.go`, `stopScheduler` in `engine/scheduler.go`, signals in `cmd/striker.go`;
+  `healthcheck` and `stop_grace_period` in the root `docker-compose.yml`. Tests:
+  `service/health_test.go`, `engine/stop_test.go`.
 - Instruments and registration: `backend/common/telemetry.go` (every `striker.*` instrument,
   `RegisterMarketGauges`, `registerMatchBacklogGauges`, `RegisterDBPoolMetrics`, `LedgerFlows`,
   `transactionReasonLabel`, `RecordEngineJobRun`, `RecordEngineJobClaim`, `EngineJobAttribute`,

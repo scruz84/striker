@@ -1,6 +1,7 @@
 package service
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	ginjwt "github.com/appleboy/gin-jwt/v2"
@@ -21,7 +22,16 @@ import (
 	"time"
 )
 
-func StartSvc() {
+// Port is where the API listens.
+const Port = 1984
+
+// shutdownTimeout is how long requests already being answered get to finish once the process is told
+// to stop. Shorter than the stop_grace_period of the root docker-compose.yml.
+const shutdownTimeout = 20 * time.Second
+
+// StartSvc runs the HTTP API until ctx is done, then stops taking requests, lets the ones being
+// answered finish (up to shutdownTimeout) and returns.
+func StartSvc(ctx context.Context) {
 	log.Info("Starting football manager service!")
 	log.SetOutput(os.Stdout)
 	log.SetLevel(log.InfoLevel)
@@ -97,7 +107,15 @@ func StartSvc() {
 		log.Errorf("error backfilling national teams at startup: %s", err)
 	}
 
-	router := gin.Default()
+	router := gin.New()
+	router.Use(gin.LoggerWithConfig(gin.LoggerConfig{SkipPaths: []string{HealthPath}}), gin.Recovery())
+	// Who a request comes from, for the rate limits: X-Forwarded-For counts only from these.
+	if err := router.SetTrustedProxies(trustedProxies()); err != nil {
+		log.Fatalf("invalid TRUSTED_PROXIES: %s", err)
+	}
+	// Before every other middleware: a probe every few seconds is neither traffic to measure nor a
+	// client to limit.
+	router.GET(HealthPath, healthHandler(ctx, dbCtx))
 	router.Use(metricsMiddleware())
 	router.Use(gzipMiddleware())
 	router.Use(securityHeadersMiddleware())
@@ -108,18 +126,42 @@ func StartSvc() {
 	// bytes can't hold it - and its goroutine - forever. No WriteTimeout, which would also cap
 	// the live-match streams; a hijacked WebSocket connection is exempt from these anyway.
 	server := &http.Server{
-		Addr:              "0.0.0.0:1984",
+		Addr:              fmt.Sprintf("0.0.0.0:%d", Port),
 		Handler:           router,
 		ReadHeaderTimeout: 10 * time.Second,
 		ReadTimeout:       30 * time.Second,
 		IdleTimeout:       120 * time.Second,
 	}
-	errorListener := server.ListenAndServe()
-	if errorListener != nil {
-		log.Panicf("ERROR starting listener: %s", errorListener)
+	if err := serveUntilDone(ctx, server); err != nil {
+		log.Panicf("ERROR starting listener: %s", err)
 	}
+	if err := dbCtx.Db.Close(); err != nil {
+		log.Errorf("error closing the database: %s", err)
+	}
+	log.Info("Football manager service stopped")
+}
 
-	defer dbCtx.Db.Close()
+// serveUntilDone serves until ctx is done and then drains server. The live-match WebSockets are not
+// waited for: they last as long as the match, and the viewer reconnects.
+func serveUntilDone(ctx context.Context, server *http.Server) error {
+	drained := make(chan struct{})
+	stopWatching := context.AfterFunc(ctx, func() {
+		defer close(drained)
+		log.Info("Stopping: waiting for the requests being answered")
+		drainCtx, cancel := context.WithTimeout(context.Background(), shutdownTimeout)
+		defer cancel()
+		if err := server.Shutdown(drainCtx); err != nil {
+			log.Warnf("some requests did not finish in %s: %s", shutdownTimeout, err)
+			_ = server.Close()
+		}
+	})
+	if err := server.ListenAndServe(); !errors.Is(err, http.ErrServerClosed) {
+		stopWatching()
+		return err
+	}
+	// ListenAndServe returns as soon as Shutdown is called, not when it is over.
+	<-drained
+	return nil
 }
 
 // metricsMiddleware records every request's count and duration (see
@@ -165,6 +207,8 @@ func initRouter(router *gin.Engine, dbCtx *common.DatabaseContext) {
 		"Content-Type", "Content-Length", "Accept-Encoding", "X-CSRF-Token", "Authorization", "accept", "origin",
 		"Cache-Control", "X-Requested-With", ClientHeader)
 	router.Use(cors.New(corsConfig))
+	// After CORS too, so the browser lets the app read the 429, and a preflight isn't counted.
+	router.Use(rateLimitMiddleware(limitFromEnv("RATE_LIMIT_PER_MINUTE", defaultRequestsPerMinute)))
 	// After CORS, so a preflight is answered by it first. See RequireClientHeader.
 	router.Use(RequireClientHeader())
 
@@ -430,7 +474,7 @@ func registerV1Routes(router *gin.Engine, dbCtx *common.DatabaseContext) {
 	v1AdminGroup.DELETE("/leagues/:"+handlers.ID+"/schedule", handlers.AdminClearLeagueScheduleHandler(dbCtx))
 
 	//Others V1
-	v1Group.POST("/login", authMiddleware.LoginHandler)
+	v1Group.POST("/login", rateLimitMiddleware(limitFromEnv("LOGIN_RATE_LIMIT_PER_MINUTE", defaultLoginsPerMinute)), authMiddleware.LoginHandler)
 	v1Group.GET("/dev-login/users", handlers.DevLoginUsersHandler())
 }
 
