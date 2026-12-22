@@ -256,7 +256,7 @@
       "primary": "Color principal",
       "secondary": "Segundo color",
       "save": "Guardar escudo",
-      "automatic": "Usar el automático",
+      "basic": "Usar el básico",
       "error": "No se ha podido guardar el escudo. Inténtalo de nuevo.",
       "shapes": {
         "shield": "Escudo",
@@ -2773,7 +2773,7 @@
           },
           {
             "q": "¿Puedo elegir el escudo y los colores de mi club?",
-            "a": "Sí, todas las veces que quieras. Pulsa el escudo de tu club, el que lleva un pequeño lápiz arriba del panel y de las páginas de tu club: elige una forma, un diseño y dos colores, y el escudo aparece en todos los sitios donde los demás ven tu club. Tus colores también te representan en los datos de los partidos y en los enfrentamientos directos. Si el rival lleva un color parecido, el visitante usa otro para que se distingan. Puedes volver al escudo automático cuando quieras."
+            "a": "Sí, todas las veces que quieras. Cada club empieza con un escudo al azar. Para cambiar el tuyo, pulsa el escudo de tu club, el que lleva un pequeño lápiz arriba del panel y de las páginas de tu club: elige una forma, un diseño y dos colores, y el escudo aparece en todos los sitios donde los demás ven tu club. Tus colores también te representan en los datos de los partidos y en los enfrentamientos directos. Si el rival lleva un color parecido, el visitante usa otro para que se distingan. También puedes ponerte el escudo básico, que lleva las iniciales de tu club sobre un fondo liso."
           },
           {
             "q": "¿Cuál es el objetivo del juego?",

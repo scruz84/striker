@@ -225,14 +225,14 @@ const UnAssignPlayersStmtSql = "UPDATE players SET team_id = NULL, shirt_number 
 // teams defaults in resources/sql/init.sql without duplicating the numbers here), and
 // stadium_upgrade_target/stadium_upgrade_completes_at/last_academy_promotion_at explicitly to
 // NULL since those have no meaningful default besides "nothing in progress yet". A fresh
-// stadium_name is handed in alongside the fresh team name so the new owner isn't stuck with
+// stadium_name and crest are handed in alongside the fresh team name so the new owner isn't stuck with
 // whatever the previous owner (or CPU) had named it. Without this, GetFreeTeamStmtSql handing a
 // previously-owned team to a new manager would start them with someone else's leftover budget,
 // stadium size/upgrade, ticket price, formation and sponsor deal instead of a true fresh start.
 const UpdateTeamDetailsStmtSql = "UPDATE teams SET name = $1, owner_id = $2, name_changed = false, ai_level = 0, " +
 	"stadium_name = $3, budget = DEFAULT, stadium_capacity = DEFAULT, ticket_price = DEFAULT, " +
 	"formation = DEFAULT, sponsor_deal = DEFAULT, sponsor_deal_season = DEFAULT, " +
-	"stadium_upgrade_target = NULL, stadium_upgrade_completes_at = NULL, last_academy_promotion_at = NULL " +
+	"stadium_upgrade_target = NULL, stadium_upgrade_completes_at = NULL, last_academy_promotion_at = NULL, crest = $5 " +
 	"WHERE team_id = $4"
 
 const UpdateTeamClassificationStmtSql = "UPDATE classification set matches = matches+$1, points = points+$2, wins = wins+$3, " +
@@ -638,7 +638,7 @@ func AssignTeam(dbCtx *DatabaseContext, userId int64, country string) (*Team, er
 		return nil, err
 	}
 	stadiumName := RandomStadiumName(country)
-	_, err = ustmt.Exec(teamName, userId, stadiumName, teamId)
+	_, err = ustmt.Exec(teamName, userId, stadiumName, teamId, randomCrestJSON())
 	if err != nil {
 		return nil, err
 	}

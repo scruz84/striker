@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"reflect"
+	"slices"
 	"strconv"
 	"testing"
 	"time"
@@ -67,7 +68,10 @@ func TestRateLineupHandler_RatesADraftWithoutSavingIt(t *testing.T) {
 		t.Fatal(err)
 	}
 	draft := r.ownDraft(RatingContextDefault, 0)
-	draft.Positions = draft.Positions[:len(draft.Positions)-1] // an incomplete XI still rates
+	// An incomplete XI still rates. Always an outfield player: the lineup's order varies, and without
+	// the keeper there is no goalkeeping to check below.
+	missing := r.outfieldStarter(draft)
+	draft.Positions = slices.DeleteFunc(draft.Positions, func(p common.LineupPosition) bool { return p.PlayerId == missing })
 
 	rec, got := r.rateLineup(r.ownerUser, draft)
 	if rec.Code != http.StatusOK {

@@ -50,7 +50,7 @@ export function CrestDialog({ teamId, teamName, onClose }: { teamId: number; tea
         <>
           {current && (
             <Button onClick={() => save.mutate(null, { onSuccess: onClose })} disabled={save.isPending}>
-              {t('dashboard.crest.automatic')}
+              {t('dashboard.crest.basic')}
             </Button>
           )}
           <Button variant="contained" onClick={() => save.mutate(crest, { onSuccess: onClose })} disabled={save.isPending}>

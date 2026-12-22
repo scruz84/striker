@@ -28,6 +28,27 @@ func TestValidateCrest(t *testing.T) {
 	}
 }
 
+// openspec club-identity "Random starting crest".
+func TestRandomCrest_IsValidAndVaried(t *testing.T) {
+	seen := map[Crest]bool{}
+	colors := map[string]bool{}
+	for range 2000 {
+		crest := RandomCrest()
+		if err := ValidateCrest(crest); err != nil {
+			t.Fatalf("%+v: %s", crest, err)
+		}
+		seen[crest] = true
+		colors[crest.Primary] = true
+	}
+	// 5 shapes x 5 patterns x 34 pairs in both orders.
+	if len(seen) < 800 {
+		t.Errorf("only %d different crests in 2000", len(seen))
+	}
+	if len(colors) != len(CrestColors) {
+		t.Errorf("only %d of the %d colours are ever the main one", len(colors), len(CrestColors))
+	}
+}
+
 // The keys are drawn by the frontend, so both lists must match.
 func TestCrestKeys_MatchTheFrontend(t *testing.T) {
 	source, err := os.ReadFile("../../frontend/src/utils/crest.ts")

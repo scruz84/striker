@@ -7,13 +7,13 @@ const BADGE_COLORS = ['#4CAF50', '#2196F3', '#FF9800', '#E91E63', '#9C27B0', '#0
 // further apart.
 const MIN_COLOR_DISTANCE = 55
 
-/** The automatic badge color for a team id, for a club without a crest of its own. */
+/** The basic crest's color for a team id, for a club without a crest of its own. */
 export function teamColor(teamId: number): string {
   return pick(createRng(teamId), BADGE_COLORS)
 }
 
 /** Colors for a home/away pair, as in charts that pit two teams against each other: each club's crest
- * color, or its automatic badge color. If both look alike the away side takes its crest's other
+ * color, or its basic crest's color. If both look alike the away side takes its crest's other
  * color or, failing that, the next palette entry. Components use useMatchTeamColors. */
 export function matchTeamColors(homeId: number, awayId: number, homeCrest?: Crest, awayCrest?: Crest): { home: string; away: string } {
   const home = homeCrest ? crestAccents(homeCrest)[0] : teamColor(homeId)

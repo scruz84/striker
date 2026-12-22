@@ -42,7 +42,7 @@ func TestCrestHandlers(t *testing.T) {
 		router.ServeHTTP(rec, httptest.NewRequest(method, path, strings.NewReader(body)))
 		return rec
 	}
-	// The crest any other user sees for the club, nil for the automatic one.
+	// The crest any other user sees for the club, nil for the basic one.
 	seen := func() *common.TeamCrest {
 		t.Helper()
 		rec := request(clubless, http.MethodGet, "/crests", "")
@@ -87,6 +87,6 @@ func TestCrestHandlers(t *testing.T) {
 		t.Errorf("DELETE = %d %s", rec.Code, rec.Body.String())
 	}
 	if got := seen(); got != nil {
-		t.Errorf("crest after going back to the automatic one = %+v", got)
+		t.Errorf("crest after going back to the basic one = %+v", got)
 	}
 }

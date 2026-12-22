@@ -3,6 +3,7 @@ package common
 import (
 	"encoding/json"
 	"errors"
+	"math/rand"
 	"slices"
 
 	log "github.com/sirupsen/logrus"
@@ -24,7 +25,40 @@ var (
 	ErrTeamNotOwned = errors.New("the team does not belong to the user")
 )
 
-// Crest is a club's own crest. A club without one shows the automatic crest.
+// crestColorPairs are the colours a random crest may wear, in either order: pairs that football clubs
+// do wear and that stand out from each other, so the pattern can be read. An owner may mix any two.
+var crestColorPairs = [][2]string{
+	{"red", "white"}, {"red", "black"}, {"red", "yellow"}, {"red", "navy"},
+	{"maroon", "white"}, {"maroon", "sky"}, {"maroon", "yellow"}, {"pink", "black"}, {"pink", "white"},
+	{"orange", "black"}, {"orange", "white"}, {"orange", "navy"}, {"yellow", "black"}, {"yellow", "blue"},
+	{"yellow", "green"}, {"yellow", "navy"}, {"yellow", "purple"}, {"lime", "black"}, {"lime", "navy"},
+	{"green", "white"}, {"green", "black"}, {"teal", "white"}, {"teal", "black"}, {"sky", "white"},
+	{"sky", "navy"}, {"sky", "black"}, {"blue", "white"}, {"blue", "black"}, {"navy", "white"},
+	{"purple", "white"}, {"brown", "white"}, {"brown", "yellow"}, {"black", "white"}, {"grey", "navy"},
+}
+
+// RandomCrest is the crest a club gets when it is created, when a new owner takes it over and when it
+// is reset. Its owner can change it like any other.
+func RandomCrest() Crest {
+	pair := crestColorPairs[rand.Intn(len(crestColorPairs))]
+	if rand.Intn(2) == 0 {
+		pair[0], pair[1] = pair[1], pair[0]
+	}
+	return Crest{
+		Shape:     CrestShapes[rand.Intn(len(CrestShapes))],
+		Pattern:   CrestPatterns[rand.Intn(len(CrestPatterns))],
+		Primary:   pair[0],
+		Secondary: pair[1],
+	}
+}
+
+// randomCrestJSON is a RandomCrest as teams.crest stores it.
+func randomCrestJSON() string {
+	encoded, _ := json.Marshal(RandomCrest()) // four strings: it cannot fail
+	return string(encoded)
+}
+
+// Crest is a club's own crest. A club without one shows the basic crest: its initials on a shield.
 type Crest struct {
 	Shape     string `json:"shape"`
 	Pattern   string `json:"pattern"`
@@ -39,7 +73,15 @@ type TeamCrest struct {
 }
 
 const (
-	SetTeamCrestStmtSql  = "UPDATE teams SET crest = $1 WHERE team_id = $2 AND owner_id = $3"
+	SetTeamCrestStmtSql = "UPDATE teams SET crest = $1 WHERE team_id = $2 AND owner_id = $3"
+	// Only CPU clubs still in play: a user's club keeps the look its owner knows (or chose, by going
+	// back to the basic crest), and a national team or a dissolved club is left as it is.
+	getCpuTeamsWithoutCrestStmtSql = "SELECT team_id FROM teams WHERE crest IS NULL AND owner_id IS NULL " +
+		"AND is_national_team = false AND dissolved_season IS NULL"
+	// The conditions again, so a club claimed or given a crest in the meantime is not touched.
+	giveTeamCrestsStmtSql = "UPDATE teams t SET crest = v.crest::jsonb FROM unnest($1::bigint[], $2::text[]) AS v(team_id, crest) " +
+		"WHERE t.team_id = v.team_id AND t.crest IS NULL AND t.owner_id IS NULL"
+
 	GetTeamCrestsStmtSql = "SELECT team_id, crest FROM teams WHERE crest IS NOT NULL ORDER BY team_id"
 )
 
@@ -55,7 +97,7 @@ func ValidateCrest(crest Crest) error {
 }
 
 // SetTeamCrest stores the crest of a club owned by ownerId, as often as they like; nil goes back to the
-// automatic one.
+// basic one.
 func SetTeamCrest(dbCtx *DatabaseContext, teamId int64, ownerId int64, crest *Crest) error {
 	var stored any
 	if crest != nil {
@@ -80,8 +122,27 @@ func SetTeamCrest(dbCtx *DatabaseContext, teamId int64, ownerId int64, crest *Cr
 	return nil
 }
 
-// GetTeamCrests lists every club with a crest of its own. Only owned clubs can have one, so the list
-// stays small and a client can read it once instead of every endpoint repeating it per club.
+// BackfillCrests gives a random crest to every CPU club without one - called once at service startup
+// (see service.StartSvc), so a world created before clubs were born with a crest gets them. Returns how
+// many it gave.
+func BackfillCrests(dbCtx *DatabaseContext) (int64, error) {
+	ids, err := queryIds(dbCtx, getCpuTeamsWithoutCrestStmtSql)
+	if err != nil || len(ids) == 0 {
+		return 0, err
+	}
+	crests := make([]string, len(ids))
+	for i := range crests {
+		crests[i] = randomCrestJSON()
+	}
+	result, err := dbCtx.Db.Exec(giveTeamCrestsStmtSql, ids, crests)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected()
+}
+
+// GetTeamCrests lists every club with a crest of its own, nearly all of them. A client reads the list
+// once instead of every endpoint repeating the crest of each club it names.
 func GetTeamCrests(dbCtx *DatabaseContext) ([]TeamCrest, error) {
 	rows, err := dbCtx.Db.Query(GetTeamCrestsStmtSql)
 	if err != nil {

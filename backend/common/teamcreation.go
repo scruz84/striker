@@ -63,11 +63,11 @@ func CreateTeamsForTier(dbCtx *DatabaseContext, country string, leagueIds []int6
 	}
 }
 
-const insertTeamStmtSql = "INSERT INTO teams (country, league_id, name, stadium_name, stadium_capacity, ai_level) " +
-	"VALUES ($1, $2, $3, $4, $5, $6) RETURNING team_id"
+const insertTeamStmtSql = "INSERT INTO teams (country, league_id, name, stadium_name, stadium_capacity, ai_level, crest) " +
+	"VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING team_id"
 
-// CreateTeam creates one unowned CPU team in leagueId: a random name (unique in its country) and stadium, an AI level for
-// its tier and a CPU style, a full squad, trainer candidates and a default lineup. It does not add
+// CreateTeam creates one unowned CPU team in leagueId: a random name (unique in its country), stadium and crest, an
+// AI level for its tier and a CPU style, a full squad, trainer candidates and a default lineup. It does not add
 // the team's classification row (see CreateClassification / InsertTeamsToClassification).
 func CreateTeam(dbCtx *DatabaseContext, country string, leagueId int64, tier int) (int64, error) {
 	var teamId int64
@@ -78,7 +78,7 @@ func CreateTeam(dbCtx *DatabaseContext, country string, leagueId int64, tier int
 		return 0, err
 	}
 	if err := dbCtx.Db.QueryRow(insertTeamStmtSql, country, leagueId, name, RandomStadiumName(country),
-		DefaultStadiumCapacity, RandomAiLevel(tier)).Scan(&teamId); err != nil {
+		DefaultStadiumCapacity, RandomAiLevel(tier), randomCrestJSON()).Scan(&teamId); err != nil {
 		return 0, err
 	}
 	if err := AssignAiStyle(dbCtx, teamId); err != nil {

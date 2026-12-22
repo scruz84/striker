@@ -22,7 +22,7 @@ describe('TeamBadge', () => {
     expect(container.innerHTML).not.toContain('#123456')
   })
 
-  it('keeps the automatic crest for every other club', () => {
+  it('shows the basic crest for a club without one', () => {
     const { container } = render(
       <ClubCrestsContext.Provider value={new Map([[7, crest]])}>
         <TeamBadge teamId={8} teamName="Sur" />
