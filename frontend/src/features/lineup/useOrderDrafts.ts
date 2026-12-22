@@ -55,6 +55,8 @@ export function useOrderDrafts(lineup: Lineup, usedPlayerIds: Set<number | ''>) 
   const handleOrderChange = (index: number, field: keyof OrderDraft, value: number | '') =>
     setOrderDrafts((prev) => prev.map((o, i) => (i === index ? { ...o, [field]: value } : o)))
   const resetOrderDrafts = () => setOrderDrafts([])
+  // For the best XI button, like useSubstitutionDrafts' restoreSubstitutionDrafts.
+  const restoreOrderDrafts = (drafts: OrderDraft[]) => setOrderDrafts(drafts)
 
   const ordersValid = orderDrafts.every((o) => isValidFromMinute(o.fromMinute))
   const validOrders: LineupOrder[] = orderDrafts.flatMap((o): LineupOrder[] => {
@@ -67,5 +69,5 @@ export function useOrderDrafts(lineup: Lineup, usedPlayerIds: Set<number | ''>) 
     return [{ fromMinute, condition: o.condition, action: ORDER_ACTION_MENTALITY, mentality: o.mentality }]
   })
 
-  return { orderDrafts, handleAddOrder, handleRemoveOrder, handleOrderChange, resetOrderDrafts, ordersValid, validOrders }
+  return { orderDrafts, handleAddOrder, handleRemoveOrder, handleOrderChange, resetOrderDrafts, restoreOrderDrafts, ordersValid, validOrders }
 }

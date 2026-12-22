@@ -1,6 +1,19 @@
 import { describe, expect, it } from 'vitest'
-import { POSITION_DEFENSE, POSITION_GOALKEEPER, POSITION_MIDFIELD, POSITION_STRIKER, type Player } from '../api/types'
-import { bestCorePosition, coreSlotValue, ratingTier } from './playerRating'
+import {
+  ALL_POSITIONS,
+  POSITION_DEFENSE,
+  POSITION_GOALKEEPER,
+  POSITION_LATERAL_DEFENSE_LEFT,
+  POSITION_LATERAL_DEFENSE_RIGHT,
+  POSITION_LATERAL_MIDFIELD_LEFT,
+  POSITION_LATERAL_MIDFIELD_RIGHT,
+  POSITION_LATERAL_STRIKER_LEFT,
+  POSITION_LATERAL_STRIKER_RIGHT,
+  POSITION_MIDFIELD,
+  POSITION_STRIKER,
+  type Player,
+} from '../api/types'
+import { bestCorePosition, positionValue, ratingTier, slotValue } from './playerRating'
 
 function player(overrides: Partial<Player>): Player {
   return {
@@ -44,14 +57,35 @@ describe('bestCorePosition', () => {
   })
 })
 
-describe('coreSlotValue', () => {
-  it('matches backend common.PositionValue for the same player (TestPositionValue_EverySlot)', () => {
+describe('positionValue', () => {
+  it('matches backend common.PositionValue at every slot (TestPositionValue_EverySlot)', () => {
     const p = player({ goalKeeper: 30, defense: 70, lateral: 60, pass: 40, midfield: 50, dribbling: 45, shot: 80 })
 
-    expect(coreSlotValue(p, POSITION_DEFENSE)).toBe(68)
-    expect(coreSlotValue(p, POSITION_MIDFIELD)).toBe(54)
-    expect(coreSlotValue(p, POSITION_STRIKER)).toBe(68)
-    expect(coreSlotValue(p, POSITION_GOALKEEPER)).toBe(0)
+    expect(ALL_POSITIONS.map((position) => [position, positionValue(p, position)])).toEqual(
+      ALL_POSITIONS.map((position) => [position, EVERY_SLOT[position]]),
+    )
+    expect(positionValue(p, -1)).toBe(0)
+  })
+})
+
+const EVERY_SLOT: Record<number, number> = {
+  [POSITION_GOALKEEPER]: 30,
+  [POSITION_DEFENSE]: 68,
+  [POSITION_LATERAL_DEFENSE_LEFT]: 62,
+  [POSITION_LATERAL_DEFENSE_RIGHT]: 62,
+  [POSITION_MIDFIELD]: 54,
+  [POSITION_LATERAL_MIDFIELD_LEFT]: 60,
+  [POSITION_LATERAL_MIDFIELD_RIGHT]: 60,
+  [POSITION_STRIKER]: 68,
+  [POSITION_LATERAL_STRIKER_LEFT]: 67,
+  [POSITION_LATERAL_STRIKER_RIGHT]: 67,
+}
+
+describe('slotValue', () => {
+  it("prefers the server's figure and falls back to the skills alone", () => {
+    const keeper = player({ goalKeeper: 58, defense: 33 })
+    expect(slotValue(keeper, POSITION_GOALKEEPER)).toBe(58)
+    expect(slotValue({ ...keeper, slotValues: { [POSITION_GOALKEEPER]: 60 } }, POSITION_GOALKEEPER)).toBe(60)
   })
 })
 

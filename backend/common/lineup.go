@@ -125,6 +125,22 @@ func SelectBestLineup(players []*Player) map[int][]int64 {
 	return SelectBestLineupForFormation(players, FormationBalanced)
 }
 
+// BestAvailableLineup is SelectBestLineupForFormation among the squad players who can play, as lineup
+// positions with the goalkeeper first.
+func BestAvailableLineup(squad []*Player, unavailable map[int64]bool, formation int) []LineupPosition {
+	return orderedLineupPositions(SelectBestLineupForFormation(playersWithout(squad, unavailable), formation))
+}
+
+// SlotValues is p's CpuSlotValue at every slot: what the lineup editor shows him to be worth there,
+// and what the best XI is picked by.
+func SlotValues(p Player) map[int]int {
+	values := make(map[int]int, len(positionFillOrder))
+	for _, position := range positionFillOrder {
+		values[position] = CpuSlotValue(position, p)
+	}
+	return values
+}
+
 // lineupStrength totals PositionValue for every player SelectBestLineupForFormation picked, for
 // the slot each was picked for - used only to compare a squad's best-XI strength across different
 // formations (see SelectBestFormationAndLineup), not as any single meaningful in-game number on

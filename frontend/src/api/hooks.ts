@@ -67,6 +67,8 @@ import type {
   OpponentPreview,
   LineupRating,
   RateLineupRequest,
+  BestLineup,
+  LineupRatingContext,
   TeamMatchSummary,
   TeamRivalry,
   TransferComparablesResult,
@@ -1104,6 +1106,15 @@ export function useLineupRating(request: RateLineupRequest | null) {
     placeholderData: keepPreviousData,
     staleTime: 60_000,
     retry: false,
+  })
+}
+
+// useBestLineup asks for the best XI of the user's squad in a formation, for a fixture or a default
+// lineup (openspec team-lineups "Best XI button") - see backend handlers.BestLineupHandler. It saves
+// nothing: the editor puts the answer on the pitch.
+export function useBestLineup() {
+  return useMutation({
+    mutationFn: (request: { formation: number; context: LineupRatingContext }) => api.post<BestLineup>('/v1/user/team/lineup/best', request),
   })
 }
 

@@ -429,7 +429,7 @@
     "sortBy": "Ordenar por",
     "sortDefault": "Plantilla",
     "sortAge": "Edad",
-    "sortOverall": "Valoración general",
+    "sortSlot": "Valoración en el puesto",
     "sortAscending": "Orden ascendente",
     "sortDescending": "Orden descendente",
     "unavailableStarters_one": "{{names}} está sancionado o lesionado y no puede jugar - sustitúyelo antes de guardar.",
@@ -462,6 +462,20 @@
     "leaveMessage": "Tienes cambios sin guardar en la alineación. Si sales ahora se perderán.",
     "leaveConfirm": "Salir sin guardar",
     "copyFromMatch": "Copiar de otro partido",
+    "slotRating": {
+      "title": "Valoración por puesto",
+      "best": "En su posición natural",
+      "at": "Valoración como {{position}}"
+    },
+    "bestXi": {
+      "button": "Mejor once",
+      "placed": "Este es tu mejor once para esta formación, sin lesionados ni sancionados. Guárdalo si te convence.",
+      "already": "Ya tienes tu mejor once para esta formación.",
+      "dropped_one": "Se ha quitado {{count}} cambio u orden que ya no encajaba.",
+      "dropped_other": "Se han quitado {{count}} cambios u órdenes que ya no encajaban.",
+      "undo": "Deshacer",
+      "error": "No se pudo calcular el mejor once. Inténtalo de nuevo."
+    },
     "subtitle": "vs {{opponent}} · {{date}} · {{side}}",
     "subtitleNone": "Sin partido programado",
     "formationLabel": "Formación",
@@ -2789,6 +2803,14 @@
           {
             "q": "¿Cómo configuro mi alineación?",
             "a": "Toca un jugador para seleccionarlo y luego toca una posición del campo o el banquillo para colocarlo ahí. Hay que rellenar todas las posiciones antes de poder guardar."
+          },
+          {
+            "q": "¿Qué significa el número de cada jugador en el editor de alineación?",
+            "a": "Es lo que vale en el puesto que ocupa, de 0 a 99: solo cuentan las habilidades que usa ese puesto (un portero vale su Portero; un central, casi solo su Defensa), más lo que le aportan su experiencia y su especialidad. En el banquillo ves el valor de cada uno en su posición natural (la de su etiqueta) y, si seleccionas a un titular, el que tendrían en el puesto de ese titular, para compararlos. Al seleccionar a un jugador ves también cuánto vale en cada puesto de tu formación. La habilidad media de su ficha y de la plantilla es otra cosa: la media de sus siete habilidades."
+          },
+          {
+            "q": "¿Qué hace el botón «Mejor once»?",
+            "a": "Coloca, para la formación que tengas elegida, el once que suma más valor en sus puestos, sin lesionados ni sancionados (en un amistoso, las sanciones no cuentan). No cambia la formación, la mentalidad ni los lanzadores, y no guarda nada: puedes retocarlo, deshacerlo o guardarlo. No tiene en cuenta al rival, así que es un buen punto de partida, no siempre la mejor decisión."
           },
           {
             "q": "¿Qué formaciones puedo usar?",

@@ -19,6 +19,10 @@ func UserTeam(dbCtx *common.DatabaseContext) gin.HandlerFunc {
 			c.JSON(http.StatusInternalServerError, err)
 			return
 		}
+		for _, p := range teamDetails.Players {
+			values := common.SlotValues(*p)
+			p.SlotValues = &values
+		}
 		c.JSON(http.StatusOK, teamDetails)
 		return
 	}

@@ -279,6 +279,9 @@ type Player struct {
 	// rating) and decaying when they sit out. Every new player starts at the neutral midpoint, 50
 	// (see doCreatePlayers/InjectFreeAgents).
 	Form int `json:"form"`
+	// SlotValues is what he is worth at each slot (see SlotValues), keyed by position. Only filled for
+	// the owner's own squad (handlers.UserTeam), for the lineup editor. A pointer keeps Player comparable.
+	SlotValues *map[int]int `json:"slotValues,omitempty"`
 	// AverageSkill is this player's seven core skills reduced to a single 0-99 figure (see
 	// common.AverageSkill) - only populated by callers that need it to survive RedactSkills (see
 	// GetTeamDetailsById and PlayerDetails.AverageSkill, which redundantly recomputes its own copy

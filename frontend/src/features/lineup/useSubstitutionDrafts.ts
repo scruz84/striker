@@ -47,6 +47,10 @@ export function useSubstitutionDrafts(lineup: Lineup, usedPlayerIds: Set<number 
   // changing under it).
   const resetSubstitutionDrafts = () => setSubstitutionDrafts([])
 
+  // Replaces the drafts, for the best XI button: it drops the ones its XI strands, and puts them back
+  // when undone.
+  const restoreSubstitutionDrafts = (drafts: SubstitutionDraft[]) => setSubstitutionDrafts(drafts)
+
   // A draft becomes an actual scheduled substitution only once every field is filled and both
   // players still exist in the current starters/bench (a lineup edit made after picking a
   // substitution can otherwise strand a stale player id) - anything else is silently dropped
@@ -72,6 +76,7 @@ export function useSubstitutionDrafts(lineup: Lineup, usedPlayerIds: Set<number 
     handleRemoveSubstitution,
     handleSubstitutionChange,
     resetSubstitutionDrafts,
+    restoreSubstitutionDrafts,
     validSubstitutions,
   }
 }

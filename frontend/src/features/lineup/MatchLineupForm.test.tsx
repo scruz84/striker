@@ -31,7 +31,18 @@ const guard = vi.hoisted(() => ({ dirty: [] as boolean[] }))
 // player 12 at 69.5 and the rest at 68.3.
 const rated = vi.hoisted(() => ({ requests: [] as (RateLineupRequest | null)[] }))
 
+// The fake server's best XI, and what it was asked for.
+const best = vi.hoisted(() => ({ requests: [] as unknown[], answer: { formation: 0, positions: [] as { position: number; playerId: number }[] } }))
+
 vi.mock('../../api/hooks', () => ({
+  useBestLineup: () => ({
+    isPending: false,
+    isError: false,
+    mutate: (request: unknown, { onSuccess }: { onSuccess: (answer: typeof best.answer) => void }) => {
+      best.requests.push(request)
+      onSuccess(best.answer)
+    },
+  }),
   useMe: () => ({ data: { id: 1 } }),
   useUserTeam: () => ({ data: { team: { id: 7, name: 'Test FC' }, players: [] } }),
   useTeamMatches: () => ({ data: [] }),
@@ -384,5 +395,100 @@ describe('MatchLineupForm on desktop', () => {
     expect(screen.queryByTestId('lineup-toolbar')).toBeNull()
     expect(screen.getByTestId('lineup-rating-card')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Balanced' })).toBeInTheDocument()
+  })
+})
+
+// openspec team-lineups "Best XI button".
+describe('MatchLineupForm best XI', () => {
+  const reserve = { ...players[9], id: 12, lastName: 'Reserve', shot: 90 }
+  const planned: Lineup = {
+    ...lineup,
+    substitutions: [
+      { playerOutId: 1, playerInId: 12, minute: 60 },
+      { playerOutId: 9, playerInId: 13, minute: 70 },
+    ],
+  }
+  const squad = [...players, reserve, { ...players[8], id: 13, lastName: 'Other' }]
+  const renderForm = (onSave = vi.fn()) => {
+    render(
+      <MemoryRouter>
+        <MatchLineupForm
+          titleKey="lineup.title" teamId={7} players={squad} lineup={planned} onSave={onSave} isSaving={false} isError={false} isSuccess={false}
+          substitutionsEnabled ratingContext={{ kind: 'league', id: 5 }}
+        />
+      </MemoryRouter>,
+    )
+    return onSave
+  }
+  const press = (name: string) => fireEvent.click(screen.getByRole('button', { name }))
+
+  beforeEach(async () => {
+    best.requests.length = 0
+    guard.dirty.length = 0
+    // Reserve (12) instead of player 11, a striker.
+    best.answer = { formation: FORMATION_BALANCED, positions: lineup.positions.map((p) => (p.playerId === 11 ? { ...p, playerId: 12 } : p)) }
+    await i18n.changeLanguage('en')
+  })
+
+  it('places it unsaved, for the formation on screen, dropping the planned changes it strands', () => {
+    const onSave = renderForm()
+    press('Best XI')
+    expect(best.requests).toEqual([{ formation: FORMATION_BALANCED, context: { kind: 'league', id: 5 } }])
+    expect(screen.getByText(/^This is your best XI for this formation.*1 planned change or order/)).toBeInTheDocument()
+    expect(onSave).not.toHaveBeenCalled()
+    expect(guard.dirty.at(-1)).toBe(true)
+
+    press('Save lineup')
+    expect(onSave).toHaveBeenCalledWith(FORMATION_BALANCED, best.answer.positions, [planned.substitutions![1]], 0, [], {})
+  })
+
+  it('undoes to the XI and the planned changes there were', () => {
+    renderForm()
+    press('Best XI')
+    press('Undo')
+    expect(guard.dirty.at(-1)).toBe(false)
+    expect(screen.queryByText(/This is your best XI/)).not.toBeInTheDocument()
+  })
+
+  it('takes the notice away once the manager changes the XI', () => {
+    renderForm()
+    press('Best XI')
+    fireEvent.click(screen.getByRole('button', { name: /^P Reserve/ }))
+    fireEvent.click(screen.getByRole('button', { name: /^P 11/ }))
+    expect(screen.queryByText(/This is your best XI/)).not.toBeInTheDocument()
+  })
+
+  it('leaves an XI worth as much alone', () => {
+    // Players 2 and 3 swap slots of the same kind: the same total.
+    best.answer = { formation: FORMATION_BALANCED, positions: lineup.positions.map((p) => ({ ...p, playerId: p.playerId === 2 ? 3 : p.playerId === 3 ? 2 : p.playerId })) }
+    renderForm()
+    press('Best XI')
+    expect(screen.getByText('You already have your best XI for this formation.')).toBeInTheDocument()
+    expect(guard.dirty.at(-1)).toBe(false)
+  })
+})
+
+// openspec team-lineups "Ratings by slot".
+describe('MatchLineupForm slot ratings', () => {
+  beforeEach(async () => {
+    await i18n.changeLanguage('en')
+  })
+
+  it("rates the bench at a selected starter's slot, and the starter at every slot", () => {
+    const keeper = { ...players[0], id: 12, lastName: 'Keeper', goalKeeper: 77, shot: 20 }
+    render(
+      <MemoryRouter>
+        <MatchLineupForm titleKey="lineup.title" teamId={7} players={[...players, keeper]} lineup={lineup} onSave={vi.fn()} isSaving={false} isError={false} isSuccess={false} />
+      </MemoryRouter>,
+    )
+    const bench = () => screen.getByRole('button', { name: /^P Keeper/ })
+    expect(bench()).toHaveTextContent('77')
+    expect(screen.getByText('At his natural position')).toBeInTheDocument()
+
+    // Player 11, a striker: 0.05 x 50 + 0.1 x 50 + 0.2 x 50 + 0.65 x 20 = 30.5 for the keeper there.
+    fireEvent.click(screen.getByRole('button', { name: /^P 11/ }))
+    expect(screen.getByText('Rated as Striker')).toBeInTheDocument()
+    expect(bench()).toHaveTextContent('31')
+    expect(screen.getByRole('group', { name: 'Rating by position' }).querySelector('[aria-current]')).toHaveTextContent(/50$/)
   })
 })

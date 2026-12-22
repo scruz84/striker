@@ -1,5 +1,17 @@
 import type { Palette } from '@mui/material/styles'
-import { POSITION_DEFENSE, POSITION_GOALKEEPER, POSITION_MIDFIELD, POSITION_STRIKER, type Player } from '../api/types'
+import {
+  POSITION_DEFENSE,
+  POSITION_GOALKEEPER,
+  POSITION_LATERAL_DEFENSE_LEFT,
+  POSITION_LATERAL_DEFENSE_RIGHT,
+  POSITION_LATERAL_MIDFIELD_LEFT,
+  POSITION_LATERAL_MIDFIELD_RIGHT,
+  POSITION_LATERAL_STRIKER_LEFT,
+  POSITION_LATERAL_STRIKER_RIGHT,
+  POSITION_MIDFIELD,
+  POSITION_STRIKER,
+  type Player,
+} from '../api/types'
 
 export const SKILL_FIELDS = ['goalKeeper', 'defense', 'lateral', 'pass', 'midfield', 'dribbling', 'shot'] as const
 
@@ -46,21 +58,31 @@ export function overallRating(player: Player): number {
   return Math.round(total / SKILL_FIELDS.length)
 }
 
-// The DEFENSE, MIDFIELD and STRIKER rows of backend common.SlotWeights (backend/common/
-// slotweights.go): each skill's share, in percent, of a player's value at that slot, in the order
-// goalKeeper, defense, lateral, pass, midfield, dribbling, shot. Kept in sync by hand - there's no
-// shared source between the Go engine and this client-side quick reference (transfer market rows,
-// lineup cards) - and pinned by playerRating.test.ts to the same figures as the Go table test.
-const CORE_SLOT_WEIGHTS: Record<number, readonly number[]> = {
+// Backend common.SlotWeights (backend/common/slotweights.go): each skill's share, in percent, of a
+// player's value at that slot, in the order goalKeeper, defense, lateral, pass, midfield, dribbling,
+// shot. Kept in sync by hand - there's no shared source between the Go engine and this client-side
+// quick reference (transfer market rows, lineup cards) - and pinned by playerRating.test.ts to the
+// same figures as the Go table test.
+const FULL_BACK = [0, 35, 50, 0, 15, 0, 0]
+const WIDE_MIDFIELDER = [0, 0, 40, 10, 20, 5, 25]
+const WINGER = [0, 0, 30, 5, 0, 15, 50]
+const SLOT_WEIGHTS: Record<number, readonly number[]> = {
+  [POSITION_GOALKEEPER]: [100, 0, 0, 0, 0, 0, 0],
   [POSITION_DEFENSE]: [0, 90, 0, 0, 10, 0, 0],
+  [POSITION_LATERAL_DEFENSE_LEFT]: FULL_BACK,
+  [POSITION_LATERAL_DEFENSE_RIGHT]: FULL_BACK,
   [POSITION_MIDFIELD]: [0, 10, 0, 20, 50, 5, 15],
+  [POSITION_LATERAL_MIDFIELD_LEFT]: WIDE_MIDFIELDER,
+  [POSITION_LATERAL_MIDFIELD_RIGHT]: WIDE_MIDFIELDER,
   [POSITION_STRIKER]: [0, 0, 5, 10, 0, 20, 65],
+  [POSITION_LATERAL_STRIKER_LEFT]: WINGER,
+  [POSITION_LATERAL_STRIKER_RIGHT]: WINGER,
 }
 
-/** A player's value at a core outfield slot (defense, midfield or striker), mirroring backend
- * common.PositionValue: the weighted sum of his skills, rounded like Go's (sum + 50) / 100. */
-export function coreSlotValue(player: Player, position: number): number {
-  const weights = CORE_SLOT_WEIGHTS[position]
+/** A player's value at a slot from his skills alone, mirroring backend common.PositionValue: their
+ * weighted sum, rounded like Go's (sum + 50) / 100. */
+export function positionValue(player: Player, position: number): number {
+  const weights = SLOT_WEIGHTS[position]
   if (!weights) {
     return 0
   }
@@ -68,17 +90,21 @@ export function coreSlotValue(player: Player, position: number): number {
   return Math.floor((total + 50) / 100)
 }
 
+/** What a player of the user's own squad is worth at a slot, 0-99: the server's figure, which adds
+ * his experience and specialty to his skills and is what the best XI is picked by. From his skills
+ * alone when the player comes without it. */
+export function slotValue(player: Player, position: number): number {
+  return player.slotValues?.[position] ?? positionValue(player, position)
+}
+
 /** Which of the four non-lateral tactical positions (goalkeeper/defense/midfield/striker) a
  * player is naturally best suited to, mirroring backend common.BestCorePosition - shown as a
  * quick-reference "suggested position" badge next to a player's name. Ties favor the earlier
  * position in that list. */
 export function bestCorePosition(player: Player): number {
-  const values: [number, number][] = [
-    [POSITION_GOALKEEPER, player.goalKeeper],
-    [POSITION_DEFENSE, coreSlotValue(player, POSITION_DEFENSE)],
-    [POSITION_MIDFIELD, coreSlotValue(player, POSITION_MIDFIELD)],
-    [POSITION_STRIKER, coreSlotValue(player, POSITION_STRIKER)],
-  ]
+  const values = [POSITION_GOALKEEPER, POSITION_DEFENSE, POSITION_MIDFIELD, POSITION_STRIKER].map(
+    (position): [number, number] => [position, positionValue(player, position)],
+  )
   return values.reduce((best, current) => (current[1] > best[1] ? current : best))[0]
 }
 
