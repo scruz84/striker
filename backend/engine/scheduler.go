@@ -154,8 +154,14 @@ func StartLiveBroadcastRecoveryScheduler(liveBroadcastRecoveryJob quartz.Job) {
 	scheduleJob(liveBroadcastRecoveryJob, "0 * * * * *", "live_broadcast_recovery")
 }
 
-func WaitUntilFinish() {
-	sched.Wait(ctx)
+// stopScheduler starts no more jobs and waits for the ones running, up to timeout; false when some
+// were still running then.
+func stopScheduler(timeout time.Duration) bool {
+	waitCtx, cancel := context.WithTimeout(context.Background(), timeout)
+	defer cancel()
+	sched.Stop()
+	sched.Wait(waitCtx)
+	return waitCtx.Err() == nil
 }
 
 func StartAccountLifecycleScheduler(accountLifecycleJob quartz.Job) {

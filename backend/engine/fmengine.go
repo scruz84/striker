@@ -1,6 +1,7 @@
 package engine
 
 import (
+	"context"
 	"github.com/joho/godotenv"
 	"github.com/scruz84/striker/common"
 	log "github.com/sirupsen/logrus"
@@ -8,7 +9,13 @@ import (
 	"time"
 )
 
-func StartEngine() {
+// engineStopTimeout is how long the jobs that are running (a batch of simulations, a rollover step) get
+// to finish once the process is told to stop. What is left half done is recovered on the next start.
+const engineStopTimeout = 20 * time.Second
+
+// StartEngine runs the scheduled jobs until ctx is done, then starts no more, lets the ones running
+// finish (up to engineStopTimeout) and returns.
+func StartEngine(ctx context.Context) {
 	log.Info("Starting football manager engine!")
 	log.SetOutput(os.Stdout)
 	log.SetLevel(log.InfoLevel)
@@ -70,7 +77,12 @@ func StartEngine() {
 	StartAccountLifecycleScheduler(NewAccountLifecycleJob(dbCtx))
 	StartResetReleasedTeamsScheduler(NewResetReleasedTeamsJob(dbCtx))
 	StartInstantArchiveScheduler(NewInstantArchiveJob(dbCtx))
-	WaitUntilFinish()
+	<-ctx.Done()
+	log.Info("Stopping: waiting for the engine jobs that are running")
+	if !stopScheduler(engineStopTimeout) {
+		log.Warnf("some engine jobs did not finish in %s", engineStopTimeout)
+	}
+	log.Info("Football manager engine stopped")
 	//go longPeriodicTimeTasks(dbCtx)
 	//shortPeriodicTimeTasks(dbCtx)
 }

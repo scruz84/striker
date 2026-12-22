@@ -47,6 +47,13 @@ x-backend-env: &backend-env
   # Extra push-service hosts a browser may hand out endpoints for, beyond FCM, Mozilla, Windows and
   # Apple (see common.ValidatePushEndpoint). Normally empty.
   PUSH_ALLOWED_HOSTS: ${PUSH_ALLOWED_HOSTS:-}
+  # Requests a client address may send per minute, in all and to sign in; 0 turns a limit off. Empty
+  # = the built-in limits (1200 and 10).
+  RATE_LIMIT_PER_MINUTE: ${RATE_LIMIT_PER_MINUTE:-}
+  LOGIN_RATE_LIMIT_PER_MINUTE: ${LOGIN_RATE_LIMIT_PER_MINUTE:-}
+  # Addresses or ranges whose X-Forwarded-For says who a request is from, besides loopback and the
+  # private ranges - a CDN's, see HOWTO_RUN.md.
+  TRUSTED_PROXIES: ${TRUSTED_PROXIES:-}
   # OpenTelemetry metrics export - off by default, see backend/README.md's "OpenTelemetry
   # metrics" section.
   OTEL_METRICS_ENABLED: ${OTEL_METRICS_ENABLED:-false}
@@ -61,6 +68,8 @@ x-backend: &backend
     context: ./backend
     dockerfile: resources/Dockerfile
   restart: unless-stopped
+  # On `docker compose stop` or an update, svc and engine finish what they are doing (up to 20s).
+  stop_grace_period: 30s
   # required: false - when the bundled service's profile is off (an external Postgres/Redis),
   # there is nothing to wait for.
   depends_on:
@@ -112,6 +121,14 @@ services:
     command: ["--svc"]
     ports:
       - "${SVC_PORT:-1984}:1984"
+    # GET /healthz: 503 while the database doesn't answer or the process is stopping.
+    healthcheck:
+      test: ["CMD", "/app/striker", "--healthcheck"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      # The first start creates the schema and loads the name pools.
+      start_period: 120s
 
   # Simulates matches and rolls seasons over on a schedule. Can be scaled to several replicas
   # (docker compose up -d --scale engine=2).

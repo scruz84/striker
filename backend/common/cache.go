@@ -38,6 +38,11 @@ type RedisCache struct {
 	ctx    *context.Context
 }
 
+// Ping reports whether Redis answers.
+func (r RedisCache) Ping(ctx context.Context) error {
+	return r.client.Ping(ctx).Err()
+}
+
 func (r RedisCache) GetValue(key string) (string, error) {
 	return r.client.Get(*r.ctx, key).Result()
 }
