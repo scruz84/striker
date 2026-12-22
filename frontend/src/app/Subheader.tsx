@@ -7,7 +7,7 @@ import { useTheme } from '@mui/material/styles'
 import { Link as RouterLink, useLocation } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { useMe, useUserTeam } from '../api/hooks'
-import { TeamBadge } from '../components/TeamBadge'
+import { EditableTeamBadge } from '../components/EditableTeamBadge'
 import { formatDivisionName } from '../utils/divisionName'
 import { isClubPage } from './navigation'
 
@@ -46,7 +46,10 @@ export function Subheader() {
         '@media (orientation: landscape) and (max-height: 500px)': { py: 0 },
       }}
     >
-      <TeamBadge teamId={userTeam.team.id} teamName={userTeam.team.name} size={28} />
+      {/* The touch target is wider than the crest; the margin gives that room back to the club's name. */}
+      <Box sx={{ mx: -1, display: 'flex' }}>
+        <EditableTeamBadge teamId={userTeam.team.id} teamName={userTeam.team.name} size={28} />
+      </Box>
       <Breadcrumbs
         separator={<ChevronRightIcon sx={{ fontSize: 16 }} color="disabled" />}
         aria-label="breadcrumb"

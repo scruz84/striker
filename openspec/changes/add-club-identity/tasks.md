@@ -12,7 +12,8 @@
 - [x] 2.1 `CrestArt`, `ClubCrestsProvider` and `TeamBadge`. Verify `TeamBadge.test.tsx` and `utils/crest.test.ts`
 - [x] 2.2 Club colours in comparisons (`useMatchTeamColors`). Verify `utils/teamColors.test.ts` and `HeadToHeadCard.test.tsx`
 - [x] 2.3 `CrestDialog` on the dashboard, in both languages. Verify `CrestDialog.test.tsx`
-- [x] 2.4 Help page question in both languages. Verify `HelpPage.test.tsx`
+- [x] 2.4 The owner's crest opens the editor on the dashboard and the club strip (`EditableTeamBadge`). Verify `EditableTeamBadge.test.tsx`
+- [x] 2.5 Help page question in both languages. Verify `HelpPage.test.tsx`
 
 ## Workflow follow-up
 

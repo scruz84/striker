@@ -47,3 +47,14 @@ The initials on a crest SHALL contrast at least 3:1 with its main colour and MUS
 #### Scenario: Navy club in the dark theme
 - **WHEN** a navy club's bar is drawn on the dark theme
 - **THEN** it uses a lighter navy that stands out from the background
+
+### Requirement: Crest editor within reach
+The owner's own crest SHALL open the crest editor when pressed, on the dashboard's club card and in the club strip at the top of the club's pages, on phones as well as on desktop. It MUST carry a visible edit mark and a touch target of at least 44 px. Another club's crest MUST NOT offer the editor.
+
+#### Scenario: Phone
+- **WHEN** an owner opens the dashboard on a phone
+- **THEN** their crest with its edit mark is at the top without scrolling, and pressing it opens the editor
+
+#### Scenario: Another club
+- **WHEN** a user opens another club's page
+- **THEN** its crest has no edit mark and cannot be pressed

@@ -7,10 +7,10 @@ import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
 import CheckIcon from '@mui/icons-material/Check'
 import { useTranslation } from 'react-i18next'
-import { useSetCrest } from '../../api/hooks'
-import { useClubCrest } from '../../components/clubCrests'
-import { CrestArt } from '../../components/CrestArt'
-import { ResponsiveDialog } from '../../components/ResponsiveDialog'
+import { useSetCrest } from '../api/hooks'
+import { useClubCrest } from './clubCrests'
+import { CrestArt } from './CrestArt'
+import { ResponsiveDialog } from './ResponsiveDialog'
 import {
   CREST_COLORS,
   CREST_COLOR_KEYS,
@@ -20,7 +20,7 @@ import {
   initialsFor,
   type Crest,
   type CrestColor,
-} from '../../utils/crest'
+} from '../utils/crest'
 
 const STARTING_CREST: Crest = { shape: 'shield', pattern: 'halves', primary: 'blue', secondary: 'white' }
 
