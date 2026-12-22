@@ -1550,7 +1550,9 @@
       "defaultResultLabel": "Resultado por defecto",
       "summary": {
         "title": "Resumen del partido",
+        "dominance": "Dominio del medio",
         "chances": "Ocasiones",
+        "shotsOnTarget": "Tiros a puerta",
         "yellowCards": "Tarjetas amarillas",
         "redCards": "Tarjetas rojas",
         "injuries": "Lesiones"
@@ -1613,22 +1615,30 @@
         "¡Gol! {{player}} remata a bocajarro y la red de {{opponent}} todavía tiembla.",
         "¡Contragolpe letal de {{team}}! {{player}} corre medio campo y la pone donde {{keeper}} no llega."
       ],
-      "noGoal": [
-        "{{player}} lo intenta para {{team}}, ¡pero se va fuera!",
-        "¡Ocasión para {{team}}! El disparo de {{player}} lo ataja {{keeper}} sin problemas.",
-        "¡Qué cerca! {{player}} no encuentra la escuadra por un palmo.",
-        "{{player}} prueba fortuna desde lejos, pero {{keeper}} la atrapa en dos tiempos.",
-        "¡Al palo! El remate de {{player}} se estrella en la madera. ¡Qué mala suerte para {{team}}!",
-        "¡Paradón! Vuela {{keeper}} para sacar a mano cambiada el disparo de {{player}}.",
-        "{{player}} se queda solo ante {{keeper}}... y la manda a las nubes.",
-        "Cabezazo de {{player}} que se marcha rozando el larguero. ¡Uy!",
-        "{{player}} se adorna más de la cuenta y la defensa de {{opponent}} le roba la cartera.",
-        "Disparo cruzado de {{player}} que se pasea por delante de la portería sin que nadie la empuje.",
-        "¡La tenía {{team}}! {{player}} remata a bocajarro y {{keeper}} la saca con el pie.",
-        "Chut de {{player}} desde fuera del área... más cerca del banderín de córner que de la portería.",
-        "{{player}} engancha una volea preciosa que despeja {{keeper}} con una estirada de cine.",
-        "Mano a mano para {{player}}... y lo gana {{keeper}}, que achica a la perfección."
-      ],
+      "noGoal": {
+        "saved": [
+          "¡Ocasión para {{team}}! El disparo de {{player}} lo ataja {{keeper}} sin problemas.",
+          "{{player}} prueba fortuna desde lejos, pero {{keeper}} la atrapa en dos tiempos.",
+          "¡Paradón! Vuela {{keeper}} para sacar a mano cambiada el disparo de {{player}}.",
+          "¡La tenía {{team}}! {{player}} remata a bocajarro y {{keeper}} la saca con el pie.",
+          "{{player}} engancha una volea preciosa que despeja {{keeper}} con una estirada de cine.",
+          "Mano a mano para {{player}}... y lo gana {{keeper}}, que achica a la perfección."
+        ],
+        "post": [
+          "¡Al palo! El remate de {{player}} se estrella en la madera. ¡Qué mala suerte para {{team}}!",
+          "{{player}} ya había superado a todos... ¡y el larguero dice que no!",
+          "¡Todavía tiembla la madera! {{player}} la pega en la cara interna del poste y no entra."
+        ],
+        "wide": [
+          "{{player}} lo intenta para {{team}}, ¡pero se va fuera!",
+          "¡Qué cerca! {{player}} no encuentra la escuadra por un palmo.",
+          "{{player}} se queda solo ante {{keeper}}... y la manda a las nubes.",
+          "Cabezazo de {{player}} que se marcha rozando el larguero. ¡Uy!",
+          "{{player}} se adorna más de la cuenta y la defensa de {{opponent}} le roba la cartera.",
+          "Disparo cruzado de {{player}} que se pasea por delante de la portería sin que nadie la empuje.",
+          "Chut de {{player}} desde fuera del área... más cerca del banderín de córner que de la portería."
+        ]
+      },
       "yellowCard": [
         "{{player}} se lleva la amarilla en {{team}}.",
         "Tarjeta amarilla para {{player}} por una entrada a destiempo.",
@@ -1687,15 +1697,23 @@
         "{{player}} engaña con la mirada, {{keeper}} adivina el lado... pero no llega. ¡Gol de {{team}}!",
         "Penalti ejecutado con potencia por {{player}}: balón arriba y {{keeper}} sin opciones."
       ],
-      "penaltyMiss": [
-        "¡PENALTI FALLADO! Lo detiene {{keeper}}, que adivina el lanzamiento de {{player}}.",
-        "{{player}} lanza para {{team}}... ¡y {{keeper}} lo para!",
-        "¡Desastre desde los once metros! El penalti de {{player}} se va al limbo.",
-        "¡Al palo! {{player}} estrella el penalti en el poste y {{team}} se queda sin premio.",
-        "{{player}} intenta la Panenka... y {{keeper}} se queda quieto para atraparla. ¡Qué mal trago!",
-        "Penalti a las nubes de {{player}}. El balón todavía está subiendo.",
-        "¡Lo para {{keeper}}! Estirada felina para negarle el gol a {{player}}."
-      ],
+      "penaltyMiss": {
+        "saved": [
+          "¡PENALTI FALLADO! Lo detiene {{keeper}}, que adivina el lanzamiento de {{player}}.",
+          "{{player}} lanza para {{team}}... ¡y {{keeper}} lo para!",
+          "{{player}} intenta la Panenka... y {{keeper}} se queda quieto para atraparla. ¡Qué mal trago!",
+          "¡Lo para {{keeper}}! Estirada felina para negarle el gol a {{player}}."
+        ],
+        "post": [
+          "¡Al palo! {{player}} estrella el penalti en el poste y {{team}} se queda sin premio.",
+          "¡Al larguero! {{player}} busca la potencia desde los once metros y casi tira la portería abajo."
+        ],
+        "wide": [
+          "¡Desastre desde los once metros! El penalti de {{player}} se va al limbo.",
+          "Penalti a las nubes de {{player}}. El balón todavía está subiendo.",
+          "{{player}} engaña por completo al portero... ¡y también a la portería! Fuera."
+        ]
+      },
       "freeKickGoal": [
         "¡QUÉ GOLAZO DE FALTA! {{player}} la cuela por encima de la barrera y {{keeper}} ni la ve.",
         "{{player}} golpea la falta para {{team}} y ¡es gol! Solo puede mirar {{keeper}}.",
@@ -1705,15 +1723,23 @@
         "¡Gol de falta! {{player}} la pasa por debajo de la barrera, que había saltado. ¡Listísimo!",
         "Lanzamiento perfecto de {{player}}: rosca, efecto y gol, con {{keeper}} estirándose en vano."
       ],
-      "freeKickMiss": [
-        "La falta de {{player}} para {{team}} la detiene {{keeper}}.",
-        "¡Falta para {{team}}! {{player}} dispara, pero se va fuera.",
-        "{{player}} prueba la falta directa: ¡responde {{keeper}} con una gran estirada!",
-        "La falta de {{player}} se estrella en la barrera. A alguien de {{opponent}} le va a doler mañana.",
-        "{{player}} le pega con el alma... y el balón acaba en el tercer anfiteatro.",
-        "Falta peligrosa de {{player}} que se marcha lamiendo el poste.",
-        "Toque sutil de {{player}} por encima de la barrera, pero {{keeper}} la atrapa sin despeinarse."
-      ],
+      "freeKickMiss": {
+        "saved": [
+          "La falta de {{player}} para {{team}} la detiene {{keeper}}.",
+          "{{player}} prueba la falta directa: ¡responde {{keeper}} con una gran estirada!",
+          "Toque sutil de {{player}} por encima de la barrera, pero {{keeper}} la atrapa sin despeinarse."
+        ],
+        "post": [
+          "{{player}} la pone por encima de la barrera... ¡y se estrella en el poste!",
+          "¡El larguero salva a {{opponent}}! La falta de {{player}} ya había superado a todos, incluido {{keeper}}."
+        ],
+        "wide": [
+          "¡Falta para {{team}}! {{player}} dispara, pero se va fuera.",
+          "La falta de {{player}} se estrella en la barrera. A alguien de {{opponent}} le va a doler mañana.",
+          "{{player}} le pega con el alma... y el balón acaba en el tercer anfiteatro.",
+          "Falta peligrosa de {{player}} que se marcha lamiendo el poste."
+        ]
+      },
       "mentalityChange": {
         "attacking": [
           "{{team}} da un paso adelante y pasa a una propuesta ofensiva.",
@@ -2798,7 +2824,11 @@
           },
           {
             "q": "¿Qué más puedo consultar durante o después de un partido?",
-            "a": "Las valoraciones de los jugadores minuto a minuto, la línea de tiempo completa de eventos, ambas alineaciones y una crónica escrita que resume ocasiones, tarjetas y lesiones."
+            "a": "Las valoraciones de los jugadores minuto a minuto, la línea de tiempo completa de eventos, ambas alineaciones y una crónica escrita con un resumen de dominio del medio, ocasiones, tiros a puerta, tarjetas y lesiones."
+          },
+          {
+            "q": "¿Qué significan los datos del resumen del partido?",
+            "a": "El dominio del medio es la parte de la fuerza del centro del campo que pone cada equipo, de media en los minutos jugados. Importa porque quien manda en el medio tiene más a menudo la siguiente ocasión: con un 60-40 le tocan unas 55 de cada 100, y nunca más de 68 por grande que sea la diferencia. Las ocasiones son todos los intentos que pudieron ser gol, incluidos penaltis y faltas directas. Los tiros a puerta son los goles más las ocasiones que paró el portero: una ocasión fallada en jugada la para el 45% de las veces, da en el palo el 7% y el resto se va fuera; un penalti fallado lo para el 75% de las veces y una falta directa fallada, el 40%. Cómo acaba un fallo nunca cambia el resultado. Los partidos jugados antes de que existiera este dato no lo muestran."
           },
           {
             "q": "¿Cuándo se programan los partidos?",

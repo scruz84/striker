@@ -663,6 +663,9 @@ export interface MatchEvent {
   // How a GOAL / NO_GOAL came about (SET_PIECE_*); optional so an old or cached payload without it
   // reads as open play. A set-piece event lists the defending goalkeeper in otherTeamPlayers.
   setPiece?: number
+  // How a missed chance (EVENT_TYPE_NO_GOAL) ended (SHOT_*); absent on a match played before it was
+  // recorded.
+  shotOutcome?: number
   // The side's new mentality on an EVENT_TYPE_MENTALITY_CHANGE event (MENTALITY_*).
   mentality?: number
   // 1..N for an event in a half's added time (minute then reads 45 or 90), 0 or absent otherwise
@@ -676,6 +679,11 @@ export interface MatchEvent {
 export const SET_PIECE_NONE = 0
 export const SET_PIECE_PENALTY = 1
 export const SET_PIECE_DIRECT_FREE_KICK = 2
+
+// ShotOutcome values from backend/common/fmconstants.go
+export const SHOT_SAVED = 1
+export const SHOT_POST = 2
+export const SHOT_OFF_TARGET = 3
 
 // EventType values from backend/common/fmconstants.go
 export const EVENT_TYPE_GOAL = 0

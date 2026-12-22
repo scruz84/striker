@@ -223,6 +223,7 @@ function LiveView({
     <Paper variant="outlined" sx={{ p: 2, mb: 2 }}>
       <MatchEventsReport
         events={liveEvents}
+        instants={live.instants}
         homeId={view.homeId}
         homeName={view.homeName}
         awayId={view.awayId}

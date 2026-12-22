@@ -39,7 +39,7 @@ func TestMatchEventSetPiece_RoundTrips(t *testing.T) {
 
 	// League: written the way common.SaveLeagueMatchResultTx does.
 	mustExec(InsertMatchEventStmtSql, matchId, penalty.EventType, penalty.TeamOwner, penalty.OtherTeam, penalty.Minute,
-		`[7]`, `["Taker"]`, `[1]`, `["Keeper"]`, penalty.HomeGoals, penalty.AwayGoals, penalty.SetPiece, nil, 0, nil)
+		`[7]`, `["Taker"]`, `[1]`, `["Keeper"]`, penalty.HomeGoals, penalty.AwayGoals, penalty.SetPiece, nil, 0, nil, 0)
 	mustExec(`INSERT INTO match_events (match_id, event_type, team_owner, other_team, minute, team_players)
 		VALUES ($1, $2, $3, $4, 40, '[8]')`, matchId, NO_GOAL, teamA, teamB)
 	events := *GetMatchEvents(dbCtx, matchId)
@@ -68,5 +68,34 @@ func TestMatchEventSetPiece_RoundTrips(t *testing.T) {
 	friendlyEvents := *GetFriendlyEvents(dbCtx, friendlyId)
 	if len(friendlyEvents) != 1 || friendlyEvents[0].SetPiece != SET_PIECE_PENALTY {
 		t.Fatalf("friendly events: %+v", friendlyEvents)
+	}
+
+	// How a missed chance ended comes back too, from each of the three tables, and a row from before
+	// the column (the league's second event) reads as unknown.
+	if events[1].ShotOutcome != 0 {
+		t.Errorf("a chance stored without an outcome reads as %d, want 0", events[1].ShotOutcome)
+	}
+	missed := penalty
+	missed.EventType, missed.HomeGoals, missed.ShotOutcome = NO_GOAL, 0, SHOT_POST
+	mustScan(&tieId, `INSERT INTO cup_ties (cup_id, round, slot_number, home_team_id, away_team_id) VALUES ($1, 1, 2, $2, $3) RETURNING tie_id`,
+		cupId, teamA, teamB)
+	mustScan(&friendlyId, InsertNationalTeamFriendlyMatchStmtSql, teamA, teamB, "2026-01-02T00:00:00Z")
+	mustExec(InsertMatchEventStmtSql, matchId, missed.EventType, missed.TeamOwner, missed.OtherTeam, 50,
+		`[7]`, `["Taker"]`, `[1]`, `["Keeper"]`, 0, 0, missed.SetPiece, nil, 0, nil, missed.ShotOutcome)
+	if err := SaveCupTieResultTx(dbCtx, tieId, false, teamA, MatchResult{Events: []Event{missed}}); err != nil {
+		t.Fatalf("SaveCupTieResultTx: %s", err)
+	}
+	if err := SaveFriendlyResultTx(dbCtx, friendlyId, teamA, teamB, MatchResult{Events: []Event{missed}}); err != nil {
+		t.Fatalf("SaveFriendlyResultTx: %s", err)
+	}
+	leagueEvents := *GetMatchEvents(dbCtx, matchId)
+	cupEvents, err = GetCupTieEvents(dbCtx, tieId)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for kind, stored := range map[string][]Event{"league": leagueEvents[len(leagueEvents)-1:], "cup": cupEvents, "friendly": *GetFriendlyEvents(dbCtx, friendlyId)} {
+		if len(stored) != 1 || stored[0].ShotOutcome != SHOT_POST {
+			t.Errorf("%s: %+v, want the shot off the post back", kind, stored)
+		}
 	}
 }

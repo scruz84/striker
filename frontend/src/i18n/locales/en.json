@@ -1553,7 +1553,9 @@
       "defaultResultLabel": "Default result",
       "summary": {
         "title": "Match summary",
+        "dominance": "Midfield dominance",
         "chances": "Chances",
+        "shotsOnTarget": "Shots on target",
         "yellowCards": "Yellow cards",
         "redCards": "Red cards",
         "injuries": "Injuries"
@@ -1616,22 +1618,30 @@
         "Goal! {{player}} fires it in from close range and the {{opponent}} net is still shaking.",
         "Lethal counter from {{team}}! {{player}} races half the length of the pitch and finishes past {{keeper}}."
       ],
-      "noGoal": [
-        "{{player}} goes close for {{team}}, but it's off target!",
-        "Chance for {{team}}! {{player}}'s effort is gathered comfortably by {{keeper}}.",
-        "So close! {{player}} can't quite find the corner.",
-        "{{player}} tries their luck from distance, but {{keeper}} gathers at the second attempt.",
-        "Off the post! {{player}}'s effort crashes against the woodwork. Unlucky for {{team}}!",
-        "What a save! Full stretch from {{keeper}} to keep out {{player}}'s shot.",
-        "{{player}} is through on {{keeper}}... and blazes it over the bar.",
-        "A header from {{player}} skims the top of the crossbar. Ooh!",
-        "{{player}} tries one trick too many and the {{opponent}} defence picks their pocket.",
-        "{{player}}'s cross-shot rolls agonisingly across the face of goal with nobody there to tap it in.",
-        "{{team}} had to score there! {{player}} shoots from point-blank range and {{keeper}} saves with a foot.",
-        "{{player}} lets fly from outside the box... closer to the corner flag than the goal.",
-        "A gorgeous volley from {{player}}, tipped away by {{keeper}} with a save for the highlights reel.",
-        "One on one for {{player}}... and {{keeper}} wins it, narrowing the angle perfectly."
-      ],
+      "noGoal": {
+        "saved": [
+          "Chance for {{team}}! {{player}}'s effort is gathered comfortably by {{keeper}}.",
+          "{{player}} tries their luck from distance, but {{keeper}} gathers at the second attempt.",
+          "What a save! Full stretch from {{keeper}} to keep out {{player}}'s shot.",
+          "{{team}} had to score there! {{player}} shoots from point-blank range and {{keeper}} saves with a foot.",
+          "A gorgeous volley from {{player}}, tipped away by {{keeper}} with a save for the highlights reel.",
+          "One on one for {{player}}... and {{keeper}} wins it, narrowing the angle perfectly."
+        ],
+        "post": [
+          "Off the post! {{player}}'s effort crashes against the woodwork. Unlucky for {{team}}!",
+          "{{player}} has everyone beaten... and the crossbar says no!",
+          "The woodwork is still shaking! {{player}} hits the inside of the post and the ball stays out."
+        ],
+        "wide": [
+          "{{player}} goes close for {{team}}, but it's off target!",
+          "So close! {{player}} can't quite find the corner.",
+          "{{player}} is through on {{keeper}}... and blazes it over the bar.",
+          "A header from {{player}} skims the top of the crossbar. Ooh!",
+          "{{player}} tries one trick too many and the {{opponent}} defence picks their pocket.",
+          "{{player}}'s cross-shot rolls agonisingly across the face of goal with nobody there to tap it in.",
+          "{{player}} lets fly from outside the box... closer to the corner flag than the goal."
+        ]
+      },
       "yellowCard": [
         "{{player}} goes into the book for {{team}}.",
         "Yellow card for {{player}} after a late challenge.",
@@ -1690,15 +1700,23 @@
         "{{player}} looks one way, {{keeper}} guesses right... but can't reach it. Goal for {{team}}!",
         "Hit with real power by {{player}}: high into the net, and {{keeper}} has no chance."
       ],
-      "penaltyMiss": [
-        "PENALTY SAVED! It's kept out by {{keeper}}, who reads {{player}}'s spot-kick perfectly.",
-        "{{player}} steps up for {{team}}... and {{keeper}} keeps it out!",
-        "Disaster from the spot! {{player}}'s penalty sails off into the night.",
-        "Off the post! {{player}} hits the upright from the spot and {{team}} come away with nothing.",
-        "{{player}} tries a Panenka... and {{keeper}} simply stands still and catches it. Ouch.",
-        "{{player}} blazes the penalty over. That ball is still climbing.",
-        "Saved by {{keeper}}! A cat-like dive to deny {{player}} from twelve yards."
-      ],
+      "penaltyMiss": {
+        "saved": [
+          "PENALTY SAVED! It's kept out by {{keeper}}, who reads {{player}}'s spot-kick perfectly.",
+          "{{player}} steps up for {{team}}... and {{keeper}} keeps it out!",
+          "{{player}} tries a Panenka... and {{keeper}} simply stands still and catches it. Ouch.",
+          "Saved by {{keeper}}! A cat-like dive to deny {{player}} from twelve yards."
+        ],
+        "post": [
+          "Off the post! {{player}} hits the upright from the spot and {{team}} come away with nothing.",
+          "Crossbar! {{player}} goes for power from the spot and nearly brings the goal down."
+        ],
+        "wide": [
+          "Disaster from the spot! {{player}}'s penalty sails off into the night.",
+          "{{player}} blazes the penalty over. That ball is still climbing.",
+          "{{player}} sends {{keeper}} the wrong way... and the ball the wrong side of the post!"
+        ]
+      },
       "freeKickGoal": [
         "WHAT A FREE KICK! {{player}} bends it over the wall and {{keeper}} never sees it.",
         "{{player}} strikes the free kick for {{team}} and it's in! All {{keeper}} can do is watch.",
@@ -1708,15 +1726,23 @@
         "Free-kick goal! {{player}} rolls it under the jumping wall. Clever, clever stuff!",
         "A perfect strike from {{player}}: curl, dip and goal, with {{keeper}} stretching in vain."
       ],
-      "freeKickMiss": [
-        "{{player}}'s free kick for {{team}} is held by {{keeper}}.",
-        "Free kick for {{team}}! {{player}} strikes it, but it's off target.",
-        "{{player}} tries the direct free kick - and {{keeper}} is equal to it with a fine stretch!",
-        "{{player}}'s free kick thuds into the wall. Somebody from {{opponent}} will feel that one tomorrow.",
-        "{{player}} puts everything into it... and the ball ends up in the upper tier.",
-        "A dangerous free kick from {{player}} that whistles just past the post.",
-        "A delicate dink from {{player}} over the wall, but {{keeper}} gathers without breaking sweat."
-      ],
+      "freeKickMiss": {
+        "saved": [
+          "{{player}}'s free kick for {{team}} is held by {{keeper}}.",
+          "{{player}} tries the direct free kick - and {{keeper}} is equal to it with a fine stretch!",
+          "A delicate dink from {{player}} over the wall, but {{keeper}} gathers without breaking sweat."
+        ],
+        "post": [
+          "{{player}} curls the free kick over the wall... and it clips the outside of the post!",
+          "The bar saves {{opponent}}! {{player}}'s free kick had beaten everyone, {{keeper}} included."
+        ],
+        "wide": [
+          "Free kick for {{team}}! {{player}} strikes it, but it's off target.",
+          "{{player}}'s free kick thuds into the wall. Somebody from {{opponent}} will feel that one tomorrow.",
+          "{{player}} puts everything into it... and the ball ends up in the upper tier.",
+          "A dangerous free kick from {{player}} that whistles just past the post."
+        ]
+      },
       "mentalityChange": {
         "attacking": [
           "{{team}} push forward and switch to an attacking approach.",
@@ -2804,7 +2830,11 @@
           },
           {
             "q": "What else can I check during or after a match?",
-            "a": "Player ratings minute-by-minute, a full event timeline, both lineups, and a written match report summarizing chances, cards, and injuries."
+            "a": "Player ratings minute-by-minute, a full event timeline, both lineups, and a written match report with a summary of midfield dominance, chances, shots on target, cards, and injuries."
+          },
+          {
+            "q": "What do the figures in the match summary mean?",
+            "a": "Midfield dominance is each side's share of the central midfield strength, averaged over the minutes played. It matters because the side that rules the midfield gets the next chance more often: at 60-40 it gets about 55 of every 100 chances, and never more than 68 however big the gap. Chances are every attempt that could have been a goal, penalties and direct free kicks included. Shots on target are the goals plus the chances the goalkeeper saved: a missed chance in open play is saved 45% of the time, hits the woodwork 7% and goes wide the rest; a missed penalty is saved 75% of the time and a missed direct free kick 40%. How a miss ends never changes the result. Matches played before this figure existed do not show it."
           },
           {
             "q": "When are matches scheduled?",

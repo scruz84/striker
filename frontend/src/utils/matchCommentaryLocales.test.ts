@@ -15,11 +15,17 @@ const RESULT = ['home', 'away', 'score']
 
 const POOLS: Array<[path: string, minimum: number, placeholders: string[]]> = [
   ['commentary.goal', 12, CHANCE],
-  ['commentary.noGoal', 12, CHANCE],
+  ['commentary.noGoal.saved', 5, CHANCE],
+  ['commentary.noGoal.post', 2, CHANCE],
+  ['commentary.noGoal.wide', 5, CHANCE],
   ['commentary.penaltyGoal', 6, CHANCE],
-  ['commentary.penaltyMiss', 6, CHANCE],
+  ['commentary.penaltyMiss.saved', 3, CHANCE],
+  ['commentary.penaltyMiss.post', 2, CHANCE],
+  ['commentary.penaltyMiss.wide', 2, CHANCE],
   ['commentary.freeKickGoal', 6, CHANCE],
-  ['commentary.freeKickMiss', 6, CHANCE],
+  ['commentary.freeKickMiss.saved', 3, CHANCE],
+  ['commentary.freeKickMiss.post', 2, CHANCE],
+  ['commentary.freeKickMiss.wide', 3, CHANCE],
   ['commentary.yellowCard', 8, PLAYER],
   ['commentary.redCard', 6, PLAYER],
   ['commentary.secondYellow', 4, PLAYER],
@@ -84,6 +90,14 @@ describe('match commentary locale pools', () => {
       expect(problems).toEqual([])
     })
   }
+
+  // A match stored before the outcome of a miss was recorded reads from the three parts together.
+  it.each(Object.entries(LOCALES))('has enough miss lines over the three outcomes in %s', (_lang, locale) => {
+    const total = (path: string) => Object.values(poolAt(locale, path) as Record<string, string[]>).flat().length
+    expect(total('commentary.noGoal')).toBeGreaterThanOrEqual(12)
+    expect(total('commentary.penaltyMiss')).toBeGreaterThanOrEqual(6)
+    expect(total('commentary.freeKickMiss')).toBeGreaterThanOrEqual(6)
+  })
 
   it('keeps the neutral full-time line for abandoned and default-result matches', () => {
     expect(typeof en.match.report.fullTime).toBe('string')

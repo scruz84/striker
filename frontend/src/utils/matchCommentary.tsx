@@ -12,6 +12,9 @@ import {
   EVENT_TYPE_YELLOW_CARD,
   SET_PIECE_DIRECT_FREE_KICK,
   SET_PIECE_PENALTY,
+  SHOT_OFF_TARGET,
+  SHOT_POST,
+  SHOT_SAVED,
   MENTALITY_KEYS,
   type MatchEvent,
 } from '../api/types'
@@ -43,13 +46,24 @@ const SET_PIECE_COMMENTARY_KEYS: Partial<Record<number, Partial<Record<number, s
   },
 }
 
+// The part of a miss pool that fits how the chance ended, so the text never says "off target" for a
+// shot the summary counts as on target.
+const SHOT_OUTCOME_POOLS: Partial<Record<number, string>> = {
+  [SHOT_SAVED]: 'saved',
+  [SHOT_POST]: 'post',
+  [SHOT_OFF_TARGET]: 'wide',
+}
+
 function commentaryKey(event: MatchEvent): string | undefined {
   // A mentality change narrates the side's new approach (match.commentary.mentalityChange.*).
   if (event.eventType === EVENT_TYPE_MENTALITY_CHANGE) {
     const mentality = event.mentality === undefined ? undefined : MENTALITY_KEYS[event.mentality]
     return mentality ? `match.commentary.mentalityChange.${mentality}` : undefined
   }
-  return SET_PIECE_COMMENTARY_KEYS[event.eventType]?.[event.setPiece ?? 0] ?? COMMENTARY_KEYS[event.eventType]
+  const key = SET_PIECE_COMMENTARY_KEYS[event.eventType]?.[event.setPiece ?? 0] ?? COMMENTARY_KEYS[event.eventType]
+  // A miss stored before its outcome was recorded reads from the whole pool (see poolOf).
+  const outcome = event.eventType === EVENT_TYPE_NO_GOAL ? SHOT_OUTCOME_POOLS[event.shotOutcome ?? 0] : undefined
+  return key && outcome ? `${key}.${outcome}` : key
 }
 
 // Picks a stable index into a list of phrasing variants from a few small integers - the same
@@ -124,14 +138,14 @@ export function commentaryFor(
     return undefined
   }
 
-  const variants = t(key, { returnObjects: true })
-  if (!Array.isArray(variants) || variants.length === 0) {
+  const variants = poolOf(t, key)
+  if (!variants) {
     return undefined
   }
 
   const playerIds = event.teamOwnerPlayers ?? []
   const playerNames = event.teamOwnerPlayerNames ?? []
-  const template = variants[pickVariantIndex(variants.length, [event.minute, event.eventType, event.setPiece ?? 0, playerIds[0] ?? 0])] as string
+  const template = variants[pickVariantIndex(variants.length, [event.minute, event.eventType, event.setPiece ?? 0, playerIds[0] ?? 0])]
 
   if (event.eventType === EVENT_TYPE_SUBSTITUTION) {
     if (playerNames.length < 2) {
@@ -332,9 +346,12 @@ export function colourRoll(teams: Pick<NarrationTeams, 'homeId' | 'awayId' | 'ma
   return roll % 100 < percent
 }
 
+// The lines of a pool. A pool split into parts (the misses, by how the chance ended) asked for by
+// its own key gives the lines of every part.
 function poolOf(t: Translate, key: string): string[] | undefined {
-  const lines = t(key, { returnObjects: true })
-  return Array.isArray(lines) && lines.length > 0 ? (lines as string[]) : undefined
+  const pool = t(key, { returnObjects: true })
+  const lines = pool && typeof pool === 'object' ? (Object.values(pool).flat() as string[]) : []
+  return lines.length > 0 ? lines : undefined
 }
 
 function scoreText(event: Pick<MatchEvent, 'homeGoals' | 'awayGoals'>): string {

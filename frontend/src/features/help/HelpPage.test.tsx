@@ -122,6 +122,30 @@ describe('HelpPage zone examples', () => {
   })
 })
 
+// openspec match-viewer "Match summary figures" and match-simulation "Outcome of a missed chance".
+describe('HelpPage match summary', () => {
+  afterEach(async () => {
+    cleanup()
+    await i18n.changeLanguage('en')
+  })
+
+  it.each([
+    ['en', 'What do the figures in the match summary mean?', ['55 of every 100 chances', 'saved 45% of the time', '75%', '40%']],
+    ['es', '¿Qué significan los datos del resumen del partido?', ['55 de cada 100', 'la para el 45% de las veces', '75%', '40%']],
+  ])('explains its figures in %s', async (language, question, figures) => {
+    await i18n.changeLanguage(language)
+    render(
+      <MemoryRouter>
+        <HelpPage />
+      </MemoryRouter>,
+    )
+    const answer = screen.getByText(question, { exact: true }).nextElementSibling?.textContent
+    for (const figure of figures) {
+      expect(answer).toContain(figure)
+    }
+  })
+})
+
 // openspec cpu-transfer-market "Offers on listed players".
 describe('HelpPage CPU offers on listed players', () => {
   afterEach(async () => {
