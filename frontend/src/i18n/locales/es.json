@@ -249,6 +249,7 @@
     "renameSave": "Guardar",
     "renameError": "No se pudo renombrar el equipo. El nombre debe tener entre 2 y 50 caracteres.",
     "crest": {
+      "edit": "Editar escudo y colores",
       "title": "Escudo y colores",
       "shape": "Forma",
       "pattern": "Diseño",
@@ -2772,7 +2773,7 @@
           },
           {
             "q": "¿Puedo elegir el escudo y los colores de mi club?",
-            "a": "Sí, todas las veces que quieras. En el panel, pulsa el escudo que hay junto al nombre de tu club: elige una forma, un diseño y dos colores, y el escudo aparece en todos los sitios donde los demás ven tu club. Tus colores también te representan en los datos de los partidos y en los enfrentamientos directos. Si el rival lleva un color parecido, el visitante usa otro para que se distingan. Puedes volver al escudo automático cuando quieras."
+            "a": "Sí, todas las veces que quieras. Pulsa el escudo de tu club, el que lleva un pequeño lápiz arriba del panel y de las páginas de tu club: elige una forma, un diseño y dos colores, y el escudo aparece en todos los sitios donde los demás ven tu club. Tus colores también te representan en los datos de los partidos y en los enfrentamientos directos. Si el rival lleva un color parecido, el visitante usa otro para que se distingan. Puedes volver al escudo automático cuando quieras."
           },
           {
             "q": "¿Cuál es el objetivo del juego?",

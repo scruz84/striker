@@ -1,12 +1,12 @@
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { ClubCrestsContext } from '../../components/clubCrests'
-import i18n from '../../i18n'
-import type { Crest } from '../../utils/crest'
+import { ClubCrestsContext } from './clubCrests'
+import i18n from '../i18n'
+import type { Crest } from '../utils/crest'
 import { CrestDialog } from './CrestDialog'
 
 const mocks = vi.hoisted(() => ({ mutate: vi.fn(), isError: false }))
-vi.mock('../../api/hooks', () => ({ useSetCrest: () => ({ mutate: mocks.mutate, isPending: false, isError: mocks.isError }) }))
+vi.mock('../api/hooks', () => ({ useSetCrest: () => ({ mutate: mocks.mutate, isPending: false, isError: mocks.isError }) }))
 
 const current: Crest = { shape: 'round', pattern: 'plain', primary: 'red', secondary: 'white' }
 
