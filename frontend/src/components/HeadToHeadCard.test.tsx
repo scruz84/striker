@@ -6,9 +6,9 @@ import i18n from '../i18n'
 import { formatDate } from '../utils/formatDate'
 import { HeadToHeadCard } from './HeadToHeadCard'
 
-const mocks = vi.hoisted(() => ({ data: undefined as HeadToHead | undefined }))
+const mocks = vi.hoisted(() => ({ data: undefined as HeadToHead | undefined, isLoading: false }))
 vi.mock('../api/hooks', () => ({
-  useHeadToHead: () => ({ data: mocks.data, isLoading: false }),
+  useHeadToHead: () => ({ data: mocks.data, isLoading: mocks.isLoading }),
 }))
 
 const ALPHA = 1
@@ -40,9 +40,23 @@ beforeEach(async () => {
 afterEach(() => {
   cleanup()
   mocks.data = undefined
+  mocks.isLoading = false
 })
 
 describe('HeadToHeadCard', () => {
+  it('goes from loading to its data', () => {
+    mocks.isLoading = true
+    const { rerender } = renderCard()
+    mocks.isLoading = false
+    mocks.data = { teamAId: ALPHA, teamBId: BETA, totalMatches: 1, teamAWins: 1, teamBWins: 0, draws: 0, teamAGoals: 1, teamBGoals: 0, meetings: [meeting({ homeGoals: 1 })] }
+    rerender(
+      <MemoryRouter>
+        <HeadToHeadCard teamAId={ALPHA} teamAName="Alpha United" teamBId={BETA} teamBName="Beta City" />
+      </MemoryRouter>,
+    )
+    expect(screen.getByText('Alpha United')).toBeInTheDocument()
+  })
+
   it('names each team once and summarizes wins, goals and draws by side', () => {
     mocks.data = {
       teamAId: ALPHA,

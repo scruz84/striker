@@ -7,7 +7,7 @@ import Typography from '@mui/material/Typography'
 import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined'
 import { useTranslation } from 'react-i18next'
 import type { TeamQualification } from '../../api/types'
-import { matchTeamColors } from '../../utils/teamColors'
+import { useMatchTeamColors } from '../../components/clubCrests'
 import { TeamNameLink } from '../../components/TeamNameLink'
 import { duelShares, duelTooltip, formatStrength } from './zoneDuel'
 
@@ -81,7 +81,7 @@ export function ZoneComparisonRows({
   const { t } = useTranslation()
   // Each team's own badge color (see TeamBadge), so the panel's cells match the crests shown
   // everywhere else instead of a fixed blue-vs-red that meant nothing about either team.
-  const colors = matchTeamColors(homeId, awayId)
+  const colors = useMatchTeamColors(homeId, awayId)
 
   const defenseRows: ZoneRow[] = [
     { home: homeQua.leftDefense + homeGoalkeeperRating, away: awayQua.rightAttach, captionKey: 'match.positionBattle.vsAttackRight' },

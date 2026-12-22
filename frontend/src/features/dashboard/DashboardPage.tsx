@@ -9,6 +9,7 @@ import HandshakeOutlinedIcon from '@mui/icons-material/HandshakeOutlined'
 import LeaderboardOutlinedIcon from '@mui/icons-material/LeaderboardOutlined'
 import LiveTvOutlinedIcon from '@mui/icons-material/LiveTvOutlined'
 import OutboundOutlinedIcon from '@mui/icons-material/OutboundOutlined'
+import ShieldOutlinedIcon from '@mui/icons-material/ShieldOutlined'
 import ShuffleOutlinedIcon from '@mui/icons-material/ShuffleOutlined'
 import SportsSoccerOutlinedIcon from '@mui/icons-material/SportsSoccerOutlined'
 import Accordion from '@mui/material/Accordion'
@@ -79,6 +80,7 @@ import { PULSING_LIVE_SX } from '../../utils/liveChip'
 import { liveMatchPath, matchKindColor, matchKindLabelKey, matchSummaryLink } from '../../utils/matchSummary'
 import { matchMinuteText } from '../../utils/matchMinute'
 import { hideStillLiveResults } from '../division/DivisionDetailsPage'
+import { CrestDialog } from './CrestDialog'
 import { MiniStandingsCard } from './MiniStandingsCard'
 import { SquadStatusCard } from './SquadStatusCard'
 import { RecentLeagueTransfers } from '../leagues/RecentLeagueTransfers'
@@ -1038,6 +1040,7 @@ function TeamNameHeader({ team }: { team: Team }) {
   const renameTeam = useRenameTeam()
   const [editing, setEditing] = useState(false)
   const [name, setName] = useState(team.name)
+  const [designingCrest, setDesigningCrest] = useState(false)
 
   const handleSave = () => {
     const trimmed = name.trim()
@@ -1091,6 +1094,12 @@ function TeamNameHeader({ team }: { team: Team }) {
           </IconButton>
         </Tooltip>
       )}
+      <Tooltip title={t('dashboard.crest.title')}>
+        <IconButton size="small" onClick={() => setDesigningCrest(true)}>
+          <ShieldOutlinedIcon fontSize="small" />
+        </IconButton>
+      </Tooltip>
+      {designingCrest && <CrestDialog teamId={team.id} teamName={team.name} onClose={() => setDesigningCrest(false)} />}
     </Stack>
   )
 }

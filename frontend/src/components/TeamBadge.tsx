@@ -1,21 +1,23 @@
 import Box from '@mui/material/Box'
 import { useMemo } from 'react'
+import { initialsFor } from '../utils/crest'
 import { teamColor } from '../utils/teamColors'
+import { CrestArt } from './CrestArt'
+import { useClubCrest } from './clubCrests'
 
-function initialsFor(teamName: string): string {
-  const words = teamName.trim().split(/\s+/).filter(Boolean)
-  if (words.length === 0) return '?'
-  if (words.length === 1) return words[0].slice(0, 2).toUpperCase()
-  return (words[0][0] + words[words.length - 1][0]).toUpperCase()
-}
-
-/** A colored "shield" of a team's initials, deterministic per team id - teams have no crest
- * artwork, so this stands in as a lightweight visual identity wherever a team needs one. Pass
- * `color` to override it, e.g. with matchTeamColors so two teams shown side by side never share one. */
+/** A club's crest wherever a team needs one: the one its owner designed (see CrestArt) or, for every
+ * other club, a colored "shield" of its initials, deterministic per team id. Pass `color` to override
+ * the automatic one's color, e.g. with useMatchTeamColors so two teams shown side by side never share
+ * one; a designed crest is never recolored. */
 export function TeamBadge({ teamId, teamName, size = 40, color: colorOverride }: { teamId: number; teamName: string; size?: number; color?: string }) {
   const defaultColor = useMemo(() => teamColor(teamId), [teamId])
   const color = colorOverride ?? defaultColor
   const initials = initialsFor(teamName)
+  const crest = useClubCrest(teamId)
+
+  if (crest) {
+    return <CrestArt crest={crest} initials={initials} size={size} />
+  }
 
   return (
     <Box

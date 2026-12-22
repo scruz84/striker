@@ -127,7 +127,8 @@ func TestResetReleasedTeam_FullReset(t *testing.T) {
 	// State a previous owner could have built up.
 	accMust(t, func() error {
 		_, err := db.Exec(`UPDATE teams SET budget = 12345, ticket_price = 99, stadium_capacity = 7777, fanbase = 91, socios = 9,
-			friendly_formation = 3, formation = 2, name_changed = true, sponsor_deal = 4 WHERE team_id = $1`, team)
+			friendly_formation = 3, formation = 2, name_changed = true, sponsor_deal = 4,
+			crest = '{"shape": "round", "pattern": "plain", "primary": "red", "secondary": "white"}' WHERE team_id = $1`, team)
 		return err
 	}(), "customizing team")
 	squad := accPlayerIds(t, db, team, false)
@@ -270,6 +271,9 @@ func TestResetReleasedTeam_FullReset(t *testing.T) {
 	if ai < AiLevelCaretaker || ai > AiLevelDirector || nameChanged || pending.Valid || owner2.Valid || stadium == "Old Ground" {
 		t.Errorf("identity/queue state wrong: ai %d nameChanged %v pending %v owner %v stadium %q", ai, nameChanged, pending, owner2, stadium)
 	}
+	if accInt(t, db, `SELECT count(*) FROM teams WHERE team_id = $1 AND crest IS NOT NULL`, team) != 0 {
+		t.Errorf("a reset club must go back to the automatic crest")
+	}
 	var delta int64
 	accMust(t, db.QueryRow(`SELECT amount FROM team_transactions WHERE team_id = $1 AND reason = $2`, team, TRANSACTION_TEAM_RESET).Scan(&delta), "reset ledger row")
 	if delta != DefaultTeamBudget-12345 {
@@ -392,6 +396,7 @@ func TestDeleteAccount_ErasesPersonalDataAndReleasesClub(t *testing.T) {
 				withMembers, owner, withMembers, early, withMembers, late),
 			fmt.Sprintf(`INSERT INTO group_members (group_id, user_id) VALUES (%d, %d), (%d, %d)`, alone, owner, joined, owner),
 			fmt.Sprintf(`INSERT INTO notifications (user_id, notification_type, message) VALUES (%d, 0, 'hello')`, owner),
+			fmt.Sprintf(`UPDATE teams SET crest = '{"shape": "round", "pattern": "plain", "primary": "red", "secondary": "white"}' WHERE team_id = %d`, team),
 			fmt.Sprintf(`INSERT INTO notification_preferences (user_id, email_enabled, push_enabled) VALUES (%d, true, true)`, owner),
 			fmt.Sprintf(`INSERT INTO push_subscriptions (user_id, endpoint, p256dh, auth) VALUES (%d, 'https://push.example/1', 'SECRET-P256DH', 'SECRET-AUTH')`, owner),
 		} {
@@ -418,6 +423,9 @@ func TestDeleteAccount_ErasesPersonalDataAndReleasesClub(t *testing.T) {
 	}
 	if export.Club == nil || export.Club.TeamId != team {
 		t.Errorf("export club = %+v, want team %d", export.Club, team)
+	}
+	if export.Club != nil && (export.Club.Crest == nil || export.Club.Crest.Shape != "round") {
+		t.Errorf("export crest = %+v, want the one the user designed", export.Club.Crest)
 	}
 
 	releasedTeam, err := DeleteAccount(dbCtx, owner, ReleaseReasonSelfDeletion)

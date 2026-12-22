@@ -23,7 +23,7 @@ import { fullTimeLine, halfTimeLine, kickoffLine, narrateMatch } from '../../uti
 import { compareMatchMinute, formatMatchMinute } from '../../utils/matchMinute'
 import { isMinorMissedChance } from '../../utils/matchEvents'
 import { TeamBadge } from '../../components/TeamBadge'
-import { matchTeamColors } from '../../utils/teamColors'
+import { useMatchTeamColors } from '../../components/clubCrests'
 
 const NOTABLE_EVENT_TYPES: number[] = [
   EVENT_TYPE_GOAL,
@@ -273,7 +273,7 @@ export function MatchStatsSummary({
 }) {
   const { t } = useTranslation()
   const { home, away } = statsByTeam(events, homeId)
-  const colors = matchTeamColors(homeId, awayId)
+  const colors = useMatchTeamColors(homeId, awayId)
 
   const rows: Array<{ labelKey: string; home: number; away: number }> = [
     { labelKey: 'match.report.summary.chances', home: home.goals + home.missedChances, away: away.goals + away.missedChances },

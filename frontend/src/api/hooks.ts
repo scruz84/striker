@@ -4,6 +4,7 @@ import { api, ApiError, CLIENT_HEADER, CLIENT_HEADER_VALUE, isUnauthorized } fro
 import { subscribeToPush, unsubscribeFromPush } from '../pushNotifications'
 import type { SupportedLanguage } from '../i18n'
 import type {
+  ClubCrest,
   BestXi,
   CountryLeadersCategory,
   CountryOverview,
@@ -83,11 +84,13 @@ import type {
   WeekMatch,
 } from './types'
 import { MENTALITY_BALANCED } from './types'
+import type { Crest } from '../utils/crest'
 
 export const queryKeys = {
   me: ['me'] as const,
   account: ['account'] as const,
   userTeam: ['userTeam'] as const,
+  clubCrests: ['clubCrests'] as const,
   team: (id: string) => ['team', id] as const,
   teamHistory: (id: string) => ['teamHistory', id] as const,
   player: (id: string) => ['player', id] as const,
@@ -343,6 +346,28 @@ export function useRenameTeam() {
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: queryKeys.userTeam })
     },
+  })
+}
+
+/** Every crest designed by an owner. Refreshed when the window gets the focus back after a while, so a
+ * rival's new crest turns up without a reload. */
+export function useClubCrests(enabled: boolean) {
+  return useQuery({
+    queryKey: queryKeys.clubCrests,
+    queryFn: () => api.get<ClubCrest[]>('/v1/teams/crests'),
+    enabled,
+    staleTime: 5 * 60_000,
+    refetchOnWindowFocus: true,
+  })
+}
+
+/** Saves the crest of the user's own club; null goes back to the automatic one. */
+export function useSetCrest() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (crest: Crest | null) => (crest ? api.put('/v1/user/team/crest', crest) : api.delete('/v1/user/team/crest')),
+    // Awaited, so the editor closes once every badge already shows the new crest.
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.clubCrests }),
   })
 }
 

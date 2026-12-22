@@ -444,6 +444,16 @@ export interface AcademyOverview {
   nextAvailableAt?: number
 }
 
+// A club's own crest (backend common.TeamCrest). The values are keys of utils/crest.ts, typed as plain
+// strings because a newer backend may know more of them (see isKnownCrest).
+export interface ClubCrest {
+  teamId: number
+  shape: string
+  pattern: string
+  primary: string
+  secondary: string
+}
+
 export interface Team {
   id: number
   ownerId: number

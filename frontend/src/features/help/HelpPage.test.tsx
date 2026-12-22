@@ -144,6 +144,27 @@ describe('HelpPage CPU offers on listed players', () => {
   })
 })
 
+// openspec club-identity.
+describe('HelpPage club crest', () => {
+  afterEach(async () => {
+    cleanup()
+    await i18n.changeLanguage('en')
+  })
+
+  it.each([
+    ['en', "Can I choose my club's crest and colours?", 'as often as you like'],
+    ['es', '¿Puedo elegir el escudo y los colores de mi club?', 'todas las veces que quieras'],
+  ])('explains it in %s', async (language, question, answer) => {
+    await i18n.changeLanguage(language)
+    render(
+      <MemoryRouter>
+        <HelpPage />
+      </MemoryRouter>,
+    )
+    expect(screen.getByText(question, { exact: true }).nextElementSibling?.textContent).toContain(answer)
+  })
+})
+
 // openspec world-cup "World Cup squad" and national-teams "Friendly pairing": the national teams
 // section explains the World Cup squad and the friendly pause.
 describe('HelpPage national teams', () => {

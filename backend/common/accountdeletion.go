@@ -2,6 +2,7 @@ package common
 
 import (
 	"database/sql"
+	"encoding/json"
 	"errors"
 	"strings"
 	"time"
@@ -184,6 +185,8 @@ type ExportedClub struct {
 	Name        string `json:"name"`
 	Country     string `json:"country"`
 	StadiumName string `json:"stadiumName"`
+	// Crest is the one the user designed, nil for the automatic one.
+	Crest *Crest `json:"crest"`
 }
 
 type ExportedPushSubscription struct {
@@ -221,7 +224,7 @@ type UserDataExport struct {
 const (
 	exportProfileStmtSql = "SELECT name, email, provider, COALESCE(country, ''), COALESCE(language, ''), is_admin, created_at, last_seen_at, " +
 		"terms_version, terms_accepted_at FROM users WHERE user_id = $1"
-	exportClubStmtSql   = "SELECT team_id, name, country, COALESCE(stadium_name, '') FROM teams WHERE owner_id = $1"
+	exportClubStmtSql   = "SELECT team_id, name, country, COALESCE(stadium_name, ''), crest FROM teams WHERE owner_id = $1"
 	exportPushStmtSql   = "SELECT endpoint, created_at FROM push_subscriptions WHERE user_id = $1 ORDER BY created_at"
 	exportGroupsStmtSql = "SELECT g.name, CASE WHEN g.owner_id = $1 THEN 'owner' ELSE 'member' END, m.joined_at " +
 		"FROM group_members m JOIN groups g ON g.group_id = m.group_id WHERE m.user_id = $1 ORDER BY m.joined_at"
@@ -257,8 +260,14 @@ func ExportUserData(dbCtx *DatabaseContext, userId int64) (*UserDataExport, erro
 	}
 
 	var club ExportedClub
-	switch err := dbCtx.Db.QueryRow(exportClubStmtSql, userId).Scan(&club.TeamId, &club.Name, &club.Country, &club.StadiumName); {
+	var crest []byte
+	switch err := dbCtx.Db.QueryRow(exportClubStmtSql, userId).Scan(&club.TeamId, &club.Name, &club.Country, &club.StadiumName, &crest); {
 	case err == nil:
+		if crest != nil {
+			if err := json.Unmarshal(crest, &club.Crest); err != nil {
+				return nil, err
+			}
+		}
 		out.Club = &club
 		if out.Watchlist, err = exportWatchlist(dbCtx, club.TeamId); err != nil {
 			return nil, err
