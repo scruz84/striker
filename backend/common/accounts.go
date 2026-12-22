@@ -226,7 +226,7 @@ const (
 	ResetTeamSettingsStmtSql = "UPDATE teams SET name = $1, stadium_name = $2, name_changed = false, " +
 		"stadium_capacity = DEFAULT, ticket_price = DEFAULT, formation = DEFAULT, friendly_formation = DEFAULT, " +
 		"sponsor_deal = DEFAULT, sponsor_deal_season = DEFAULT, fanbase = DEFAULT, socios = DEFAULT, " +
-		"stadium_upgrade_target = NULL, stadium_upgrade_completes_at = NULL, last_academy_promotion_at = NULL, crest = NULL, " +
+		"stadium_upgrade_target = NULL, stadium_upgrade_completes_at = NULL, last_academy_promotion_at = NULL, crest = $5, " +
 		"ai_level = $3, reset_pending_since = NULL, reset_reason = NULL WHERE team_id = $4"
 
 	// Frees a loaned player of a reset club once the loan ends (release_on_return).
@@ -335,7 +335,7 @@ func ResetReleasedTeam(dbCtx *DatabaseContext, teamId int64) (bool, []PlayerLoan
 		return false, nil, err
 	}
 	if _, err := tx.Exec(ResetTeamSettingsStmtSql, name, RandomStadiumName(country),
-		RandomAiLevel(tier), teamId); err != nil {
+		RandomAiLevel(tier), teamId, randomCrestJSON()); err != nil {
 		return false, nil, err
 	}
 	if err := tx.Commit(); err != nil {

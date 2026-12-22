@@ -185,7 +185,7 @@ type ExportedClub struct {
 	Name        string `json:"name"`
 	Country     string `json:"country"`
 	StadiumName string `json:"stadiumName"`
-	// Crest is the one the user designed, nil for the automatic one.
+	// Crest is the club's crest, nil for the basic one.
 	Crest *Crest `json:"crest"`
 }
 

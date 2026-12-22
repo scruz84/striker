@@ -3,7 +3,7 @@ import { useClubCrests, useMe } from '../api/hooks'
 import { isKnownCrest, type Crest } from '../utils/crest'
 import { ClubCrestsContext } from './clubCrests'
 
-/** Reads every owner-designed crest once and hands them to each TeamBadge, so no endpoint that names
+/** Reads every club's crest once and hands them to each TeamBadge, so no endpoint that names
  * a club has to carry its crest too. */
 export function ClubCrestsProvider({ children }: { children: ReactNode }) {
   const { data: loggedUser } = useMe()

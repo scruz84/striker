@@ -256,7 +256,7 @@
       "primary": "Main colour",
       "secondary": "Second colour",
       "save": "Save crest",
-      "automatic": "Use the automatic one",
+      "basic": "Use the basic one",
       "error": "Could not save the crest. Try again.",
       "shapes": {
         "shield": "Shield",
@@ -2779,7 +2779,7 @@
           },
           {
             "q": "Can I choose my club's crest and colours?",
-            "a": "Yes, as often as you like. Press your club's crest, the one with the little pencil at the top of the dashboard and of your club's pages: pick a shape, a pattern and two colours, and the crest shows up everywhere other managers see your club. Your colours also stand for your side in the match figures and the head-to-head. If the rival wears a similar colour, the visiting side takes another one so you can tell them apart. You can go back to the automatic crest whenever you want."
+            "a": "Yes, as often as you like. Every club starts with a random crest. To change yours, press your club's crest, the one with the little pencil at the top of the dashboard and of your club's pages: pick a shape, a pattern and two colours, and the crest shows up everywhere other managers see your club. Your colours also stand for your side in the match figures and the head-to-head. If the rival wears a similar colour, the visiting side takes another one so you can tell them apart. You can also switch to the basic crest, your club's initials on a plain shield."
           },
           {
             "q": "What's the goal of the game?",

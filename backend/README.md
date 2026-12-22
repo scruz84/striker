@@ -478,13 +478,15 @@ for that flag; it's a one-shot deal by design.
 
 ### Club crests
 
-Every club starts with an automatic crest (its initials on a shield, in a colour picked from its id).
-An owner can design their own, as often as they like, with `PUT /v1/user/team/crest`
+Every club is born with a random crest (`common.RandomCrest`), and gets a new one when a user takes it
+over and when it is reset. A world created before that gets them for its CPU clubs when `--svc` starts
+(`common.BackfillCrests`); a user's club without one keeps the basic crest (its initials on a shield, in
+a colour picked from its id) until its owner designs one. An owner can design their own, as often as they like, with `PUT /v1/user/team/crest`
 (`{"shape": "round", "pattern": "stripes", "primary": "red", "secondary": "white"}`) and go back to
-the automatic one with `DELETE /v1/user/team/crest`. Each value is a key from the lists in
+the basic one with `DELETE /v1/user/team/crest`. Each value is a key from the lists in
 `common/crest.go`, which `frontend/src/utils/crest.ts` draws; there is no image upload. The crests are
 stored in `teams.crest` and read in one go by every client from `GET /v1/teams/crests`, which lists
-only the clubs that have one. Resetting a released club clears its crest.
+only the clubs that have one.
 
 ### Player contracts & free agency
 

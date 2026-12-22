@@ -94,6 +94,13 @@ func StartSvc(ctx context.Context) {
 	if err := common.BackfillAiStyles(dbCtx); err != nil {
 		log.Errorf("error backfilling CPU club styles at startup: %s", err)
 	}
+	// Gives a random crest to the CPU clubs that have none, in a world created before clubs were born
+	// with one - see common.BackfillCrests.
+	if given, err := common.BackfillCrests(dbCtx); err != nil {
+		log.Errorf("error giving crests to CPU clubs at startup: %s", err)
+	} else if given > 0 {
+		log.Infof("gave a random crest to %d CPU clubs", given)
+	}
 	// Renames, once, the CPU clubs that share their name with another club of their country, in a
 	// world created before names were unique - see common.RenameRepeatedCpuClubs.
 	if renamed, err := common.RenameRepeatedCpuClubs(dbCtx); err != nil {

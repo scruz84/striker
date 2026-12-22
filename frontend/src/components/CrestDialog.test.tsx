@@ -52,13 +52,13 @@ describe('CrestDialog', () => {
     expect(mocks.mutate.mock.calls[0][0]).toMatchObject({ primary: 'white', secondary: 'red' })
   })
 
-  it('offers the automatic crest only to a club that left it', () => {
+  it('offers the basic crest only to a club that left it', () => {
     open(current)
-    fireEvent.click(screen.getByRole('button', { name: 'Use the automatic one' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Use the basic one' }))
     expect(mocks.mutate.mock.calls[0][0]).toBeNull()
     cleanup()
     open()
-    expect(screen.queryByRole('button', { name: 'Use the automatic one' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Use the basic one' })).toBeNull()
   })
 
   it('says when the crest could not be saved', () => {

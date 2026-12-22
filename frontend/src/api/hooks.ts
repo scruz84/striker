@@ -264,6 +264,8 @@ export function useSelectCountry() {
     mutationFn: (country: string) => api.post<LoggedUser>('/v1/auth/onboarding/country', { country }),
     onSuccess: (loggedUser) => {
       queryClient.setQueryData(queryKeys.me, loggedUser)
+      // The club just claimed was given a new crest.
+      void queryClient.invalidateQueries({ queryKey: queryKeys.clubCrests })
     },
   })
 }
@@ -351,19 +353,45 @@ export function useRenameTeam() {
   })
 }
 
-/** Every crest designed by an owner. Refreshed when the window gets the focus back after a while, so a
- * rival's new crest turns up without a reload. */
+// The crests seen last time, so a reload draws every badge right from the start instead of showing the
+// basic crests until the list arrives.
+const CLUB_CRESTS_STORAGE_KEY = 'clubCrests'
+
+function storedClubCrests(): ClubCrest[] | undefined {
+  try {
+    const crests: unknown = JSON.parse(localStorage.getItem(CLUB_CRESTS_STORAGE_KEY) ?? 'null')
+    return Array.isArray(crests) ? (crests as ClubCrest[]) : undefined
+  } catch {
+    return undefined
+  }
+}
+
+async function fetchClubCrests(): Promise<ClubCrest[]> {
+  const crests = await api.get<ClubCrest[]>('/v1/teams/crests')
+  try {
+    localStorage.setItem(CLUB_CRESTS_STORAGE_KEY, JSON.stringify(crests))
+  } catch {
+    // Storage blocked or full: the next reload just starts without them.
+  }
+  return crests
+}
+
+/** The crest of every club that has one. Refreshed when the window gets the focus back after a while, so
+ * a rival's new crest turns up without a reload. */
 export function useClubCrests(enabled: boolean) {
   return useQuery({
     queryKey: queryKeys.clubCrests,
-    queryFn: () => api.get<ClubCrest[]>('/v1/teams/crests'),
+    queryFn: fetchClubCrests,
     enabled,
+    // Shown at once, and always checked against the server.
+    initialData: storedClubCrests,
+    initialDataUpdatedAt: 0,
     staleTime: 5 * 60_000,
     refetchOnWindowFocus: true,
   })
 }
 
-/** Saves the crest of the user's own club; null goes back to the automatic one. */
+/** Saves the crest of the user's own club; null goes back to the basic one. */
 export function useSetCrest() {
   const queryClient = useQueryClient()
   return useMutation({

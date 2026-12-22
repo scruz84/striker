@@ -5,10 +5,10 @@ import { teamColor } from '../utils/teamColors'
 import { CrestArt } from './CrestArt'
 import { useClubCrest } from './clubCrests'
 
-/** A club's crest wherever a team needs one: the one its owner designed (see CrestArt) or, for every
- * other club, a colored "shield" of its initials, deterministic per team id. Pass `color` to override
- * the automatic one's color, e.g. with useMatchTeamColors so two teams shown side by side never share
- * one; a designed crest is never recolored. */
+/** A club's crest wherever a team needs one: its own (see CrestArt) or, for a
+ * club without one, the basic crest: a colored "shield" of its initials, deterministic per team id. Pass `color` to override
+ * the basic one's color, e.g. with useMatchTeamColors so two teams shown side by side never share
+ * one; a club's own crest is never recolored. */
 export function TeamBadge({ teamId, teamName, size = 40, color: colorOverride }: { teamId: number; teamName: string; size?: number; color?: string }) {
   const defaultColor = useMemo(() => teamColor(teamId), [teamId])
   const color = colorOverride ?? defaultColor

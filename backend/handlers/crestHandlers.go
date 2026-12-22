@@ -22,7 +22,7 @@ func SetCrestHandler(dbCtx *common.DatabaseContext) gin.HandlerFunc {
 	}
 }
 
-// ResetCrestHandler gives the caller's club its automatic crest back.
+// ResetCrestHandler gives the caller's club the basic crest.
 func ResetCrestHandler(dbCtx *common.DatabaseContext) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		saveCrest(c, dbCtx, nil)
@@ -53,7 +53,7 @@ func saveCrest(c *gin.Context, dbCtx *common.DatabaseContext, crest *common.Cres
 	}
 }
 
-// TeamCrestsHandler lists the clubs with a crest of their own; every other club shows the automatic one.
+// TeamCrestsHandler lists the clubs with a crest of their own; every other club shows the basic one.
 func TeamCrestsHandler(dbCtx *common.DatabaseContext) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		crests, err := common.GetTeamCrests(dbCtx)

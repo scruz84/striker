@@ -128,7 +128,7 @@ func TestResetReleasedTeam_FullReset(t *testing.T) {
 	accMust(t, func() error {
 		_, err := db.Exec(`UPDATE teams SET budget = 12345, ticket_price = 99, stadium_capacity = 7777, fanbase = 91, socios = 9,
 			friendly_formation = 3, formation = 2, name_changed = true, sponsor_deal = 4,
-			crest = '{"shape": "round", "pattern": "plain", "primary": "red", "secondary": "white"}' WHERE team_id = $1`, team)
+			crest = '{"shape": "round", "pattern": "plain", "primary": "maroon", "secondary": "teal"}' WHERE team_id = $1`, team)
 		return err
 	}(), "customizing team")
 	squad := accPlayerIds(t, db, team, false)
@@ -271,8 +271,9 @@ func TestResetReleasedTeam_FullReset(t *testing.T) {
 	if ai < AiLevelCaretaker || ai > AiLevelDirector || nameChanged || pending.Valid || owner2.Valid || stadium == "Old Ground" {
 		t.Errorf("identity/queue state wrong: ai %d nameChanged %v pending %v owner %v stadium %q", ai, nameChanged, pending, owner2, stadium)
 	}
-	if accInt(t, db, `SELECT count(*) FROM teams WHERE team_id = $1 AND crest IS NOT NULL`, team) != 0 {
-		t.Errorf("a reset club must go back to the automatic crest")
+	// Maroon and teal is not one of the random pairs, so this can only be the former owner's crest.
+	if accInt(t, db, `SELECT count(*) FROM teams WHERE team_id = $1 AND crest IS NOT NULL AND crest->>'secondary' <> 'teal'`, team) != 1 {
+		t.Errorf("a reset club must get a random crest of its own")
 	}
 	var delta int64
 	accMust(t, db.QueryRow(`SELECT amount FROM team_transactions WHERE team_id = $1 AND reason = $2`, team, TRANSACTION_TEAM_RESET).Scan(&delta), "reset ledger row")
@@ -507,8 +508,12 @@ func TestAssignTeam_ClearsReleasedNotice(t *testing.T) {
 		t.Fatalf("reset: %s", err)
 	}
 	accSeedTeam(t, dbCtx, league, nil, 1) // something to claim
-	if _, err := AssignTeam(dbCtx, owner, accTestCountry); err != nil {
+	claimed, err := AssignTeam(dbCtx, owner, accTestCountry)
+	if err != nil {
 		t.Fatalf("AssignTeam: %s", err)
+	}
+	if accInt(t, dbCtx.Db, `SELECT count(*) FROM teams WHERE team_id = $1 AND crest IS NOT NULL`, claimed.Id) != 1 {
+		t.Errorf("a new owner's club must have a random crest")
 	}
 	details, err = GetUserDetails(owner, dbCtx)
 	accMust(t, err, "GetUserDetails")
