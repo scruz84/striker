@@ -1,0 +1,112 @@
+# Spec Delta
+
+## ADDED Requirements
+
+### Requirement: Storage information
+The admin web SHALL show the database's total size, the size and estimated recoverable space of each kind of data, the share taken by per-minute instants, and the average daily growth over the last 30 daily samples. The figures MUST NOT need any database extension and MAY be up to 60 seconds old. Only admins can read them.
+
+#### Scenario: Deciding when to act
+- **WHEN** an admin opens the Maintenance tab on a 557 MB database holding 403 MB of instants
+- **THEN** it shows both sizes and that instants take 72%
+
+#### Scenario: Space left by a deletion
+- **WHEN** 72% of a 358 MB table was deleted and the table was not compacted
+- **THEN** its size is still 358 MB and about 258 MB are shown as recoverable
+
+#### Scenario: Not enough samples
+- **WHEN** there are fewer than 2 daily samples
+- **THEN** the growth reads as not available yet
+
+### Requirement: Starting maintenance
+An admin SHALL start maintenance for a whole number of minutes from 5 to 180 (30 proposed). At most one window is active at a time. Before starting, the admin web MUST ask for confirmation and say how many matches kick off within that time.
+
+#### Scenario: Start
+- **WHEN** an admin starts maintenance for 30 minutes at 10:00
+- **THEN** it is active until 10:30 and every API process applies it within 3 seconds
+
+#### Scenario: Duration out of range
+- **WHEN** an admin asks for 181 minutes
+- **THEN** the request is rejected and maintenance does not start
+
+#### Scenario: Two admins at once
+- **WHEN** two admins start maintenance at the same instant
+- **THEN** one window is created and the other admin gets a conflict
+
+### Requirement: Maintenance ends by itself
+Maintenance SHALL end at its set time with no action from anyone, even if the engine is stopped. An admin MAY end it earlier or set a new end 5 to 180 minutes from now. A task still running at the end MUST be cancelled, and tasks not started MUST be marked cancelled.
+
+#### Scenario: Time runs out
+- **WHEN** maintenance set to end at 10:30 reaches 10:30 with no task running
+- **THEN** players can use the game again within 3 seconds
+
+#### Scenario: Engine stopped
+- **WHEN** every engine replica is down when the end time arrives
+- **THEN** players can still use the game again
+
+#### Scenario: Task still running
+- **WHEN** the end time arrives while a table is being compacted
+- **THEN** the compaction is cancelled, that table keeps its data and size, and the tables already compacted stay compacted
+
+#### Scenario: More time
+- **WHEN** an admin sets a new end 60 minutes from now
+- **THEN** maintenance lasts until then and the running task goes on
+
+### Requirement: Access during maintenance
+While maintenance is active, authenticated API requests and sign-ins of users who are not admins SHALL be refused with status 503, the code `maintenance` and the end time, and their live-match connections closed. Admins MUST be able to sign in and use the API. A refused sign-in MUST NOT create an account. `/healthz` MUST keep answering 200.
+
+#### Scenario: Player
+- **WHEN** a signed-in player opens the dashboard during maintenance
+- **THEN** the API answers 503 and their session is kept for afterwards
+
+#### Scenario: New player
+- **WHEN** someone signs in for the first time during maintenance
+- **THEN** they are refused and no account is created
+
+#### Scenario: Admin session expired
+- **WHEN** an admin whose session expired signs in during maintenance
+- **THEN** they get in and can open the Maintenance tab
+
+#### Scenario: Health check
+- **WHEN** Docker checks `/healthz` during maintenance
+- **THEN** it answers 200 and the service is not restarted
+
+### Requirement: Maintenance page
+During maintenance a non-admin SHALL see a page, in their language, with the time left; the legal texts and the admin sign-in stay reachable. When maintenance ends the page MUST return to the game without a manual reload, within 40 seconds. Admins SHALL see a banner with the time left on every page.
+
+#### Scenario: Automatic return
+- **WHEN** maintenance ends while a player has the page open
+- **THEN** the game loads again by itself within 40 seconds
+
+### Requirement: Maintenance tasks run in the background
+An admin SHALL queue cleanups and compactions only while maintenance is active; the request answers at once. Tasks run one at a time in the order queued, on one engine replica, after every running engine job has finished. The admin web SHALL show each task's state (queued, running, done, failed or cancelled), its progress and its result, and allow cancelling it.
+
+#### Scenario: Closing the browser
+- **WHEN** an admin queues a cleanup and a compaction and closes the browser
+- **THEN** both run, and their results show when the admin returns
+
+#### Scenario: Outside maintenance
+- **WHEN** an admin queues a compaction with no active maintenance
+- **THEN** it is rejected
+
+#### Scenario: Two replicas
+- **WHEN** two engine replicas look for queued tasks at the same instant
+- **THEN** each task runs once
+
+#### Scenario: Replica stops halfway
+- **WHEN** the replica running a task stops and maintenance is still active
+- **THEN** another replica runs the task again
+
+### Requirement: Compact database
+Compacting SHALL return deleted data's space to the disk, one table at a time, starting with the most recoverable space. By default it covers tables with at least 8 MB recoverable. It MUST NOT change any data. The result SHALL show the size before and after. The admin web MUST say how much free disk it may need, and its texts MUST NOT name a database product or command.
+
+#### Scenario: After a cleanup
+- **WHEN** all instants were deleted from a 557 MB database and an admin compacts it
+- **THEN** the database shrinks and the task shows the size before and after
+
+#### Scenario: Nothing to recover
+- **WHEN** no table has 8 MB recoverable
+- **THEN** the task finishes as done with 0 recovered
+
+#### Scenario: One table fails
+- **WHEN** a table cannot be locked after 3 tries of 30 seconds
+- **THEN** it is reported as skipped and the next table is compacted
