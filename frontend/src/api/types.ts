@@ -2611,3 +2611,53 @@ export interface CountryOverview {
   }
   humanClubs: { teamId: number; teamName: string; leagueId: number; leagueName: string; tier: number; groupNumber: number; position?: number }[]
 }
+
+/** Whether players are kept out for maintenance. `secondsLeft` is by the server's clock; `overdue`
+ * means the set time has passed and the task still running keeps the game closed. */
+export interface MaintenanceStatus {
+  active: boolean
+  endsAt: string | null
+  secondsLeft: number
+  overdue: boolean
+}
+
+export type StorageCategory = 'instants' | 'matches' | 'players' | 'notifications' | 'sessions' | 'other'
+
+export interface StorageInfo {
+  databaseBytes: number
+  categories: { category: StorageCategory; bytes: number; recoverable: number; largestTable: number }[]
+  recommended: number
+  recommendedLargestTable: number
+  /** Null until there are two daily samples. */
+  growthPerDay: number | null
+  measuredAt: string
+}
+
+export type MaintenanceTaskRequest =
+  | { kind: 'cleanup'; instants: '' | 'seasons' | 'all'; keepSeasons?: number; notifications: boolean; sessions: boolean }
+  | { kind: 'compact'; categories: StorageCategory[] }
+
+export interface MaintenanceTask {
+  id: number
+  kind: 'cleanup' | 'compact'
+  status: 'queued' | 'running' | 'done' | 'failed' | 'cancelled'
+  progress: {
+    archived?: { leagueMatches: number; cupTies: number; friendlies: number; instants: number }
+    notifications?: number
+    sessions?: number
+    tablesDone?: number
+    tablesTotal?: number
+    tablesSkipped?: number
+    bytesBefore?: number
+    bytesAfter?: number
+  }
+  error: string | null
+  cancelRequested: boolean
+  createdAt: string
+  finishedAt: string | null
+}
+
+export interface AdminMaintenance extends MaintenanceStatus {
+  tasks: MaintenanceTask[]
+  windows: { id: number; startedAt: string; endsAt: string; endedAt: string | null; endReason: 'expired' | 'admin' | null }[]
+}

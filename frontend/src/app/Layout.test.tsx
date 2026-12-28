@@ -1,14 +1,17 @@
 import { render, screen } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
-import { afterEach, describe, expect, it, vi } from 'vitest'
-import type { LoggedUser } from '../api/types'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type { LoggedUser, MaintenanceStatus } from '../api/types'
+import i18n from '../i18n'
 import { stubViewportWidth } from '../testUtils/viewport'
 import { Layout } from './Layout'
 
-const me = vi.hoisted(() => ({ data: undefined as Partial<LoggedUser> | null | undefined }))
+const me = vi.hoisted(() => ({ data: undefined as Partial<LoggedUser> | null | undefined, isError: false }))
+const maintenance = vi.hoisted(() => ({ data: undefined as MaintenanceStatus | undefined }))
 
 vi.mock('../api/hooks', () => ({
-  useMe: () => ({ data: me.data, isError: false, isFetching: false, refetch: vi.fn() }),
+  useMaintenance: () => ({ data: maintenance.data, dataUpdatedAt: Date.now() }),
+  useMe: () => ({ data: me.data, isError: me.isError, isFetching: false, refetch: vi.fn() }),
   useUserTeam: () => ({ data: undefined }),
   useDevLoginUsers: () => ({ data: [] }),
 }))
@@ -21,7 +24,7 @@ vi.mock('./DetailBackBar', () => ({ DetailBackBar: () => null }))
 
 function renderAt(path: string, user: Partial<LoggedUser> | null | undefined) {
   me.data = user
-  render(
+  return render(
     <MemoryRouter initialEntries={[path]}>
       <Routes>
         <Route element={<Layout />}>
@@ -29,6 +32,7 @@ function renderAt(path: string, user: Partial<LoggedUser> | null | undefined) {
           <Route path="/accept-terms" element={<div>accept terms page</div>} />
           <Route path="/onboarding" element={<div>onboarding page</div>} />
           <Route path="/privacy" element={<div>privacy page</div>} />
+          <Route path="/login" element={<div>login page</div>} />
         </Route>
       </Routes>
     </MemoryRouter>,
@@ -75,6 +79,65 @@ describe('Layout terms gate', () => {
   it('leaves visitors alone', () => {
     renderAt('/privacy', null)
     expect(screen.getByText('privacy page')).toBeInTheDocument()
+  })
+})
+
+// maintenance-mode "Maintenance page".
+describe('Layout during maintenance', () => {
+  const player = { id: '1', termsAccepted: true, pendingCountrySelection: false }
+  const title = () => screen.queryByText(i18n.t('maintenance.title'))
+  beforeEach(() => {
+    maintenance.data = { active: true, endsAt: '2026-01-01T10:30:00Z', secondsLeft: 600, overdue: false }
+  })
+  afterEach(() => {
+    maintenance.data = undefined
+    me.isError = false
+  })
+
+  it('shows players and visitors the maintenance page with the time left', () => {
+    for (const user of [player, null]) {
+      const { unmount } = renderAt('/dashboard', user)
+      expect(title()).toBeInTheDocument()
+      expect(screen.getByRole('status')).toHaveTextContent(i18n.t('maintenance.timeLeft', { count: 10 }))
+      expect(screen.queryByText('dashboard page')).not.toBeInTheDocument()
+      unmount()
+    }
+  })
+
+  it('says it is taking longer once the time is up', () => {
+    maintenance.data = { active: true, endsAt: '2026-01-01T10:30:00Z', secondsLeft: 0, overdue: true }
+    renderAt('/dashboard', player)
+    expect(screen.getByRole('status')).toHaveTextContent(i18n.t('maintenance.overdue'))
+  })
+
+  it('keeps the legal texts and the sign-in reachable', () => {
+    const { unmount } = renderAt('/privacy', player)
+    expect(screen.getByText('privacy page')).toBeInTheDocument()
+    unmount()
+    renderAt('/login', null)
+    expect(screen.getByText('login page')).toBeInTheDocument()
+  })
+
+  it('lets an admin in, with a banner', () => {
+    renderAt('/dashboard', { ...player, isAdmin: true })
+    expect(screen.getByText('dashboard page')).toBeInTheDocument()
+    expect(screen.getByText(i18n.t('maintenance.banner', { count: 10 }))).toBeInTheDocument()
+  })
+
+  it('waits for the session before shutting anyone out, unless it was refused', () => {
+    const { unmount } = renderAt('/dashboard', undefined)
+    expect(title()).not.toBeInTheDocument()
+    unmount()
+    me.isError = true
+    renderAt('/dashboard', undefined)
+    expect(title()).toBeInTheDocument()
+  })
+
+  it('shows nothing about it when there is none', () => {
+    maintenance.data = { active: false, endsAt: null, secondsLeft: 0, overdue: false }
+    renderAt('/dashboard', player)
+    expect(screen.getByText('dashboard page')).toBeInTheDocument()
+    expect(title()).not.toBeInTheDocument()
   })
 })
 

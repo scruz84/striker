@@ -226,7 +226,8 @@
     "devLogin": {
       "divider": "Acceso de desarrollo",
       "admin": "admin"
-    }
+    },
+    "maintenance": "El juego está en mantenimiento: por ahora solo pueden entrar los administradores."
   },
   "devLogin": {
     "warningStrip": "El acceso de desarrollo está activado: cualquiera puede entrar como cualquier usuario, administradores incluidos. No lo uses nunca en un despliegue público."
@@ -2000,7 +2001,8 @@
       "teams": "Equipos",
       "rules": "Reglas",
       "world": "Mundo",
-      "users": "Usuarios"
+      "users": "Usuarios",
+      "maintenance": "Mantenimiento"
     },
     "teamPicker": {
       "helper": "Busca por nombre, o escribe el id del equipo",
@@ -2297,6 +2299,129 @@
       "delete": "Borrar cuenta",
       "confirmDelete": "¿Borrar la cuenta de {{name}} ({{email}})? Su club se libera y se reinicia, y sus datos personales se eliminan. No se puede deshacer.",
       "deleted": "Cuenta borrada."
+    },
+    "storage": {
+      "title": "Espacio de la base de datos",
+      "description": "Cuánto ocupa el juego y qué lo ocupa, para decidir cuándo hacer un mantenimiento. Los tamaños recuperables son estimados.",
+      "total": "Tamaño total",
+      "growth": "Crecimiento medio",
+      "growthUnknown": "Aún sin datos",
+      "perDay": "{{size}} al día",
+      "instantsShare": "Detalle minuto a minuto",
+      "recoverable": "Recuperable",
+      "worthCompacting": "Compactar devolvería al disco unos {{size}} de datos ya borrados.",
+      "nothingToCompact": "No hay espacio que merezca la pena recuperar compactando.",
+      "categoryRecoverable": "{{size}} recuperables",
+      "categories": {
+        "instants": "Detalle minuto a minuto de los partidos",
+        "matches": "Partidos: resultados, crónicas, notas y alineaciones",
+        "players": "Jugadores",
+        "notifications": "Notificaciones",
+        "sessions": "Sesiones web",
+        "other": "Resto"
+      },
+      "refresh": "Volver a medir",
+      "measuredAt": "Medido el {{date}}",
+      "error": "No se pudo medir la base de datos."
+    },
+    "maintenance": {
+      "title": "Modo mantenimiento",
+      "description": "Mientras dura, solo pueden entrar los administradores y no se juegan partidos: los pendientes se juegan al terminar. Acaba solo cuando se cumple el tiempo.",
+      "minutes": "Duración en minutos",
+      "newMinutes": "Minutos desde ahora",
+      "minutesError": "Introduce un número entero del {{min}} al {{max}}.",
+      "start": "Iniciar mantenimiento",
+      "setEnd": "Cambiar el final",
+      "end": "Terminar ahora",
+      "active_one": "Activo. Queda {{count}} minuto: termina el {{date}}.",
+      "active_other": "Activo. Quedan {{count}} minutos: termina el {{date}}.",
+      "overdue": "El tiempo ha terminado, pero hay una operación en marcha. No se cancela: el mantenimiento acabará cuando termine.",
+      "confirmStartTitle": "¿Iniciar el mantenimiento?",
+      "confirmStart_one": "Los jugadores no podrán entrar durante {{count}} minuto.",
+      "confirmStart_other": "Los jugadores no podrán entrar durante {{count}} minutos.",
+      "matchesDelayed_zero": "Ningún partido empieza en ese tiempo.",
+      "matchesDelayed_one": "{{count}} partido que empieza en ese tiempo se jugará al terminar.",
+      "matchesDelayed_other": "{{count}} partidos que empiezan en ese tiempo se jugarán al terminar.",
+      "matchesUnknown": "No se ha podido comprobar cuántos partidos empiezan en ese tiempo.",
+      "confirmEndTitle": "¿Terminar el mantenimiento?",
+      "confirmEnd": "Los jugadores podrán entrar de nuevo.",
+      "confirmEndWithTasks": "Se cancelarán las operaciones pendientes y la que está en marcha. Lo que ya se haya borrado o compactado se queda como está. Los jugadores podrán entrar de nuevo.",
+      "started": "Mantenimiento iniciado.",
+      "startError": "No se pudo iniciar el mantenimiento. Puede que ya esté activo.",
+      "endMoved": "Final del mantenimiento actualizado.",
+      "ended": "Mantenimiento terminado.",
+      "history": "Últimos mantenimientos",
+      "endReason": {
+        "expired": "terminó al cumplirse el tiempo",
+        "admin": "lo terminó un administrador"
+      }
+    },
+    "maintenanceTasks": {
+      "title": "Operaciones",
+      "description": "Se hacen en segundo plano y de una en una, en el orden en que las pides. Puedes cerrar esta página.",
+      "closed": "Inicia el mantenimiento para poder limpiar o compactar.",
+      "overdue": "El tiempo ha terminado: no se pueden añadir más operaciones salvo que cambies el final.",
+      "list": "Últimas operaciones",
+      "queued": "Operación añadida.",
+      "queueError": "No se pudo añadir la operación. Comprueba que el mantenimiento sigue activo.",
+      "cancel": "Cancelar operación",
+      "confirmCancelTitle": "¿Cancelar la operación?",
+      "confirmCancel": {
+        "cleanup": "Lo que ya se haya borrado no se recupera; el resto se conserva.",
+        "compact": "No se pierde ningún dato. Lo que ya se haya compactado se queda compactado."
+      },
+      "status": {
+        "queued": "En cola",
+        "running": "En marcha",
+        "done": "Terminada",
+        "failed": "Con error",
+        "cancelled": "Cancelada",
+        "cancelling": "Cancelando"
+      },
+      "errors": {
+        "disk_full": "No había espacio libre suficiente en el disco. No se ha perdido ningún dato.",
+        "interrupted": "Se interrumpió antes de terminar. Puedes repetirla.",
+        "error": "No se pudo completar. El detalle está en el registro del motor."
+      }
+    },
+    "cleanup": {
+      "title": "Limpiar datos",
+      "description": "Los partidos conservan su resultado, su crónica, sus notas y sus alineaciones. Los que se están emitiendo no se tocan.",
+      "instants": "Detalle minuto a minuto (duelo de zonas y evolución de las notas)",
+      "instantsSeasons": "Borrar el de temporadas antiguas",
+      "instantsAll": "Borrar el de todos los partidos terminados, también los de esta temporada",
+      "instantsNone": "No borrarlo",
+      "notifications": "Notificaciones leídas de hace más de 30 días",
+      "sessions": "Sesiones web caducadas",
+      "submit": "Limpiar",
+      "confirmTitle": "¿Borrar estos datos?",
+      "confirmSeasons_zero": "El detalle minuto a minuto de todas las temporadas terminadas.",
+      "confirmSeasons_one": "El detalle minuto a minuto de las temporadas terminadas, salvo la última.",
+      "confirmSeasons_other": "El detalle minuto a minuto de las temporadas terminadas, salvo las {{count}} últimas.",
+      "confirmAll": "El detalle minuto a minuto de TODOS los partidos terminados, incluidos los de la temporada en curso.",
+      "confirmNotifications": "Las notificaciones leídas de hace más de 30 días.",
+      "confirmSessions": "Las sesiones web caducadas.",
+      "confirmIrreversible": "Lo borrado no se puede recuperar.",
+      "resultInstants": "Detalle de {{matches}} partidos borrado ({{rows}} registros)",
+      "resultNotifications": "{{rows}} notificaciones borradas",
+      "resultSessions": "{{rows}} sesiones borradas",
+      "resultNothing": "No había nada que borrar"
+    },
+    "compact": {
+      "title": "Compactar la base de datos",
+      "description": "Borrar datos no reduce lo que ocupan en el disco: compactar devuelve ese espacio. No cambia ningún dato.",
+      "what": "Qué compactar",
+      "recommended": "Lo que tenga espacio que recuperar",
+      "choose": "Elegir",
+      "diskNeeded": "Puede necesitar hasta {{size}} libres en el disco mientras trabaja. Comprueba que los hay.",
+      "submit": "Compactar",
+      "confirmTitle": "¿Compactar la base de datos?",
+      "confirm": "Si se acaba el tiempo de mantenimiento, la operación sigue hasta terminar y los jugadores esperan.",
+      "result": "De {{before}} a {{after}}: {{recovered}} recuperados",
+      "tables": "Tablas compactadas: {{done}} de {{total}}",
+      "skipped_one": "{{count}} tabla sin compactar porque estaba ocupada o falló",
+      "skipped_other": "{{count}} tablas sin compactar porque estaban ocupadas o fallaron",
+      "resultNothing": "No había espacio que recuperar"
     }
   },
   "evolution": {
@@ -3669,5 +3794,17 @@
     "divisions": {
       "title": "Divisiones"
     }
+  },
+  "maintenance": {
+    "title": "Estamos de mantenimiento",
+    "body": "El juego vuelve solo en cuanto terminemos: no hace falta recargar la página. Los partidos previstos para este rato se jugarán al acabar.",
+    "timeLeft_one": "Queda alrededor de {{count}} minuto.",
+    "timeLeft_other": "Quedan unos {{count}} minutos.",
+    "overdue": "Está tardando un poco más de lo previsto.",
+    "adminSignIn": "Acceso de administración",
+    "banner_one": "Modo mantenimiento activo: los jugadores no pueden entrar. Queda {{count}} minuto.",
+    "banner_other": "Modo mantenimiento activo: los jugadores no pueden entrar. Quedan {{count}} minutos.",
+    "bannerOverdue": "El tiempo de mantenimiento ha terminado, pero hay una operación en marcha. Los jugadores entrarán cuando acabe.",
+    "bannerAction": "Ver"
   }
 }

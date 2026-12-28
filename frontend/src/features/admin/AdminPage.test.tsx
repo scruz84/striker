@@ -13,6 +13,7 @@ vi.mock('./OverviewTab', () => ({ OverviewTab: () => <div>overview-content</div>
 vi.mock('./TeamsTab', () => ({ TeamsTab: () => <div>teams-content</div> }))
 vi.mock('./RulesTab', () => ({ RulesTab: () => <div>rules-content</div> }))
 vi.mock('./WorldTab', () => ({ WorldTab: () => <div>world-content</div> }))
+vi.mock('./MaintenanceTab', () => ({ MaintenanceTab: () => <div>maintenance-content</div> }))
 vi.mock('./UsersTab', () => ({ UsersTab: () => <div>users-content</div> }))
 
 function Search() {
@@ -36,7 +37,7 @@ describe('AdminPage', () => {
   it('opens on the overview tab and mounts only that tab', () => {
     renderAt('/admin')
     expect(screen.getByText('overview-content')).toBeInTheDocument()
-    for (const other of ['teams', 'rules', 'world', 'users']) {
+    for (const other of ['teams', 'rules', 'world', 'users', 'maintenance']) {
       expect(screen.queryByText(`${other}-content`)).not.toBeInTheDocument()
     }
   })

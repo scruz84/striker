@@ -7,12 +7,14 @@ import { useTheme } from '@mui/material/styles'
 import useMediaQuery from '@mui/material/useMediaQuery'
 import { Navigate, Outlet, useLocation } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { useMe, useUserTeam } from '../api/hooks'
+import { useMaintenance, useMe, useUserTeam } from '../api/hooks'
 import { ErrorBoundary } from '../components/ErrorBoundary'
+import { MaintenancePage } from '../features/maintenance/MaintenancePage'
 import { DevLoginWarning } from './DevLoginWarning'
 import { BOTTOM_NAV_HEIGHT, BottomNav } from './BottomNav'
 import { DetailBackBar } from './DetailBackBar'
 import { Header } from './Header'
+import { MaintenanceBanner } from './MaintenanceBanner'
 import { NavDrawer } from './NavDrawer'
 import { NavRail } from './NavRail'
 import { findDetailRoute, isWideContentPath, useNavMode } from './navigation'
@@ -22,16 +24,26 @@ import { Subheader } from './Subheader'
 const LEGAL_PATHS = ['/privacy', '/terms', '/legal-notice']
 // Paths a signed-in user who has not accepted the terms can still open.
 const TERMS_GATE_EXEMPT_PATHS = ['/accept-terms', ...LEGAL_PATHS]
+// Paths that stay open during maintenance: an admin signs in through /login.
+const MAINTENANCE_EXEMPT_PATHS = ['/login', ...LEGAL_PATHS]
 
 export function Layout() {
   const [mobileNavOpen, setMobileNavOpen] = useState(false)
   const { t } = useTranslation()
   const { data: loggedUser, isError: sessionUnknown, isFetching: sessionRetrying, refetch: retrySession } = useMe()
+  const { data: maintenance, dataUpdatedAt: maintenanceReadAt } = useMaintenance(!!loggedUser?.isAdmin)
   const { data: userTeam } = useUserTeam(!!loggedUser)
   const location = useLocation()
   const theme = useTheme()
   const isDesktop = useMediaQuery(theme.breakpoints.up('md'))
   const navMode = useNavMode()
+
+  // During maintenance only admins get in. Until the session is known (its request answered or
+  // refused) the usual layout stays, so an admin does not see this page flash by.
+  const sessionPending = loggedUser === undefined && !sessionUnknown
+  if (maintenance?.active && !loggedUser?.isAdmin && !sessionPending && !MAINTENANCE_EXEMPT_PATHS.includes(location.pathname)) {
+    return <MaintenancePage status={maintenance} readAt={maintenanceReadAt} />
+  }
 
   // Nobody gets anywhere before accepting the current Privacy Policy and Terms (a first sign-in, or
   // after the policy version was raised): /accept-terms comes before the onboarding redirect below.
@@ -62,6 +74,7 @@ export function Layout() {
   return (
     <Box>
       <DevLoginWarning />
+      {maintenance?.active && loggedUser?.isAdmin && <MaintenanceBanner status={maintenance} readAt={maintenanceReadAt} />}
       <Header />
       <Box sx={{ display: 'flex' }}>
         {showNav && navMode === 'rail' && <NavRail menuOpen={mobileNavOpen} onMenu={() => setMobileNavOpen(true)} />}

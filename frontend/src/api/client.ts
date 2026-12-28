@@ -1,4 +1,5 @@
 import { getApiEndpoint } from '../config'
+import type { MaintenanceStatus } from './types'
 
 export class ApiError extends Error {
   status: number
@@ -19,6 +20,12 @@ export class ApiError extends Error {
 export const CLIENT_HEADER = 'X-Striker-Client'
 export const CLIENT_HEADER_VALUE = 'web'
 
+// Told of every request the API refuses because the game is under maintenance.
+let onMaintenance: (status: MaintenanceStatus) => void = () => {}
+export function setMaintenanceListener(listener: (status: MaintenanceStatus) => void) {
+  onMaintenance = listener
+}
+
 async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
   const response = await fetch(getApiEndpoint(path), {
     credentials: 'include',
@@ -38,7 +45,12 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
     } catch {
       body = undefined
     }
-    throw new ApiError(response.status, `${options.method ?? 'GET'} ${path} failed with status ${response.status}`, body)
+    const error = new ApiError(response.status, `${options.method ?? 'GET'} ${path} failed with status ${response.status}`, body)
+    if (isMaintenance(error)) {
+      const { endsAt, secondsLeft, overdue } = body as MaintenanceStatus
+      onMaintenance({ active: true, endsAt, secondsLeft, overdue })
+    }
+    throw error
   }
 
   if (response.status === 204) {
@@ -61,4 +73,9 @@ export const api = {
 
 export function isUnauthorized(error: unknown): boolean {
   return error instanceof ApiError && (error.status === 401 || error.status === 403)
+}
+
+/** The API refused the request because the game is under maintenance (maintenance-mode spec). */
+export function isMaintenance(error: unknown): boolean {
+  return error instanceof ApiError && error.status === 503 && (error.body as { code?: unknown } | undefined)?.code === 'maintenance'
 }
