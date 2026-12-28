@@ -11,18 +11,32 @@ real schedule, seasons roll over on their own, and the whole thing keeps moving 
 logged in or not. It runs in any browser and installs as an app on your phone.
 
 <p align="center">
-  <img src="docs/screenshots/dashboard.png" width="240" alt="Team dashboard on a phone: next match card and pending actions">
-  &nbsp;
-  <img src="docs/screenshots/match.png" width="240" alt="Match page on a phone: final score, goalscorers and match summary">
-  &nbsp;
-  <img src="docs/screenshots/lineup.png" width="240" alt="Lineup editor on a phone: players on the pitch with their ratings">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="site/static/img/desktop-dashboard-en-dark.webp">
+    <img src="site/static/img/desktop-dashboard-en-light.webp" width="760" alt="Team dashboard on a computer: next match, league table, squad status and budget">
+  </picture>
 </p>
 <p align="center">
-  <img src="docs/screenshots/league.png" width="240" alt="League table on a phone with promotion and relegation zones">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="site/static/img/lineup-en-dark.webp">
+    <img src="site/static/img/lineup-en-light.webp" width="240" alt="Lineup editor on a phone: eleven players on the pitch with their ratings">
+  </picture>
   &nbsp;
-  <img src="docs/screenshots/market.png" width="240" alt="Transfer market on a phone: listed players with their attributes and price">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="site/static/img/market-en-dark.webp">
+    <img src="site/static/img/market-en-light.webp" width="240" alt="Transfer market on a phone: listed players with their attributes and price">
+  </picture>
   &nbsp;
-  <img src="docs/screenshots/player.png" width="240" alt="Player profile on a phone: avatar, contract, goals and attributes">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="site/static/img/league-en-dark.webp">
+    <img src="site/static/img/league-en-light.webp" width="240" alt="League table on a phone with playoff and relegation zones">
+  </picture>
+</p>
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="site/static/img/desktop-match-en-dark.webp">
+    <img src="site/static/img/desktop-match-en-light.webp" width="760" alt="Match page on a computer: a 4-5 result with its chronicle and match statistics">
+  </picture>
 </p>
 
 ## What you can do
