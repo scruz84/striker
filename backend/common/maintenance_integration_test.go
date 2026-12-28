@@ -402,6 +402,117 @@ func TestMaintenanceCleanup(t *testing.T) {
 	}
 }
 
+// match-data-retention "Kinds of match of a cleanup": each kind loses its instants on its own, whether
+// it is every finished match or old seasons, and nothing else does.
+func TestMaintenanceCleanup_ByKindOfMatch(t *testing.T) {
+	w := maintenanceWorld(t)
+	code, league, home, away := w.country(5)
+	national := w.scan(`INSERT INTO teams (name, country, is_national_team) VALUES ('n', $1, true) RETURNING team_id`, code)
+	old := time.Now().Add(-400 * 24 * time.Hour)
+	w.match(league, home, away, 4, true, old.Add(24*time.Hour)) // the friendlies' cutoff with one season kept
+	cup := func(country, region any, kind string) int64 {
+		return w.scan(`INSERT INTO cups (name, season, country, region, kind, completed) VALUES ('c', 1, $1, $2, $3, true) RETURNING cup_id`, country, region, kind)
+	}
+	// The newest edition of each region, so that the first one is old enough.
+	w.exec(`INSERT INTO cups (name, season, region) VALUES ('c', 3, $1), ('c', 3, 'world')`, w.region)
+	domestic, playoff, regional, world := cup(code, nil, "cup"), cup(code, nil, "playoff"), cup(nil, w.region, "cup"), cup(nil, "world", "cup")
+	worldCup := w.scan(`INSERT INTO world_cups (season, name) VALUES (1, 'w') RETURNING world_cup_id`)
+	group := w.scan(`INSERT INTO world_cup_groups (world_cup_id, group_name) VALUES ($1, 'A') RETURNING group_id`, worldCup)
+
+	type stored struct {
+		table instantsTable
+		id    int64
+	}
+	seed := func() map[string][]stored {
+		groupMatch := w.friendly(national, national, old)
+		w.exec(`INSERT INTO world_cup_group_matches (group_id, round, match_id) VALUES ($1, 1, $2)`, group, groupMatch)
+		return map[string][]stored{
+			CleanupMatchesLeague:             {{leagueInstants, w.match(league, home, away, 1, true, old)}},
+			CleanupMatchesPlayoffs:           {{cupTieInstants, w.cupTie(playoff, home, away)}},
+			CleanupMatchesDomesticCups:       {{cupTieInstants, w.cupTie(domestic, home, away)}},
+			CleanupMatchesInternationalCups:  {{cupTieInstants, w.cupTie(regional, home, away)}},
+			CleanupMatchesWorldCup:           {{cupTieInstants, w.cupTie(world, national, national)}, {friendlyInstants, groupMatch}},
+			CleanupMatchesNationalFriendlies: {{friendlyInstants, w.friendly(national, national, old)}},
+			CleanupMatchesClubFriendlies:     {{friendlyInstants, w.friendly(home, away, old)}},
+		}
+	}
+	w.start(30)
+	for _, instants := range []string{CleanupInstantsAll, CleanupInstantsSeasons} {
+		matches := seed()
+		if len(matches) != len(CleanupMatches) {
+			t.Fatalf("%d kinds seeded, want %d", len(matches), len(CleanupMatches))
+		}
+		gone := map[string]bool{}
+		for _, kind := range CleanupMatches {
+			id := w.queue(MaintenanceTaskCleanup, MaintenanceTaskParams{Instants: instants, KeepSeasons: 1, Matches: []string{kind}})
+			if _, err := RunMaintenanceTasks(w.dbCtx); err != nil {
+				t.Fatal(err)
+			}
+			w.expectStatus(id, MaintenanceTaskDone)
+			gone[kind] = true
+			for other, rows := range matches {
+				for _, m := range rows {
+					var left string
+					err := w.db.QueryRow("SELECT instants FROM "+m.table.name+" WHERE "+m.table.idColumn+" = $1", m.id).Scan(&left)
+					if deleted := errors.Is(err, sql.ErrNoRows); deleted != gone[other] || !deleted && left != testInstants {
+						t.Errorf("%q after deleting %s: %s in %s deleted %v (%q)", instants, kind, other, m.table.name, deleted, left)
+					}
+				}
+			}
+		}
+	}
+	for _, bad := range []MaintenanceTaskParams{
+		{Instants: CleanupInstantsAll, Matches: []string{"nope"}},
+		{Notifications: true, Matches: []string{CleanupMatchesLeague}},
+	} {
+		if _, err := QueueMaintenanceTask(w.dbCtx, MaintenanceTaskCleanup, bad); !errors.Is(err, ErrInvalidMaintenanceTask) {
+			t.Errorf("%+v: %v, want ErrInvalidMaintenanceTask", bad, err)
+		}
+	}
+}
+
+// Deleting every finished match gives the space back with no compaction; if something is reading the
+// table all the time, the instants go all the same.
+func TestMaintenanceCleanup_FreesTheSpace(t *testing.T) {
+	w := maintenanceWorld(t)
+	w.bloatedInstants()
+	size := func() int64 { return w.scan(`SELECT pg_total_relation_size('friendly_instants')`) }
+	before := size()
+	w.start(30)
+	clean := func() MaintenanceProgress {
+		t.Helper()
+		id := w.queue(MaintenanceTaskCleanup, MaintenanceTaskParams{Instants: CleanupInstantsAll})
+		if _, err := RunMaintenanceTasks(w.dbCtx); err != nil {
+			t.Fatal(err)
+		}
+		return w.expectStatus(id, MaintenanceTaskDone).Progress
+	}
+	clean()
+	if after := size(); before < 20<<20 || after > before/10 {
+		t.Errorf("friendly_instants went from %d to %d bytes, want at least 20 MB and most of it back", before, after)
+	}
+
+	_, _, home, away := w.country(5)
+	friendly := w.friendly(home, away, time.Now().Add(-24*time.Hour))
+	oldTimeout := tableLockTimeout
+	tableLockTimeout = 50 * time.Millisecond
+	t.Cleanup(func() { tableLockTimeout = oldTimeout })
+	reader, err := w.db.Begin()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer reader.Rollback()
+	if _, err := reader.Exec(`LOCK TABLE friendly_instants IN ACCESS SHARE MODE`); err != nil {
+		t.Fatal(err)
+	}
+	if p := clean(); p.Archived == nil || p.Archived.Friendlies != 1 {
+		t.Errorf("progress %+v with the table busy, want 1 friendly", p)
+	}
+	if n := w.scan(`SELECT count(*) FROM friendly_instants WHERE match_id = $1`, friendly); n != 0 {
+		t.Error("the friendly kept its instants because the table was busy")
+	}
+}
+
 // bloatedInstants stores 25 MB of instants of one friendly and then those of another, and replaces the
 // first ones with a few bytes. It returns the length of every friendly's instants.
 func (w *archiveWorld) bloatedInstants() (length int64) {
@@ -450,13 +561,13 @@ func TestMaintenanceCompact(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if info.DatabaseBytes < before.Bytes || info.Recommended < before.Recoverable || info.RecommendedLargestTable < before.Bytes {
+	if info.DatabaseBytes < before.Bytes || info.Recommended < before.Recoverable {
 		t.Errorf("storage info %+v does not cover %+v", info, before)
 	}
 
-	oldTimeout := compactLockTimeout
-	compactLockTimeout = 50 * time.Millisecond
-	t.Cleanup(func() { compactLockTimeout = oldTimeout })
+	oldTimeout := tableLockTimeout
+	tableLockTimeout = 50 * time.Millisecond
+	t.Cleanup(func() { tableLockTimeout = oldTimeout })
 	w.start(30)
 	blocker, err := w.db.Begin()
 	if err != nil {
@@ -475,12 +586,15 @@ func TestMaintenanceCompact(t *testing.T) {
 	}
 	blocker.Rollback()
 
-	compactLockTimeout = oldTimeout
+	tableLockTimeout = oldTimeout
 	id := w.queue(MaintenanceTaskCompact, MaintenanceTaskParams{Categories: []string{StorageInstants}})
 	if _, err := RunMaintenanceTasks(w.dbCtx); err != nil {
 		t.Fatal(err)
 	}
 	p := w.expectStatus(id, MaintenanceTaskDone).Progress
+	if p.Percent != 100 {
+		t.Errorf("%d%% done when finished, want 100", p.Percent)
+	}
 	if p.TablesDone != 3 || p.TablesTotal != 3 || p.TablesSkipped != 0 || p.BytesBefore-p.BytesAfter < before.Recoverable/2 {
 		t.Errorf("progress %+v, want 3 tables and most of %d bytes back", p, before.Recoverable)
 	}

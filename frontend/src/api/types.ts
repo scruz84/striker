@@ -2627,14 +2627,16 @@ export interface StorageInfo {
   databaseBytes: number
   categories: { category: StorageCategory; bytes: number; recoverable: number; largestTable: number }[]
   recommended: number
-  recommendedLargestTable: number
   /** Null until there are two daily samples. */
   growthPerDay: number | null
   measuredAt: string
 }
 
+export type CleanupMatches =
+  | 'league' | 'playoffs' | 'domestic_cups' | 'international_cups' | 'world_cup' | 'national_friendlies' | 'club_friendlies'
+
 export type MaintenanceTaskRequest =
-  | { kind: 'cleanup'; instants: '' | 'seasons' | 'all'; keepSeasons?: number; notifications: boolean; sessions: boolean }
+  | { kind: 'cleanup'; instants: '' | 'seasons' | 'all'; keepSeasons?: number; matches?: CleanupMatches[]; notifications: boolean; sessions: boolean }
   | { kind: 'compact'; categories: StorageCategory[] }
 
 export interface MaintenanceTask {
@@ -2645,6 +2647,7 @@ export interface MaintenanceTask {
     archived?: { leagueMatches: number; cupTies: number; friendlies: number }
     notifications?: number
     sessions?: number
+    percent?: number
     tablesDone?: number
     tablesTotal?: number
     tablesSkipped?: number

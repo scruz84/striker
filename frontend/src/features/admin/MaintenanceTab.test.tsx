@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AdminMaintenance, MaintenanceTask, StorageInfo } from '../../api/types'
 import { ConfirmContext, type ConfirmOptions } from '../../components/confirmDialogContext'
@@ -53,6 +53,8 @@ const task = (over: Partial<MaintenanceTask>): MaintenanceTask => ({
 const closed: AdminMaintenance = { active: false, endsAt: null, secondsLeft: 0, overdue: false, tasks: [], windows: [] }
 const open: AdminMaintenance = { ...closed, active: true, endsAt: '2026-01-01T10:30:00Z', secondsLeft: 1200 }
 
+const ALL_MATCHES = ['league', 'playoffs', 'domestic_cups', 'international_cups', 'world_cup', 'national_friendlies', 'club_friendlies']
+
 describe('MaintenanceTab', () => {
   beforeEach(() => {
     vi.clearAllMocks()
@@ -65,7 +67,7 @@ describe('MaintenanceTab', () => {
         { category: 'instants', bytes: 403 * MB, recoverable: 0, largestTable: 361 * MB },
         { category: 'players', bytes: 50 * MB, recoverable: 47 * MB, largestTable: 48 * MB },
       ],
-      recommended: 47 * MB, recommendedLargestTable: 48 * MB, growthPerDay: null, measuredAt: '2026-01-01T10:00:00Z',
+      recommended: 47 * MB, growthPerDay: null, measuredAt: '2026-01-01T10:00:00Z',
     }
   })
 
@@ -95,10 +97,13 @@ describe('MaintenanceTab', () => {
     expect(screen.getByRole('button', { name: t('admin.maintenance.start') })).toBeDisabled()
   })
 
-  it('only queues tasks during maintenance', () => {
+  it('only queues tasks during maintenance, and says why next to each button', () => {
     render(tab())
-    expect(screen.getByRole('button', { name: t('admin.cleanup.submit') })).toBeDisabled()
-    expect(screen.getByRole('button', { name: t('admin.compact.submit') })).toBeDisabled()
+    for (const kind of ['cleanup', 'compact']) {
+      const submit = screen.getByRole('button', { name: t(`admin.${kind}.submit`) })
+      expect(submit).toBeDisabled()
+      expect(within(submit.closest('form')!).getByText(t('admin.maintenanceTasks.closed'))).toBeInTheDocument()
+    }
   })
 
   it('warns before deleting the current season too, and queues it', async () => {
@@ -107,37 +112,61 @@ describe('MaintenanceTab', () => {
     fireEvent.click(screen.getByLabelText(t('admin.cleanup.instantsAll')))
     click('admin.cleanup.submit')
     await waitFor(() => expect(state.queue).toHaveBeenCalled())
-    expect(state.queue.mock.calls[0][0]).toEqual({ kind: 'cleanup', instants: 'all', keepSeasons: undefined, notifications: true, sessions: true })
+    expect(state.queue.mock.calls[0][0]).toEqual({
+      kind: 'cleanup', instants: 'all', keepSeasons: undefined, matches: ALL_MATCHES, notifications: true, sessions: true,
+    })
     expect(confirmText()).toContain(t('admin.cleanup.confirmAll'))
   })
 
-  it('compacts what is worth it, or the chosen data, saying the disk it needs', async () => {
+  it('deletes the detail of the chosen kinds of match only', async () => {
     state.maintenance = open
     render(tab())
-    expect(screen.getByText(t('admin.compact.diskNeeded', { size: '48 MB' }))).toBeInTheDocument()
-    click('admin.compact.submit')
-    await waitFor(() => expect(state.queue).toHaveBeenLastCalledWith({ kind: 'compact', categories: [] }, expect.anything()))
-    fireEvent.click(screen.getByLabelText(t('admin.compact.choose')))
-    fireEvent.click(screen.getByRole('checkbox', { name: t('admin.storage.categories.instants') }))
-    expect(screen.getByText(t('admin.compact.diskNeeded', { size: '361 MB' }))).toBeInTheDocument()
-    click('admin.compact.submit')
-    await waitFor(() => expect(state.queue).toHaveBeenLastCalledWith({ kind: 'compact', categories: ['instants'] }, expect.anything()))
-  })
-
-  it('can compact everything, or what has space, without choosing one by one', async () => {
-    state.maintenance = open
-    state.storage = { ...state.storage!, recommended: 0, recommendedLargestTable: 0 }
-    render(tab())
-    const submit = screen.getByRole('button', { name: t('admin.compact.submit') })
-    expect(submit).toBeEnabled()
-    fireEvent.click(screen.getByLabelText(t('admin.compact.choose')))
+    const submit = screen.getByRole('button', { name: t('admin.cleanup.submit') })
+    const kind = (key: string) => screen.getByRole('checkbox', { name: t(`admin.cleanup.matches.${key}`) })
+    fireEvent.click(screen.getByLabelText(t('admin.cleanup.instantsAll')))
+    ALL_MATCHES.forEach((key) => fireEvent.click(kind(key)))
     expect(submit).toBeDisabled()
-    fireEvent.click(screen.getByLabelText(t('admin.compact.all')))
-    expect(submit).toBeEnabled()
-    expect(screen.getByText(t('admin.compact.diskNeeded', { size: '361 MB' }))).toBeInTheDocument()
+    expect(screen.getByText(t('admin.cleanup.matchesNone'))).toBeInTheDocument()
+    fireEvent.click(kind('national_friendlies'))
+    fireEvent.click(kind('domestic_cups'))
     fireEvent.click(submit)
     await waitFor(() => expect(state.queue).toHaveBeenCalled())
-    expect(state.queue.mock.calls[0][0]).toEqual({ kind: 'compact', categories: ['instants', 'matches', 'players', 'notifications', 'other'] })
+    expect(state.queue.mock.calls[0][0]).toMatchObject({ instants: 'all', matches: ['domestic_cups', 'national_friendlies'] })
+    expect(confirmText()).toContain(t('admin.cleanup.matches.domestic_cups'))
+    fireEvent.click(screen.getByLabelText(t('admin.cleanup.instantsNone')))
+    expect(screen.queryByText(t('admin.cleanup.matchesTitle'))).not.toBeInTheDocument()
+  })
+
+  it('shows how much of a compaction is done', () => {
+    state.maintenance = { ...open, tasks: [task({ kind: 'compact', status: 'running' })] }
+    const { rerender } = render(tab())
+    const bar = () => screen.getByRole('progressbar', { name: t('admin.maintenanceTasks.status.running') })
+    expect(screen.getByText(t('admin.compact.preparing'))).toBeInTheDocument()
+    expect(bar()).not.toHaveAttribute('aria-valuenow')
+    const progress = { percent: 42, tablesDone: 1, tablesTotal: 90, bytesBefore: 557 * MB, bytesAfter: 557 * MB }
+    state.maintenance = { ...open, tasks: [task({ kind: 'compact', status: 'running', progress })] }
+    rerender(tab())
+    expect(screen.getByText(new RegExp(t('admin.compact.percent', { percent: 42 })))).toBeInTheDocument()
+    expect(bar()).toHaveAttribute('aria-valuenow', '42')
+  })
+
+  it('compacts everything, or the chosen data, saying the disk it needs', async () => {
+    state.maintenance = open
+    render(tab())
+    const submit = screen.getByRole('button', { name: t('admin.compact.submit') })
+    expect(screen.getByLabelText(t('admin.compact.all'))).toBeChecked()
+    expect(screen.queryByText(t('admin.maintenanceTasks.closed'))).not.toBeInTheDocument()
+    expect(screen.getByText(t('admin.compact.diskNeeded', { size: '361 MB' }))).toBeInTheDocument()
+    expect(submit).toBeEnabled()
+    fireEvent.click(submit)
+    const everything = ['instants', 'matches', 'players', 'notifications', 'other']
+    await waitFor(() => expect(state.queue).toHaveBeenLastCalledWith({ kind: 'compact', categories: everything }, expect.anything()))
+    fireEvent.click(screen.getByLabelText(t('admin.compact.choose')))
+    expect(submit).toBeDisabled()
+    fireEvent.click(screen.getByRole('checkbox', { name: t('admin.storage.categories.players') }))
+    expect(screen.getByText(t('admin.compact.diskNeeded', { size: '48 MB' }))).toBeInTheDocument()
+    fireEvent.click(submit)
+    await waitFor(() => expect(state.queue).toHaveBeenLastCalledWith({ kind: 'compact', categories: ['players'] }, expect.anything()))
   })
 
   it('warns that time is up without cancelling, and takes no more tasks', () => {
@@ -145,6 +174,7 @@ describe('MaintenanceTab', () => {
     render(tab())
     expect(screen.getByText(t('admin.maintenance.overdue'))).toBeInTheDocument()
     expect(screen.getByRole('button', { name: t('admin.compact.submit') })).toBeDisabled()
+    expect(screen.getAllByText(t('admin.maintenanceTasks.overdue'))).toHaveLength(2)
     expect(state.cancel).not.toHaveBeenCalled()
   })
 

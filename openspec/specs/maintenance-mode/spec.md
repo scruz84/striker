@@ -101,6 +101,10 @@ An admin SHALL queue cleanups and compactions only while maintenance is active; 
 - **WHEN** an admin queues a compaction with no active maintenance
 - **THEN** it is rejected
 
+#### Scenario: Buttons outside maintenance
+- **WHEN** an admin looks at the cleanup or the compaction with no active maintenance, or once its time is up
+- **THEN** the button is disabled and the reason is shown next to it
+
 #### Scenario: Two replicas
 - **WHEN** two engine replicas look for queued tasks at the same instant
 - **THEN** each task runs once
@@ -110,7 +114,7 @@ An admin SHALL queue cleanups and compactions only while maintenance is active; 
 - **THEN** another replica runs the task again
 
 ### Requirement: Compact database
-Compacting SHALL return deleted data's space to the disk, one table at a time, starting with the most recoverable space. By default it covers tables with at least 8 MB recoverable; the admin MAY choose everything or some kinds of data instead. It MUST NOT change any data. The result SHALL show the size before and after. The admin web MUST say how much free disk it may need, and its texts MUST NOT name a database product or command.
+Compacting SHALL return deleted data's space to the disk, one table at a time, starting with the most recoverable space. The admin web SHALL offer everything (selected at first) or some kinds of data; a request naming no kind covers tables with at least 8 MB recoverable. It MUST NOT change any data. The result SHALL show the size before and after. The admin web MUST say how much free disk it may need, and its texts MUST NOT name a database product or command.
 
 #### Scenario: After a cleanup
 - **WHEN** all instants were deleted from a 557 MB database and an admin compacts it
@@ -118,10 +122,10 @@ Compacting SHALL return deleted data's space to the disk, one table at a time, s
 
 #### Scenario: Everything
 - **WHEN** an admin chooses to compact everything
-- **THEN** the button is available without choosing each kind of data, and every kind is compacted
+- **THEN** during maintenance the button is available without choosing each kind of data, and every kind is compacted
 
 #### Scenario: Nothing to recover
-- **WHEN** no table has 8 MB recoverable
+- **WHEN** a request names no kind and no table has 8 MB recoverable
 - **THEN** the task finishes as done with 0 recovered
 
 #### Scenario: One table fails
@@ -135,12 +139,23 @@ The estimated recoverable space SHALL include the space deleted match instants l
 - **WHEN** an admin deletes the instants of 4 of every 5 matches from a 37 MB table
 - **THEN** about 29 MB are shown as recoverable, and compacting gives them back
 
+### Requirement: Progress of a compaction
+While a compaction runs, the admin web SHALL show the percentage done, updated at least every 5 seconds. Each table counts by its size and moves the percentage while it is being compacted, not only when it finishes. The percentage MUST NOT go down. Until the tables to compact are known it says that it is getting ready.
+
+#### Scenario: One large table
+- **WHEN** a table holding 80% of the data to compact is half copied and nothing else is done
+- **THEN** the percentage shows about 36%, since copying counts as 90% of a table's work
+
+#### Scenario: Finished
+- **WHEN** the compaction finishes
+- **THEN** it shows the size before and after
+
 ## Code map
 
 - Windows, state and the engine's lock: `backend/common/maintenance.go` (`GetMaintenanceState`,
   `StartMaintenance`, `SetMaintenanceEnd`, `EndMaintenance`, `MaintenanceWatcher`, `EngineRunLock`).
 - Tasks: `common/maintenancetasks.go` (`RunMaintenanceTasks`, `cleanUp`, `compact`, `tablesToCompact`,
-  `vacuumTables`), run by `RunMaintenance` (`engine/maintenance.go`).
+  `vacuumTables`; `watchTable` and `compactPercent` for its percentage), run by `RunMaintenance` (`engine/maintenance.go`).
 - Storage: `common/storage.go` (`GetStorageInfo`, `recoverableBytes`, `recoverableLargeBytes`,
   `CompactMinRecoverableBytes`, `neverCompacted`), sampled daily by `StorageSampleJob`
   (`engine/maintenance.go`).

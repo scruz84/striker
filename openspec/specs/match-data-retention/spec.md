@@ -141,7 +141,7 @@ Every day the engine SHALL delete transfer offer log rows older than 30 days. Th
 - **THEN** the next daily pass deletes its log row, and an offer logged an hour ago stays
 
 ### Requirement: Cleanup on demand
-During maintenance an admin SHALL be able to delete at once: the instants of league matches and cups older than 0-10 finished seasons kept, the instants of every finished match, read notifications older than 30 days, and expired web sessions. It works whether the season archive is on or off and does not change its settings. The match record rules of "Archiving keeps the match record" MUST apply.
+During maintenance an admin SHALL be able to delete at once: the instants of matches older than 0-10 finished seasons kept or of every finished match, for the kinds of match chosen; read notifications older than 30 days, and expired web sessions. It works whether the season archive is on or off and does not change its settings. The match record rules of "Archiving keeps the match record" MUST apply.
 
 #### Scenario: Archive off
 - **WHEN** the season archive is off, Spain is in season 5 and an admin cleans up keeping 1 finished season
@@ -181,6 +181,32 @@ Upgrading a database with one row per minute SHALL convert every fixture when th
 - **WHEN** the server stops halfway through the conversion
 - **THEN** the old tables are intact and the next start converts them
 
+### Requirement: Kinds of match of a cleanup
+A cleanup of instants SHALL let the admin choose which kinds of match lose them, all chosen at first and at least one required: league, promotion playoffs, national and division cups, international club cups, World Cup (groups and knockout), national-team friendlies and club friendlies. A request naming no kind covers them all. The kinds not chosen MUST keep their instants.
+
+#### Scenario: Only the league
+- **WHEN** an admin deletes the instants of every finished match choosing only the league
+- **THEN** league matches lose them, and every cup tie, World Cup match and friendly keeps them
+
+#### Scenario: World Cup
+- **WHEN** an admin chooses only the World Cup
+- **THEN** its group matches and its knockout ties lose their instants, and national-team friendlies and club cups keep them
+
+#### Scenario: None chosen
+- **WHEN** an admin unticks every kind
+- **THEN** the cleanup cannot be sent
+
+### Requirement: Space of the instants of every finished match
+Deleting the instants of every finished match SHALL give their space back to the disk at once, with no compaction, and MUST delete nothing of a table if it is cancelled or fails halfway through it. If the table is in use for 3 tries of 30 seconds, its instants are deleted in batches of 200 matches and a compaction gives the space back.
+
+#### Scenario: League table
+- **WHEN** 8,000 finished league matches take 190 MB of instants and an admin deletes them
+- **THEN** the table takes less than 1 MB when the cleanup finishes
+
+#### Scenario: Backup running
+- **WHEN** a backup is reading the table all the time
+- **THEN** the instants are deleted all the same, and their space is given back by the next compaction
+
 ## Code map
 
 - Storage of the instants: `backend/common/matchinstants.go` (`instantsTable`, `GetMatchInstants`,
@@ -188,7 +214,7 @@ Upgrading a database with one row per minute SHALL convert every fixture when th
   (`common/matchresult.go`); conversion from a row per minute:
   `resources/sql/init132_instants_one_row.sql`; test `TestInstantsOneRowMigration`.
 - Setting and archive: `backend/common/instantarchive.go` (`InstantArchiveSettings`,
-  `Get/SetInstantArchiveSettings`, `ArchiveOldInstants`, the `Archive*InstantsStmtSql` batches,
+  `Get/SetInstantArchiveSettings`, `ArchiveOldInstants`, the `archive*InstantsSql` batches,
   `FriendlyArchiveCutoffsStmtSql`, `InstantArchiveBatch`).
 - Schema: `backend/resources/sql/init118_instant_archive.sql` (`season.archive_instants_enabled`,
   `season.archive_keep_seasons`, `instants_archived` on `matches` / `cup_ties` /
@@ -204,9 +230,10 @@ Upgrading a database with one row per minute SHALL convert every fixture when th
   `FriendlyInstantRetentionForm` / `useAdminSetFriendlyInstantRetention`, strings
   `admin.friendlyInstantRetention.*`.
 - Cleanup on demand during maintenance: `common/maintenancetasks.go` (`cleanUp`),
-  `common/instantarchive.go` (`ArchiveAllInstants`, `ArchiveOldInstantsWithProgress`; `notShownLiveSql`
+  `common/instantarchive.go` (`ArchiveFinishedInstants` with `emptyInstants`,
+  `ArchiveOldInstantsOf`; `CleanupMatches` and `archivedFixtures`, the kinds of match; `notShownLiveSql`
   keeps every pass off matches still shown live or with pending effects), `common/dataretention.go`
-  (`PruneReadNotificationsStmtSql`, `PruneExpiredSessionsStmtSql`); test `TestMaintenanceCleanup`.
+  (`PruneReadNotificationsStmtSql`, `PruneExpiredSessionsStmtSql`); tests `TestMaintenanceCleanup*`.
 - Engine: `backend/engine/instantarchive.go` (`InstantArchiveJob`, slot `instant_archive`,
   `RunInstantArchive`, daily at 04:41 UTC via `StartInstantArchiveScheduler` in `StartEngine`).
 - API: `AdminSetInstantArchiveHandler` (`handlers/adminHandlers.go`, `PUT /v1/admin/instant-archive`),
