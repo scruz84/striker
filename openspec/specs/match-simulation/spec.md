@@ -604,6 +604,21 @@ A formation SHALL pay off when the squad has the players it needs, and no format
 - **THEN** the 5-3-2's mean projected edge over the 4-4-2 is higher with the centre-backs at 75 than at 40
 - **AND** the same comparison in full matches is reported with its standard error but does not decide, since its effect (about +0.03 points per match) is as large as the noise of an 8,000-match run
 
+### Requirement: Outcome of a missed chance
+Every NO_GOAL event SHALL record how the shot ended: saved, off the woodwork or off target. The shares MUST be 45% / 7% / 48% in open play, 75% / 10% / 15% for a penalty and 40% / 8% / 52% for a direct free kick. The outcome MUST be drawn only after the chance has been missed, so it changes no scoring probability. League matches, cup ties and friendlies MUST all store and return it.
+
+#### Scenario: Saved penalty
+- **WHEN** a penalty is missed and the draw says saved
+- **THEN** the stored event is a missed penalty with the saved outcome
+
+#### Scenario: Goal
+- **WHEN** a chance is scored
+- **THEN** the event carries no miss outcome
+
+#### Scenario: Old event
+- **WHEN** a missed chance stored before this change is read
+- **THEN** its outcome is unknown
+
 ## Code map
 
 - Pipeline and pre/post-processing: `backend/engine/simulation.go` (`runMatchSimulation`,
@@ -733,3 +748,7 @@ A formation SHALL pay off when the squad has the players it needs, and no format
   `engine/match_viewer_parity_integration_test.go` (`assertStoredAddedTime`),
   `common/stoppage_time_integration_test.go`. The calibration helpers (`playEvenMatch`,
   `measureMentality`) play the real loop, added time included.
+- Outcome of a missed chance: `missOutcome` with `openPlayMiss`, `penaltyMiss` and `freeKickMiss`
+  (`engine/scorer_simulation.go`), `Event.ShotOutcome`, `common.SHOT_*`; the `shot_outcome` column of the
+  three event tables (`resources/sql/init129_event_shot_outcome.sql`). Tests:
+  `engine/shot_outcome_test.go`, `common/match_event_set_piece_integration_test.go`.
