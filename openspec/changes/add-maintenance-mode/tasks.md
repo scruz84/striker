@@ -12,7 +12,7 @@ Three pull requests, each useful on its own: 1 (storage), 2 (mode), 3 (tasks).
 ## 2. Maintenance mode
 
 - [ ] 2.1 Tables `maintenance_windows` and `maintenance_skipped_jobs`, in a new migration if `init131` has shipped
-- [ ] 2.2 `common/maintenance.go`: start, change end, end, read. Verify two concurrent starts leave one window, and that it expires with no engine
+- [ ] 2.2 `common/maintenance.go`: start, change end, end, read. Verify two concurrent starts leave one window, that it expires with no engine, and that it stays active past its end while the task lock is held
 - [ ] 2.3 `service/maintenancegate.go`: gate, sign-in, public status, WebSocket close, 409 on admin engine actions. Verify with a test over every authenticated route that a non-admin gets 503 and an admin gets in
 - [ ] 2.4 Engine pause and catch-up in `instrumentedJob`, `LockNamespaceMaintenance`. Verify with a concurrent integration test and the weekly job skipped
 - [ ] 2.5 `MaintenancePage`, admin banner, 503 handling in `api/client.ts`, mode controls in the tab, en/es. Verify tests for the player, the admin and the automatic return
@@ -22,8 +22,8 @@ Three pull requests, each useful on its own: 1 (storage), 2 (mode), 3 (tasks).
 
 - [ ] 3.1 Table `maintenance_tasks`, queue and worker (`engine/maintenance.go`). Verify two replicas run a task once, and that a dead replica's task is retaken
 - [ ] 3.2 Cleanup: seasons kept, every finished match, notifications, sessions. Verify a live match and one with pending effects keep their instants
-- [ ] 3.3 Compaction: selection, order, timeouts, cancellation at the end time. Verify size before and after, and that a cancelled table keeps its rows
-- [ ] 3.4 Task section in the tab with confirmations, en/es. Verify that no locale string says "vacuum" or "postgres"
+- [ ] 3.3 Compaction: selection, order, lock tries, admin cancellation. Verify size before and after, that it goes on past the set end, and that a cancelled table keeps its rows
+- [ ] 3.4 Task section in the tab with confirmations and the overdue warning (also on the players' page), en/es. Verify that no locale string says "vacuum" or "postgres"
 
 ## 4. Specs, docs and checks
 

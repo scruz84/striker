@@ -4,14 +4,23 @@
 
 `maintenance_windows (window_id, started_at, ends_at, ended_at, end_reason, started_by)` (`started_by` is
 set to NULL if that user is deleted). A window is
-active while `ended_at IS NULL AND now() < ends_at`. Leaving on time therefore needs no process to be
-alive: if the engine dies mid-window, players still get back in. The engine later stamps `ended_at`
+active while `ended_at IS NULL` and either `now() < ends_at` or a task is still running. Leaving
+therefore needs no process to be alive: if the engine dies mid-window, players still get back in.
+
+"A task is still running" is read from the database, not from the task's row, which would stay
+`running` for ever after a crash: it means that the worker's exclusive advisory lock (Decision 3) is held
+in `pg_locks`. The worker runs its statements on the connection that holds the lock. Tested by killing
+the client in the middle of a compaction: Postgres finished it, kept the lock meanwhile, and released it
+when done. So the lock lasts exactly as long as tables can be blocked.
+
+From `ends_at` on, the window is *overdue*: the status says so, the panel warns the admin, the
+players' page says it is taking longer than planned, and no other task or skipped job starts. The engine later stamps `ended_at`
 and `end_reason` (`expired` or `admin`) for the history. Starting first closes any expired window, in
 the same transaction; a partial unique index on open windows stops two admins opening two.
 
 Each `--svc` process reads the state every 2 s and keeps it in memory, so an ordinary request costs
 nothing. The query returns the seconds left by the database clock. If a read fails, the last known
-state stays and still expires locally.
+state stays, and expires locally unless a task was running.
 
 ## Decision 2: who gets in
 
@@ -59,7 +68,8 @@ started_at, finished_at)`. `kind` is `cleanup` or `compact`; `status` is `queued
 replica that gets the exclusive lock runs the queue in order. The panel polls every 3 s.
 
 If the replica dies, its lock is released; the next one finds the `running` row and queues it again
-when the window is still active, or cancels it otherwise. Both kinds can be repeated safely.
+before the window's set end, or marks it `failed` (interrupted) otherwise. Both kinds can be repeated
+safely. Queued tasks left when the window ends become `cancelled`.
 
 **Cleanup** reuses the archive's batches of 200 fixtures. Options:
 - instants of league matches and cups, keeping 0-10 finished seasons (`ArchiveOldInstants`);
@@ -74,10 +84,9 @@ connection outside any transaction.
 - Never `users`, `season`, `http_sessions`, `maintenance_*` or `engine_job_runs`: the gate and the panel
   read them, and a lock there would freeze the panel. They are small.
 - `lock_timeout` 30 s, up to 3 tries: a waiting exclusive lock blocks every later reader.
-- `statement_timeout` = time left in the window, and the same deadline on the Go context. Both were
-  tested through pgx: the server stops at once and the table keeps its size and data. The server-side
-  one also covers a dead engine.
-- No table starts with under 30 s left.
+- No time limit: a compaction that passes the set end goes on through its remaining tables.
+- Only an admin cancels, with "Cancel task" or "End now", after a confirmation. It cancels the Go
+  context; tested through pgx, the server stops at once and the table keeps its size and data.
 
 Compacting a table needs free disk for its compacted copy. The application cannot see the free disk
 (Postgres may be on another machine), so the panel states the space needed and asks to check it.
@@ -108,12 +117,12 @@ will be lost.
 
 | Method and path | Use |
 | --- | --- |
-| `GET /v1/maintenance` | Public: active, end time |
+| `GET /v1/maintenance` | Public: active, end time, overdue |
 | `GET /v1/admin/storage` | Sizes, estimates, growth |
 | `GET /v1/admin/maintenance` | Window, tasks, matches due, last windows |
 | `POST /v1/admin/maintenance` | Start: `{"minutes": 5-180}` |
 | `PUT /v1/admin/maintenance` | New end: `{"minutes": 5-180}` from now |
-| `DELETE /v1/admin/maintenance` | End now, cancelling tasks |
+| `DELETE /v1/admin/maintenance` | End now, cancelling tasks (confirmed in the panel) |
 | `POST /v1/admin/maintenance/tasks` | Queue a cleanup or a compaction (202) |
 | `DELETE /v1/admin/maintenance/tasks/:id` | Cancel a task |
 

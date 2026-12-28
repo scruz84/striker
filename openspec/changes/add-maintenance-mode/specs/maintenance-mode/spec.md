@@ -33,7 +33,7 @@ An admin SHALL start maintenance for a whole number of minutes from 5 to 180 (30
 - **THEN** one window is created and the other admin gets a conflict
 
 ### Requirement: Maintenance ends by itself
-Maintenance SHALL end at its set time with no action from anyone, even if the engine is stopped. An admin MAY end it earlier or set a new end 5 to 180 minutes from now. A task still running at the end MUST be cancelled, and tasks not started MUST be marked cancelled.
+Maintenance SHALL end at its set time with no action from anyone, even if the engine is stopped. An admin MAY end it earlier, which cancels its tasks after a confirmation, or set a new end 5 to 180 minutes from now. If a task is running at the set time, it MUST NOT be cancelled: the admin web warns that time is up, and maintenance ends when that task finishes. Tasks not started by then MUST be marked cancelled.
 
 #### Scenario: Time runs out
 - **WHEN** maintenance set to end at 10:30 reaches 10:30 with no task running
@@ -44,7 +44,15 @@ Maintenance SHALL end at its set time with no action from anyone, even if the en
 - **THEN** players can still use the game again
 
 #### Scenario: Task still running
-- **WHEN** the end time arrives while a table is being compacted
+- **WHEN** maintenance is set to end at 10:30 and a compaction finishes at 10:37
+- **THEN** from 10:30 the admin web warns that time is up and the operation goes on, players stay out, and the game opens within 3 seconds of 10:37
+
+#### Scenario: Another task queued
+- **WHEN** time runs out during a cleanup with a compaction queued behind it
+- **THEN** the cleanup finishes, the compaction is marked cancelled and maintenance ends
+
+#### Scenario: Admin ends it during a compaction
+- **WHEN** an admin confirms ending maintenance while a table is being compacted
 - **THEN** the compaction is cancelled, that table keeps its data and size, and the tables already compacted stay compacted
 
 #### Scenario: More time
@@ -71,7 +79,7 @@ While maintenance is active, authenticated API requests and sign-ins of users wh
 - **THEN** it answers 200 and the service is not restarted
 
 ### Requirement: Maintenance page
-During maintenance a non-admin SHALL see a page, in their language, with the time left; the legal texts and the admin sign-in stay reachable. When maintenance ends the page MUST return to the game without a manual reload, within 40 seconds. Admins SHALL see a banner with the time left on every page.
+During maintenance a non-admin SHALL see a page, in their language, with the time left, or that it is taking longer than planned once the set time has passed; the legal texts and the admin sign-in stay reachable. When maintenance ends the page MUST return to the game without a manual reload, within 40 seconds. Admins SHALL see a banner with the time left on every page.
 
 #### Scenario: Automatic return
 - **WHEN** maintenance ends while a player has the page open

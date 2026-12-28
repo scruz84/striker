@@ -34,7 +34,8 @@ season was simulated with the real engine: 2,790 league matches and 280 cup ties
   estimated recoverable space, daily growth, and what each cleanup would free.
 - **Maintenance mode**: an admin starts it for 5-180 minutes. Players see a maintenance page with a
   countdown and cannot sign in or use the API; admins keep access; the engine pauses. It ends by
-  itself at the set time, or earlier if the admin ends it.
+  itself at the set time (or when the task running at that moment finishes), or earlier if the admin
+  ends it.
 - **Asynchronous tasks**, only while in maintenance: *clean up data* and *compact the database*. They
   are queued, run by the engine, and show their state and result in the panel.
 - The interface and the API never name a database-specific command: the action is "Compact database"
@@ -50,10 +51,16 @@ season was simulated with the real engine: 2,790 league matches and 280 cup ties
   became 12 MB (8 times less) with nothing lost, because Postgres only compresses rows over about
   2 kB. All reads already load the whole match. It tackles the cause and deserves its own change.
 
-## Owner decisions (defaults taken, open to change)
+## Owner decisions
 
-- **When time runs out with a task running, the task is cancelled** and maintenance ends on time.
-  Cancelling is safe: the table being compacted stays as it was, and finished work is kept.
+Decided by the owner:
+
+- **When time runs out with a task running, the panel warns and the task goes on.** Maintenance then
+  lasts until that task finishes, and ends by itself: letting players in earlier would leave their
+  requests hanging on the locked table. Tasks still queued do not start.
+
+Defaults taken, open to change:
+
 - **"All finished matches" is offered as a cleanup**, including the current season, behind an extra
   confirmation. Those matches lose their minute-by-minute view.
 - **`pg_stat_statements` is not required.** It measures queries, not sizes; every figure here comes
