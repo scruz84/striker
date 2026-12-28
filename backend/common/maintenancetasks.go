@@ -49,17 +49,24 @@ var (
 	ErrMaintenanceTaskNotFound = errors.New("the task does not exist or has already finished")
 )
 
-// MaintenanceTaskParams is what a task does. Instants, KeepSeasons, Notifications and Sessions are a
-// cleanup's; Categories a compaction's, empty for every table worth compacting.
+// MaintenanceTaskParams is what a task does. Instants, KeepSeasons, Matches (the kinds of match that
+// lose their instants, empty for all), Notifications and Sessions are a cleanup's; Categories a
+// compaction's, empty for every table worth compacting.
 type MaintenanceTaskParams struct {
 	Instants      string   `json:"instants,omitempty"`
 	KeepSeasons   int      `json:"keepSeasons,omitempty"`
+	Matches       []string `json:"matches,omitempty"`
 	Notifications bool     `json:"notifications,omitempty"`
 	Sessions      bool     `json:"sessions,omitempty"`
 	Categories    []string `json:"categories,omitempty"`
 }
 
 func validMaintenanceTask(kind string, p MaintenanceTaskParams) bool {
+	for _, m := range p.Matches {
+		if p.Instants == CleanupInstantsNone || !slices.Contains(CleanupMatches, m) {
+			return false
+		}
+	}
 	switch kind {
 	case MaintenanceTaskCleanup:
 		return len(p.Categories) == 0 &&
@@ -83,7 +90,9 @@ type MaintenanceProgress struct {
 	Archived      *InstantArchiveResult `json:"archived,omitempty"`
 	Notifications int64                 `json:"notifications,omitempty"`
 	Sessions      int64                 `json:"sessions,omitempty"`
-	// Of a compaction: tables done out of the total, those left out, and the database's size.
+	// Of a compaction: how much of it is done, by the tables' size, tables done out of the total, those
+	// left out, and the database's size.
+	Percent       int   `json:"percent,omitempty"`
 	TablesDone    int   `json:"tablesDone,omitempty"`
 	TablesTotal   int   `json:"tablesTotal,omitempty"`
 	TablesSkipped int   `json:"tablesSkipped,omitempty"`
@@ -369,12 +378,15 @@ func (r *maintenanceRun) cleanUp() error {
 		var res InstantArchiveResult
 		var err error
 		if r.params.Instants == CleanupInstantsAll {
-			res, err = ArchiveAllInstants(r.dbCtx, onBatch)
+			res, err = ArchiveFinishedInstants(context.Background(), r.dbCtx, r.conn, r.params.Matches, onBatch)
 		} else {
-			res, err = ArchiveOldInstantsWithProgress(r.dbCtx, r.params.KeepSeasons, onBatch)
+			res, err = ArchiveOldInstantsOf(r.dbCtx, r.params.KeepSeasons, r.params.Matches, onBatch)
 		}
 		r.progress.Archived = &res
 		if err != nil {
+			if r.cancelRequested() {
+				return errMaintenanceCancelled
+			}
 			return err
 		}
 	}
@@ -414,12 +426,26 @@ func (r *maintenanceRun) vacuumTables(tables []string) error {
 	return nil
 }
 
-// Compacting a table needs it to itself, and a compaction waiting for its turn blocks every later
-// reader of the table, so it only waits compactLockTimeout, compactLockTries times.
+// Compacting or emptying a table needs it to itself, and waiting for that blocks every later reader of
+// the table, so it only waits tableLockTimeout, tableLockTries times.
 var (
-	compactLockTimeout = 30 * time.Second
-	compactLockTries   = 3
+	tableLockTimeout = 30 * time.Second
+	tableLockTries   = 3
 )
+
+const pgLockNotAvailable = "55P03"
+
+// retryWhileLocked runs try until it gets its table, up to tableLockTries times. Cancelling what it runs
+// is another error, which ends it.
+func retryWhileLocked(try func() error) error {
+	var err error
+	for i := 0; i < tableLockTries; i++ {
+		if err = try(); !isPgError(err, pgLockNotAvailable) {
+			return err
+		}
+	}
+	return err
+}
 
 func (r *maintenanceRun) compact() error {
 	if err := r.save(); err != nil {
@@ -435,17 +461,31 @@ func (r *maintenanceRun) compact() error {
 	}
 	r.progress.TablesTotal = len(tables)
 	r.progress.BytesAfter = r.progress.BytesBefore
-	if _, err := r.conn.ExecContext(ctx, fmt.Sprintf("SET lock_timeout = %d", compactLockTimeout.Milliseconds())); err != nil {
+	if _, err := r.conn.ExecContext(ctx, fmt.Sprintf("SET lock_timeout = %d", tableLockTimeout.Milliseconds())); err != nil {
 		return err
 	}
 	if _, err := r.conn.ExecContext(ctx, "SET statement_timeout = 0"); err != nil {
 		return err
 	}
+	var pid int
+	if err := r.conn.QueryRowContext(ctx, "SELECT pg_backend_pid()").Scan(&pid); err != nil {
+		return err
+	}
+	var bytesDone, bytesTotal int64
+	for _, table := range tables {
+		bytesTotal += table.Bytes
+	}
 	for _, table := range tables {
 		if err := r.save(); err != nil {
 			return err
 		}
-		if err := r.compactTable(ctx, table); err != nil {
+		stopWatching := r.watchTable(pid, func(share float64) int {
+			return compactPercent(bytesDone, table.Bytes, bytesTotal, share)
+		})
+		err := r.compactTable(ctx, table.Table)
+		stopWatching()
+		bytesDone += table.Bytes
+		if err != nil {
 			// A cancelled statement, a full disk or a lost connection ends the task; anything else
 			// only leaves this table out.
 			var pgErr *pgconn.PgError
@@ -455,11 +495,12 @@ func (r *maintenanceRun) compact() error {
 			case !errors.As(err, &pgErr), pgErr.Code == "53100":
 				return err
 			}
-			log.Errorf("maintenance task %d left %s out: %s", r.taskId, table, err)
+			log.Errorf("maintenance task %d left %s out: %s", r.taskId, table.Table, err)
 			r.progress.TablesSkipped++
 		} else {
 			r.progress.TablesDone++
 		}
+		r.progress.Percent = compactPercent(bytesDone, 0, bytesTotal, 0)
 		if r.progress.BytesAfter, err = GetDatabaseBytes(ctx, r.dbCtx); err != nil {
 			return err
 		}
@@ -468,19 +509,69 @@ func (r *maintenanceRun) compact() error {
 }
 
 func (r *maintenanceRun) compactTable(ctx context.Context, table string) error {
-	var err error
-	for try := 0; try < compactLockTries; try++ {
-		_, err = r.conn.ExecContext(ctx, "VACUUM (FULL, ANALYZE) "+pgx.Identifier{table}.Sanitize())
-		if !isPgError(err, "55P03") || r.cancelRequested() {
-			return err
-		}
+	return retryWhileLocked(func() error {
+		_, err := r.conn.ExecContext(ctx, "VACUUM (FULL, ANALYZE) "+pgx.Identifier{table}.Sanitize())
+		return err
+	})
+}
+
+// compactPercent is how much of a compaction is done with share (0-1) of the current table copied, each
+// table weighing its size.
+func compactPercent(done, current, total int64, share float64) int {
+	if total <= 0 {
+		return 0
 	}
-	return err
+	return int(100 * (float64(done) + share*float64(current)) / float64(total))
+}
+
+// compactProgressStmtSql is the share of the table being compacted by connection $1 that is already
+// copied. Copying is counted as nine tenths of the work: its indexes and statistics come after.
+const compactProgressStmtSql = "SELECT CASE phase WHEN 'initializing' THEN 0 " +
+	"WHEN 'seq scanning heap' THEN COALESCE(0.9 * heap_blks_scanned / NULLIF(heap_blks_total, 0), 0) ELSE 0.9 END::float8 " +
+	"FROM pg_stat_progress_cluster WHERE pid = $1"
+
+var compactProgressInterval = time.Second
+
+// watchTable keeps the stored percentage up to date while connection pid compacts a table. Until stop
+// returns, nothing else may touch the progress.
+func (r *maintenanceRun) watchTable(pid int, percent func(share float64) int) (stop func()) {
+	done, stopped := make(chan struct{}), make(chan struct{})
+	go func() {
+		defer close(stopped)
+		ticker := time.NewTicker(compactProgressInterval)
+		defer ticker.Stop()
+		for {
+			select {
+			case <-done:
+				return
+			case <-ticker.C:
+			}
+			var share float64
+			err := r.dbCtx.Db.QueryRow(compactProgressStmtSql, pid).Scan(&share)
+			if errors.Is(err, sql.ErrNoRows) {
+				continue // waiting for the table, or on its statistics
+			}
+			if err != nil {
+				log.Errorf("error reading the progress of maintenance task %d: %s", r.taskId, err)
+				continue
+			}
+			if now := percent(share); now > r.progress.Percent {
+				r.progress.Percent = now
+				if err := r.save(); err != nil && !errors.Is(err, errMaintenanceCancelled) {
+					log.Errorf("error saving the progress of maintenance task %d: %s", r.taskId, err)
+				}
+			}
+		}
+	}()
+	return func() {
+		close(done)
+		<-stopped
+	}
 }
 
 // tablesToCompact returns the tables of the chosen kinds of data or, with none chosen, every table
 // worth compacting, the most recoverable space first.
-func (r *maintenanceRun) tablesToCompact(ctx context.Context) ([]string, error) {
+func (r *maintenanceRun) tablesToCompact(ctx context.Context) ([]TableStorage, error) {
 	tables, err := GetTableStorage(ctx, r.dbCtx)
 	if err != nil {
 		return nil, err
@@ -499,13 +590,13 @@ func (r *maintenanceRun) tablesToCompact(ctx context.Context) ([]string, error) 
 	if tables, err = GetTableStorage(ctx, r.dbCtx); err != nil {
 		return nil, err
 	}
-	var chosen []string
+	var chosen []TableStorage
 	for _, t := range tables {
 		if slices.Contains(neverCompacted, t.Table) {
 			continue
 		}
 		if len(r.params.Categories) == 0 && t.Recoverable >= CompactMinRecoverableBytes || slices.Contains(r.params.Categories, t.Category) {
-			chosen = append(chosen, t.Table)
+			chosen = append(chosen, t)
 		}
 	}
 	return chosen, nil

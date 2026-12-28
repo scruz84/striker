@@ -2632,8 +2632,11 @@ export interface StorageInfo {
   measuredAt: string
 }
 
+export type CleanupMatches =
+  | 'league' | 'playoffs' | 'domestic_cups' | 'international_cups' | 'world_cup' | 'national_friendlies' | 'club_friendlies'
+
 export type MaintenanceTaskRequest =
-  | { kind: 'cleanup'; instants: '' | 'seasons' | 'all'; keepSeasons?: number; notifications: boolean; sessions: boolean }
+  | { kind: 'cleanup'; instants: '' | 'seasons' | 'all'; keepSeasons?: number; matches?: CleanupMatches[]; notifications: boolean; sessions: boolean }
   | { kind: 'compact'; categories: StorageCategory[] }
 
 export interface MaintenanceTask {
@@ -2644,6 +2647,7 @@ export interface MaintenanceTask {
     archived?: { leagueMatches: number; cupTies: number; friendlies: number }
     notifications?: number
     sessions?: number
+    percent?: number
     tablesDone?: number
     tablesTotal?: number
     tablesSkipped?: number

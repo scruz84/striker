@@ -83,3 +83,15 @@ func TestRecoverableBytes(t *testing.T) {
 		}
 	}
 }
+
+func TestCompactPercent(t *testing.T) {
+	for _, c := range []struct {
+		done, current, total int64
+		share                float64
+		want                 int
+	}{{0, 0, 0, 0, 0}, {0, 80, 100, 0, 0}, {0, 80, 100, 0.5, 40}, {80, 20, 100, 0.9, 98}, {100, 0, 100, 0, 100}} {
+		if got := compactPercent(c.done, c.current, c.total, c.share); got != c.want {
+			t.Errorf("compactPercent(%d, %d, %d, %v) = %d, want %d", c.done, c.current, c.total, c.share, got, c.want)
+		}
+	}
+}

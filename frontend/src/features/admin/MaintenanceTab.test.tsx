@@ -53,6 +53,8 @@ const task = (over: Partial<MaintenanceTask>): MaintenanceTask => ({
 const closed: AdminMaintenance = { active: false, endsAt: null, secondsLeft: 0, overdue: false, tasks: [], windows: [] }
 const open: AdminMaintenance = { ...closed, active: true, endsAt: '2026-01-01T10:30:00Z', secondsLeft: 1200 }
 
+const ALL_MATCHES = ['league', 'playoffs', 'domestic_cups', 'international_cups', 'world_cup', 'national_friendlies', 'club_friendlies']
+
 describe('MaintenanceTab', () => {
   beforeEach(() => {
     vi.clearAllMocks()
@@ -110,8 +112,42 @@ describe('MaintenanceTab', () => {
     fireEvent.click(screen.getByLabelText(t('admin.cleanup.instantsAll')))
     click('admin.cleanup.submit')
     await waitFor(() => expect(state.queue).toHaveBeenCalled())
-    expect(state.queue.mock.calls[0][0]).toEqual({ kind: 'cleanup', instants: 'all', keepSeasons: undefined, notifications: true, sessions: true })
+    expect(state.queue.mock.calls[0][0]).toEqual({
+      kind: 'cleanup', instants: 'all', keepSeasons: undefined, matches: ALL_MATCHES, notifications: true, sessions: true,
+    })
     expect(confirmText()).toContain(t('admin.cleanup.confirmAll'))
+  })
+
+  it('deletes the detail of the chosen kinds of match only', async () => {
+    state.maintenance = open
+    render(tab())
+    const submit = screen.getByRole('button', { name: t('admin.cleanup.submit') })
+    const kind = (key: string) => screen.getByRole('checkbox', { name: t(`admin.cleanup.matches.${key}`) })
+    fireEvent.click(screen.getByLabelText(t('admin.cleanup.instantsAll')))
+    ALL_MATCHES.forEach((key) => fireEvent.click(kind(key)))
+    expect(submit).toBeDisabled()
+    expect(screen.getByText(t('admin.cleanup.matchesNone'))).toBeInTheDocument()
+    fireEvent.click(kind('national_friendlies'))
+    fireEvent.click(kind('domestic_cups'))
+    fireEvent.click(submit)
+    await waitFor(() => expect(state.queue).toHaveBeenCalled())
+    expect(state.queue.mock.calls[0][0]).toMatchObject({ instants: 'all', matches: ['domestic_cups', 'national_friendlies'] })
+    expect(confirmText()).toContain(t('admin.cleanup.matches.domestic_cups'))
+    fireEvent.click(screen.getByLabelText(t('admin.cleanup.instantsNone')))
+    expect(screen.queryByText(t('admin.cleanup.matchesTitle'))).not.toBeInTheDocument()
+  })
+
+  it('shows how much of a compaction is done', () => {
+    state.maintenance = { ...open, tasks: [task({ kind: 'compact', status: 'running' })] }
+    const { rerender } = render(tab())
+    const bar = () => screen.getByRole('progressbar', { name: t('admin.maintenanceTasks.status.running') })
+    expect(screen.getByText(t('admin.compact.preparing'))).toBeInTheDocument()
+    expect(bar()).not.toHaveAttribute('aria-valuenow')
+    const progress = { percent: 42, tablesDone: 1, tablesTotal: 90, bytesBefore: 557 * MB, bytesAfter: 557 * MB }
+    state.maintenance = { ...open, tasks: [task({ kind: 'compact', status: 'running', progress })] }
+    rerender(tab())
+    expect(screen.getByText(new RegExp(t('admin.compact.percent', { percent: 42 })))).toBeInTheDocument()
+    expect(bar()).toHaveAttribute('aria-valuenow', '42')
   })
 
   it('compacts everything, or the chosen data, saying the disk it needs', async () => {

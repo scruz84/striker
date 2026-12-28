@@ -8,6 +8,7 @@ import Divider from '@mui/material/Divider'
 import FormControl from '@mui/material/FormControl'
 import FormControlLabel from '@mui/material/FormControlLabel'
 import FormGroup from '@mui/material/FormGroup'
+import FormHelperText from '@mui/material/FormHelperText'
 import FormLabel from '@mui/material/FormLabel'
 import Grid from '@mui/material/Grid'
 import LinearProgress from '@mui/material/LinearProgress'
@@ -28,7 +29,7 @@ import {
   useSetMaintenanceEnd,
   useStartMaintenance,
 } from '../../api/hooks'
-import type { AdminMaintenance, MaintenanceTask, StorageCategory, StorageInfo } from '../../api/types'
+import type { AdminMaintenance, CleanupMatches, MaintenanceTask, StorageCategory, StorageInfo } from '../../api/types'
 import { useConfirm } from '../../components/confirmDialogContext'
 import { useNotify } from '../../components/notifyContext'
 import { formatBytes } from '../../utils/formatBytes'
@@ -47,6 +48,9 @@ const MAX_KEEP_SEASONS = 10
 const WORTH_COMPACTING_BYTES = 8 * 1024 * 1024
 // The sessions' table is never compacted, so that nobody's request waits for it.
 const COMPACTABLE: StorageCategory[] = ['instants', 'matches', 'players', 'notifications', 'other']
+
+// common.CleanupMatches.
+const CLEANUP_MATCHES: CleanupMatches[] = ['league', 'playoffs', 'domestic_cups', 'international_cups', 'world_cup', 'national_friendlies', 'club_friendlies']
 
 /** Storage, maintenance mode and its tasks (openspec/specs/maintenance-mode), in the order they are
  * needed: is it time, close the game, clean up. */
@@ -278,6 +282,29 @@ function TasksSection({ maintenance, storage }: { maintenance: AdminMaintenance;
 
 type CleanupInstants = '' | 'seasons' | 'all'
 
+interface CheckListProps<T extends string> {
+  options: T[]
+  chosen: T[]
+  onChange: (chosen: T[]) => void
+  label: (option: T) => string
+}
+
+function CheckList<T extends string>({ options, chosen, onChange, label }: CheckListProps<T>) {
+  return options.map((option) => (
+    <FormControlLabel
+      key={option}
+      control={
+        <Checkbox
+          size="small"
+          checked={chosen.includes(option)}
+          onChange={(event) => onChange(options.filter((o) => (o === option ? event.target.checked : chosen.includes(o))))}
+        />
+      }
+      label={label(option)}
+    />
+  ))
+}
+
 function BlockedNotice({ reason }: { reason?: string }) {
   return reason ? (
     <Alert severity="warning" sx={{ width: '100%' }}>
@@ -293,15 +320,19 @@ function CleanupForm({ blocked }: { blocked?: string }) {
   const queue = useQueueMaintenanceTask()
   const [instants, setInstants] = useState<CleanupInstants>('seasons')
   const [keepSeasons, setKeepSeasons] = useState('1')
+  const [matches, setMatches] = useState(CLEANUP_MATCHES)
   const [notifications, setNotifications] = useState(true)
   const [sessions, setSessions] = useState(true)
   const keep = Number(keepSeasons)
   const badKeep = instants === 'seasons' && (keepSeasons === '' || !Number.isInteger(keep) || keep < 0 || keep > MAX_KEEP_SEASONS)
 
+  const matchesLabel = (kind: CleanupMatches) => t(`admin.cleanup.matches.${kind}`)
+
   const handleSubmit = async () => {
     const parts = [
       instants === 'seasons' && t('admin.cleanup.confirmSeasons', { count: keep }),
       instants === 'all' && t('admin.cleanup.confirmAll'),
+      instants !== '' && matches.length < CLEANUP_MATCHES.length && t('admin.cleanup.confirmMatches', { matches: matches.map(matchesLabel).join(', ') }),
       notifications && t('admin.cleanup.confirmNotifications'),
       sessions && t('admin.cleanup.confirmSessions'),
     ].filter((part): part is string => !!part)
@@ -322,7 +353,14 @@ function CleanupForm({ blocked }: { blocked?: string }) {
     })
     if (ok) {
       queue.mutate(
-        { kind: 'cleanup', instants, keepSeasons: instants === 'seasons' ? keep : undefined, notifications, sessions },
+        {
+          kind: 'cleanup',
+          instants,
+          keepSeasons: instants === 'seasons' ? keep : undefined,
+          matches: instants === '' ? undefined : matches,
+          notifications,
+          sessions,
+        },
         feedback('admin.maintenanceTasks.queued', 'admin.maintenanceTasks.queueError'),
       )
     }
@@ -335,7 +373,7 @@ function CleanupForm({ blocked }: { blocked?: string }) {
       submitLabel={t('admin.cleanup.submit')}
       onSubmit={() => void handleSubmit()}
       pending={queue.isPending}
-      invalid={!!blocked || badKeep || (instants === '' && !notifications && !sessions)}
+      invalid={!!blocked || badKeep || (instants !== '' && matches.length === 0) || (instants === '' && !notifications && !sessions)}
       errorText={badKeep ? t('admin.instantArchive.rangeError') : undefined}
       color="error"
     >
@@ -358,6 +396,17 @@ function CleanupForm({ blocked }: { blocked?: string }) {
           slotProps={{ htmlInput: { min: 0, max: MAX_KEEP_SEASONS } }}
           sx={{ width: { xs: '100%', sm: 260 } }}
         />
+      )}
+      {instants !== '' && (
+        <FormControl component="fieldset" sx={{ width: '100%' }} error={matches.length === 0}>
+          <FormLabel component="legend">{t('admin.cleanup.matchesTitle')}</FormLabel>
+          <FormGroup>
+            <CheckList options={CLEANUP_MATCHES} chosen={matches} onChange={setMatches} label={matchesLabel} />
+          </FormGroup>
+          <FormHelperText sx={{ mx: 0 }}>
+            {t(matches.length === 0 ? 'admin.cleanup.matchesNone' : instants === 'all' ? 'admin.cleanup.spaceNow' : 'admin.cleanup.spaceLater')}
+          </FormHelperText>
+        </FormControl>
       )}
       <FormGroup sx={{ width: '100%' }}>
         <FormControlLabel
@@ -418,19 +467,7 @@ function CompactForm({ blocked, storage }: { blocked?: string; storage?: Storage
       </FormControl>
       {what === 'choose' && (
         <FormGroup sx={{ width: '100%', pl: 3 }}>
-          {COMPACTABLE.map((category) => (
-            <FormControlLabel
-              key={category}
-              control={
-                <Checkbox
-                  size="small"
-                  checked={chosen.includes(category)}
-                  onChange={(event) => setChosen((now) => (event.target.checked ? [...now, category] : now.filter((c) => c !== category)))}
-                />
-              }
-              label={t(`admin.storage.categories.${category}`)}
-            />
-          ))}
+          <CheckList options={COMPACTABLE} chosen={chosen} onChange={setChosen} label={(category) => t(`admin.storage.categories.${category}`)} />
         </FormGroup>
       )}
       {diskNeeded > 0 && (
@@ -509,6 +546,9 @@ function TaskProgress({ task }: { task: MaintenanceTask }) {
     if (task.status === 'done' && lines.length === 0) lines.push(t('admin.cleanup.resultNothing'))
   } else if (task.status !== 'queued') {
     const total = p.tablesTotal ?? 0
+    if (task.status === 'running') {
+      lines.push(total > 0 ? t('admin.compact.percent', { percent: p.percent ?? 0 }) : t('admin.compact.preparing'))
+    }
     if (p.bytesBefore && p.bytesAfter && total > 0) {
       lines.push(
         t('admin.compact.result', {
@@ -523,7 +563,6 @@ function TaskProgress({ task }: { task: MaintenanceTask }) {
     }
     if (p.tablesSkipped) lines.push(t('admin.compact.skipped', { count: p.tablesSkipped }))
   }
-  const tables = p.tablesTotal ?? 0
   return (
     <>
       {lines.length > 0 && (
@@ -535,7 +574,7 @@ function TaskProgress({ task }: { task: MaintenanceTask }) {
         <LinearProgress
           aria-label={t('admin.maintenanceTasks.status.running')}
           sx={{ mt: 1 }}
-          {...(tables > 0 && { variant: 'determinate' as const, value: (100 * ((p.tablesDone ?? 0) + (p.tablesSkipped ?? 0))) / tables })}
+          {...((p.tablesTotal ?? 0) > 0 && { variant: 'determinate' as const, value: p.percent ?? 0 })}
         />
       )}
     </>

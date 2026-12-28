@@ -139,12 +139,23 @@ The estimated recoverable space SHALL include the space deleted match instants l
 - **WHEN** an admin deletes the instants of 4 of every 5 matches from a 37 MB table
 - **THEN** about 29 MB are shown as recoverable, and compacting gives them back
 
+### Requirement: Progress of a compaction
+While a compaction runs, the admin web SHALL show the percentage done, updated at least every 5 seconds. Each table counts by its size and moves the percentage while it is being compacted, not only when it finishes. The percentage MUST NOT go down. Until the tables to compact are known it says that it is getting ready.
+
+#### Scenario: One large table
+- **WHEN** a table holding 80% of the data to compact is half copied and nothing else is done
+- **THEN** the percentage shows about 36%, since copying counts as 90% of a table's work
+
+#### Scenario: Finished
+- **WHEN** the compaction finishes
+- **THEN** it shows the size before and after
+
 ## Code map
 
 - Windows, state and the engine's lock: `backend/common/maintenance.go` (`GetMaintenanceState`,
   `StartMaintenance`, `SetMaintenanceEnd`, `EndMaintenance`, `MaintenanceWatcher`, `EngineRunLock`).
 - Tasks: `common/maintenancetasks.go` (`RunMaintenanceTasks`, `cleanUp`, `compact`, `tablesToCompact`,
-  `vacuumTables`), run by `RunMaintenance` (`engine/maintenance.go`).
+  `vacuumTables`; `watchTable` and `compactPercent` for its percentage), run by `RunMaintenance` (`engine/maintenance.go`).
 - Storage: `common/storage.go` (`GetStorageInfo`, `recoverableBytes`, `recoverableLargeBytes`,
   `CompactMinRecoverableBytes`, `neverCompacted`), sampled daily by `StorageSampleJob`
   (`engine/maintenance.go`).
