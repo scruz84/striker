@@ -397,13 +397,18 @@ func (r *maintenanceRun) cleanUp() error {
 		}
 	}
 	// So the space these tables can give back is known right away.
-	return analyzeTables(r.dbCtx, cleaned)
+	return r.vacuumTables(cleaned)
 }
 
-func analyzeTables(dbCtx *DatabaseContext, tables []string) error {
+// vacuumTables brings the figures GetTableStorage works from up to date, without blocking the tables.
+// Analyzing alone would not count the large values deleted.
+func (r *maintenanceRun) vacuumTables(tables []string) error {
 	for _, table := range tables {
-		if _, err := dbCtx.Db.Exec("ANALYZE " + pgx.Identifier{table}.Sanitize()); err != nil {
-			return fmt.Errorf("analyzing %s: %w", table, err)
+		if _, err := r.conn.ExecContext(context.Background(), "VACUUM (ANALYZE) "+pgx.Identifier{table}.Sanitize()); err != nil {
+			if r.cancelRequested() {
+				return errMaintenanceCancelled
+			}
+			return fmt.Errorf("vacuuming %s: %w", table, err)
 		}
 	}
 	return nil
@@ -488,7 +493,7 @@ func (r *maintenanceRun) tablesToCompact(ctx context.Context) ([]string, error) 
 			large = append(large, t.Table)
 		}
 	}
-	if err := analyzeTables(r.dbCtx, large); err != nil {
+	if err := r.vacuumTables(large); err != nil {
 		return nil, err
 	}
 	if tables, err = GetTableStorage(ctx, r.dbCtx); err != nil {

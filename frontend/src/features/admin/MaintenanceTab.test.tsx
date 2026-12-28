@@ -6,6 +6,7 @@ import { NotifyContext } from '../../components/notifyContext'
 import i18n from '../../i18n'
 import en from '../../i18n/locales/en.json'
 import es from '../../i18n/locales/es.json'
+import { formatNumber } from '../../utils/formatCurrency'
 import { MaintenanceTab } from './MaintenanceTab'
 
 const MB = 1024 * 1024
@@ -146,12 +147,14 @@ describe('MaintenanceTab', () => {
     state.maintenance = {
       ...open,
       tasks: [
+        task({ id: 3, progress: { archived: { leagueMatches: 2700, cupTies: 60, friendlies: 30 } }, finishedAt: '2026-01-01T10:07:00Z' }),
         task({ id: 2, status: 'failed', error: 'disk_full', finishedAt: '2026-01-01T10:06:00Z' }),
         task({ kind: 'compact', progress: { tablesDone: 2, tablesTotal: 3, tablesSkipped: 1, bytesBefore: 557 * MB, bytesAfter: 89 * MB }, finishedAt: '2026-01-01T10:05:00Z' }),
       ],
     }
     rerender(tab())
     expect(state.refetch).toHaveBeenCalledTimes(1)
+    expect(screen.getByText(t('admin.cleanup.resultInstants', { matches: formatNumber(2790) }))).toBeInTheDocument()
     expect(screen.getByText(t('admin.maintenanceTasks.errors.disk_full'))).toBeInTheDocument()
     expect(screen.getByText(new RegExp(t('admin.compact.result', { before: '557 MB', after: '89 MB', recovered: '468 MB' })))).toBeInTheDocument()
     expect(screen.getByText(new RegExp(t('admin.compact.skipped', { count: 1 })))).toBeInTheDocument()

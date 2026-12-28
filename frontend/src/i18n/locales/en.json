@@ -2408,7 +2408,7 @@
       "confirmNotifications": "Read notifications older than 30 days.",
       "confirmSessions": "Expired web sessions.",
       "confirmIrreversible": "What is deleted cannot be recovered.",
-      "resultInstants": "Detail of {{matches}} matches deleted ({{rows}} records)",
+      "resultInstants": "Detail of {{matches}} matches deleted",
       "resultNotifications": "{{rows}} notifications deleted",
       "resultSessions": "{{rows}} sessions deleted",
       "resultNothing": "There was nothing to delete"

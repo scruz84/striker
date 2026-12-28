@@ -175,9 +175,6 @@ const GetWeekMatchesByIdStmtSql = "select match_id, w.league_id, w.season, playe
 const GetWeekMatchesEventsByIdStmtSql = "SELECT event_id, match_id, event_type, team_owner, other_team, minute, team_players, team_player_names, other_team_players, other_team_player_names, home_goals, away_goals, set_piece, mentality, added_minute, added_time, shot_outcome " +
 	"FROM match_events WHERE match_id = $1 order by minute asc, added_minute asc, event_id asc"
 
-const GetWeekMatchesInstantsByIdStmtSql = "SELECT match_id, minute, home_goals, away_goals, home_qua, away_qua, midfield_diff, homeattack_right_diff, homeattack_left_diff, homeattack_center_diff, awayattack_right_diff, awayattack_left_diff, awayattack_center_diff, player_contributions, added_minute" +
-	" FROM match_instants WHERE match_id = $1 order by minute asc, added_minute asc"
-
 const InsertTeamToClassificationStmtSql = "INSERT INTO classification (league_id, season, team_id) values ($1, $2, $3)"
 
 const InsertMatch = "INSERT INTO matches (league_id, season, week_number, match_date, home_team_id, away_team_id) " +
@@ -199,10 +196,6 @@ const DeleteDefaultFriendlyLineupPositionsStmtSql = "DELETE FROM default_friendl
 
 const InsertMatchEventStmtSql = "INSERT INTO match_events (match_id, event_type, team_owner, other_team, minute, team_players, team_player_names, other_team_players, other_team_player_names, home_goals, away_goals, set_piece, mentality, added_minute, added_time, shot_outcome) " +
 	"VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16)"
-
-const InsertMatchInstantStmtSql = "" +
-	"INSERT INTO match_instants(match_id, minute, home_goals, away_goals, home_qua, away_qua, midfield_diff, homeattack_right_diff, homeattack_left_diff, homeattack_center_diff, awayattack_right_diff, awayattack_left_diff, awayattack_center_diff, player_contributions, added_minute) " +
-	"VALUES($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)"
 
 // RegisterPendingUserStmtSql registers a brand-new sign-in without a country - used the first
 // time someone logs in (Google or dev), before they've picked which country to play in (see
@@ -1602,62 +1595,6 @@ func GetMatchEvents(dbCtx *DatabaseContext, matchId int64) *[]Event {
 		events = append(events, event)
 	}
 	return &events
-}
-
-func GetMatchInstants(dbCtx *DatabaseContext, matchId int64) *[]MatchInstant {
-	rows, err := dbCtx.Db.Query(GetWeekMatchesInstantsByIdStmtSql, matchId)
-	if err != nil {
-		return nil
-	}
-	defer rows.Close()
-	instants := make([]MatchInstant, 0)
-	for rows.Next() {
-		var matchId int64
-		var minute int
-		var homeGoals int
-		var awayGoals int
-		var homeQua string
-		var awayQua string
-		var midFieldDiff float32
-		var homeAttackRightDiff float32
-		var homeAttackLeftDiff float32
-		var homeAttackCenterDiff float32
-		var awayAttackRightDiff float32
-		var awayAttackLeftDiff float32
-		var awayAttackCenterDiff float32
-		var contributions sql.NullString
-		var addedMinute int
-		rows.Scan(&matchId, &minute, &homeGoals, &awayGoals, &homeQua, &awayQua, &midFieldDiff,
-			&homeAttackRightDiff, &homeAttackLeftDiff, &homeAttackCenterDiff,
-			&awayAttackRightDiff, &awayAttackLeftDiff, &awayAttackCenterDiff, &contributions, &addedMinute)
-
-		homeTeamQua := TeamQualification{}
-		awayTeamQua := TeamQualification{}
-		if homeQua != "" {
-			_ = json.Unmarshal([]byte(homeQua), &homeTeamQua)
-		}
-		if awayQua != "" {
-			_ = json.Unmarshal([]byte(awayQua), &awayTeamQua)
-		}
-		instants = append(instants, MatchInstant{
-			MatchId:              matchId,
-			Minute:               minute,
-			AddedMinute:          addedMinute,
-			HomeGoals:            homeGoals,
-			AwayGoals:            awayGoals,
-			HomeQua:              homeTeamQua,
-			AwayQua:              awayTeamQua,
-			MidfieldDiff:         midFieldDiff,
-			HomeAttackRightDiff:  homeAttackRightDiff,
-			HomeAttackLeftDiff:   homeAttackLeftDiff,
-			HomeAttackCenterDiff: homeAttackCenterDiff,
-			AwayAttackRightDiff:  awayAttackRightDiff,
-			AwayAttackLeftDiff:   awayAttackLeftDiff,
-			AwayAttackCenterDiff: awayAttackCenterDiff,
-			PlayerContributions:  decodePlayerContributions(contributions),
-		})
-	}
-	return &instants
 }
 
 func GetTeamDetailsById(teamId int64, isOwner bool, dbCtx *DatabaseContext) (*TeamDetails, error) {

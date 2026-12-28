@@ -49,7 +49,8 @@ season was simulated with the real engine: 2,790 league matches and 280 cup ties
 - Scheduling a maintenance window for later, or warning players in advance.
 - **Storing a match's instants in one row instead of about 95.** Measured on the same data: 99 MB
   became 12 MB (8 times less) with nothing lost, because Postgres only compresses rows over about
-  2 kB. All reads already load the whole match. It tackles the cause and deserves its own change.
+  2 kB. All reads already load the whole match. It tackles the cause and has its own change:
+  `store-instants-in-one-row`.
 
 ## Owner decisions
 

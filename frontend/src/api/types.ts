@@ -2642,7 +2642,7 @@ export interface MaintenanceTask {
   kind: 'cleanup' | 'compact'
   status: 'queued' | 'running' | 'done' | 'failed' | 'cancelled'
   progress: {
-    archived?: { leagueMatches: number; cupTies: number; friendlies: number; instants: number }
+    archived?: { leagueMatches: number; cupTies: number; friendlies: number }
     notifications?: number
     sessions?: number
     tablesDone?: number

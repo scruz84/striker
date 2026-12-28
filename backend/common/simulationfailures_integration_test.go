@@ -284,7 +284,7 @@ func TestSaveLeagueMatchResultTx_ReplacesLeftoverEventsAndInstants(t *testing.T)
 	// What an earlier failed attempt of the previous build left behind.
 	f.exec(`INSERT INTO match_events (match_id, event_type, team_owner, other_team, minute) VALUES ($1, $2, $3, $4, 5), ($1, $2, $3, $4, 6)`,
 		matchId, GOAL, f.home, f.away)
-	f.exec(`INSERT INTO match_instants (match_id, minute) VALUES ($1, 1), ($1, 2), ($1, 3)`, matchId)
+	f.exec(`INSERT INTO match_instants (match_id, instants) VALUES ($1, '[{"minute":1},{"minute":2},{"minute":3}]')`, matchId)
 
 	result := MatchResult{HomeGoals: 1, Events: []Event{goalEvent(f.home, f.away, 30, 1)}, Instants: []MatchInstant{{Minute: 1}, {Minute: 2}}}
 	if err := SaveLeagueMatchResultTx(f.dbCtx, matchId, f.leagueId, f.home, f.away, result); err != nil {
@@ -297,7 +297,7 @@ func TestSaveLeagueMatchResultTx_ReplacesLeftoverEventsAndInstants(t *testing.T)
 	if minute := f.count(`SELECT minute FROM match_events WHERE match_id = $1`, matchId); minute != 30 {
 		t.Errorf("the stored event is minute %d, want the new one at 30", minute)
 	}
-	if instants := f.count(`SELECT count(*) FROM match_instants WHERE match_id = $1`, matchId); instants != 2 {
+	if instants := f.count(`SELECT json_array_length(instants::json) FROM match_instants WHERE match_id = $1`, matchId); instants != 2 {
 		t.Errorf("%d instants after the save, want exactly the new set of 2", instants)
 	}
 }

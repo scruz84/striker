@@ -18,7 +18,7 @@ import (
 const InstantArchiveMaxKeepSeasons = 10
 
 // InstantArchiveBatch is how many fixtures one archive statement handles, so each statement's
-// transaction (about 96 instant rows per fixture) stays short.
+// transaction stays short.
 const InstantArchiveBatch = 200
 
 var ErrInvalidInstantArchiveKeepSeasons = errors.New("seasons kept must be between 0 and 10")
@@ -92,7 +92,7 @@ var (
 )
 
 // Each archive statement flags a batch of eligible fixtures archived and deletes their instants in
-// one statement, returning how many fixtures it flagged and how many instant rows it deleted. Rows
+// one statement, returning how many fixtures it flagged. Rows
 // another replica holds are skipped, so concurrent passes split the work. In the league and cup
 // statements $1 is the seasons kept and $2 the batch size.
 
@@ -103,8 +103,8 @@ var ArchiveLeagueMatchInstantsStmtSql = "WITH batch AS (" +
 	"SELECT m.match_id FROM matches m JOIN leagues l ON l.league_id = m.league_id JOIN countries c ON c.name = l.country " +
 	"WHERE m.played AND NOT m.instants_archived AND m.season <= c.current_season - 1 - $1 AND " + leagueMatchNotLiveSql + " " +
 	"ORDER BY m.match_id LIMIT $2 FOR UPDATE OF m SKIP LOCKED) RETURNING match_id), " +
-	"del AS (DELETE FROM match_instants WHERE match_id IN (SELECT match_id FROM batch) RETURNING 1) " +
-	"SELECT (SELECT count(*) FROM batch), (SELECT count(*) FROM del)"
+	"del AS (DELETE FROM match_instants WHERE match_id IN (SELECT match_id FROM batch)) " +
+	"SELECT count(*) FROM batch"
 
 // ArchiveCupTieInstantsStmtSql: played ties of completed cups. A domestic cup or playoff counts
 // its country's season, a regional or international cup its edition against its region's newest.
@@ -115,8 +115,8 @@ var ArchiveCupTieInstantsStmtSql = "WITH batch AS (" +
 	"(cu.country IS NOT NULL AND cu.season <= c.current_season - 1 - $1) OR " +
 	"(cu.region IS NOT NULL AND cu.season <= (SELECT max(r.season) FROM cups r WHERE r.region = cu.region) - 1 - $1)) AND " + cupTieNotLiveSql + " " +
 	"ORDER BY ct.tie_id LIMIT $2 FOR UPDATE OF ct SKIP LOCKED) RETURNING tie_id), " +
-	"del AS (DELETE FROM cup_tie_instants WHERE tie_id IN (SELECT tie_id FROM batch) RETURNING 1) " +
-	"SELECT (SELECT count(*) FROM batch), (SELECT count(*) FROM del)"
+	"del AS (DELETE FROM cup_tie_instants WHERE tie_id IN (SELECT tie_id FROM batch)) " +
+	"SELECT count(*) FROM batch"
 
 // FriendlyArchiveCutoffsStmtSql is, per country, the first league kickoff of its oldest kept
 // season (current season - kept): a friendly its clubs hosted before it is archived. A country
@@ -134,8 +134,8 @@ var ArchiveFriendlyInstantsStmtSql = "WITH batch AS (" +
 	"JOIN unnest($2::varchar[], $3::timestamptz[]) AS cut(country, start_at) ON cut.country = t.country " +
 	"WHERE f.played AND NOT f.instants_archived AND f.match_date < cut.start_at AND " + friendlyNotLiveSql + " " +
 	"ORDER BY f.match_id LIMIT $1 FOR UPDATE OF f SKIP LOCKED) RETURNING match_id), " +
-	"del AS (DELETE FROM friendly_instants WHERE match_id IN (SELECT match_id FROM batch) RETURNING 1) " +
-	"SELECT (SELECT count(*) FROM batch), (SELECT count(*) FROM del)"
+	"del AS (DELETE FROM friendly_instants WHERE match_id IN (SELECT match_id FROM batch)) " +
+	"SELECT count(*) FROM batch"
 
 // ArchiveExpiredFriendlyInstantsStmtSql: played club friendlies that kicked off more than $1 days
 // ago. National-team friendlies and World Cup group matches (a national team at home) are few and
@@ -147,8 +147,8 @@ const ArchiveExpiredFriendlyInstantsStmtSql = "WITH batch AS (" +
 	"WHERE f.played AND NOT f.instants_archived AND f.match_date < now() - make_interval(days => $1::int) " +
 	"AND NOT t.is_national_team " +
 	"ORDER BY f.match_date LIMIT $2 FOR UPDATE OF f SKIP LOCKED) RETURNING match_id), " +
-	"del AS (DELETE FROM friendly_instants WHERE match_id IN (SELECT match_id FROM batch) RETURNING 1) " +
-	"SELECT (SELECT count(*) FROM batch), (SELECT count(*) FROM del)"
+	"del AS (DELETE FROM friendly_instants WHERE match_id IN (SELECT match_id FROM batch)) " +
+	"SELECT count(*) FROM batch"
 
 // The three statements of a cleanup of every finished match, whatever its season
 // (ArchiveAllInstants). $1 is the batch size.
@@ -157,41 +157,39 @@ var ArchiveAllLeagueMatchInstantsStmtSql = "WITH batch AS (" +
 	"UPDATE matches SET instants_archived = true WHERE match_id IN (" +
 	"SELECT m.match_id FROM matches m WHERE m.played AND NOT m.instants_archived AND " + leagueMatchNotLiveSql + " " +
 	"ORDER BY m.match_id LIMIT $1 FOR UPDATE OF m SKIP LOCKED) RETURNING match_id), " +
-	"del AS (DELETE FROM match_instants WHERE match_id IN (SELECT match_id FROM batch) RETURNING 1) " +
-	"SELECT (SELECT count(*) FROM batch), (SELECT count(*) FROM del)"
+	"del AS (DELETE FROM match_instants WHERE match_id IN (SELECT match_id FROM batch)) " +
+	"SELECT count(*) FROM batch"
 
 var ArchiveAllCupTieInstantsStmtSql = "WITH batch AS (" +
 	"UPDATE cup_ties SET instants_archived = true WHERE tie_id IN (" +
 	"SELECT ct.tie_id FROM cup_ties ct WHERE ct.played AND NOT ct.instants_archived AND " + cupTieNotLiveSql + " " +
 	"ORDER BY ct.tie_id LIMIT $1 FOR UPDATE OF ct SKIP LOCKED) RETURNING tie_id), " +
-	"del AS (DELETE FROM cup_tie_instants WHERE tie_id IN (SELECT tie_id FROM batch) RETURNING 1) " +
-	"SELECT (SELECT count(*) FROM batch), (SELECT count(*) FROM del)"
+	"del AS (DELETE FROM cup_tie_instants WHERE tie_id IN (SELECT tie_id FROM batch)) " +
+	"SELECT count(*) FROM batch"
 
 var ArchiveAllFriendlyInstantsStmtSql = "WITH batch AS (" +
 	"UPDATE friendly_matches SET instants_archived = true WHERE match_id IN (" +
 	"SELECT f.match_id FROM friendly_matches f WHERE f.played AND NOT f.instants_archived AND " + friendlyNotLiveSql + " " +
 	"ORDER BY f.match_date LIMIT $1 FOR UPDATE OF f SKIP LOCKED) RETURNING match_id), " +
-	"del AS (DELETE FROM friendly_instants WHERE match_id IN (SELECT match_id FROM batch) RETURNING 1) " +
-	"SELECT (SELECT count(*) FROM batch), (SELECT count(*) FROM del)"
+	"del AS (DELETE FROM friendly_instants WHERE match_id IN (SELECT match_id FROM batch)) " +
+	"SELECT count(*) FROM batch"
 
-// InstantArchiveResult counts what one pass archived: fixtures per kind and instant rows deleted.
+// InstantArchiveResult counts the fixtures of each kind one pass archived.
 type InstantArchiveResult struct {
 	LeagueMatches int64 `json:"leagueMatches"`
 	CupTies       int64 `json:"cupTies"`
 	Friendlies    int64 `json:"friendlies"`
-	Instants      int64 `json:"instants"`
 }
 
-// archiveBatches runs one archive statement until a batch flags no fixture, adding to the totals.
+// archiveBatches runs one archive statement until a batch flags no fixture, adding to the total.
 // onBatch, when set, runs after each batch and stops the pass by returning an error.
-func archiveBatches(dbCtx *DatabaseContext, stmt string, fixtures *int64, instants *int64, onBatch func() error, args ...any) error {
+func archiveBatches(dbCtx *DatabaseContext, stmt string, fixtures *int64, onBatch func() error, args ...any) error {
 	for {
-		var flagged, deleted int64
-		if err := dbCtx.Db.QueryRow(stmt, args...).Scan(&flagged, &deleted); err != nil {
+		var flagged int64
+		if err := dbCtx.Db.QueryRow(stmt, args...).Scan(&flagged); err != nil {
 			return err
 		}
 		*fixtures += flagged
-		*instants += deleted
 		if flagged == 0 {
 			return nil
 		}
@@ -239,17 +237,17 @@ func ArchiveOldInstantsWithProgress(dbCtx *DatabaseContext, keepSeasons int, onB
 	if keepSeasons < 0 || keepSeasons > InstantArchiveMaxKeepSeasons {
 		return res, ErrInvalidInstantArchiveKeepSeasons
 	}
-	if err := archiveBatches(dbCtx, ArchiveLeagueMatchInstantsStmtSql, &res.LeagueMatches, &res.Instants, after, keepSeasons, InstantArchiveBatch); err != nil {
+	if err := archiveBatches(dbCtx, ArchiveLeagueMatchInstantsStmtSql, &res.LeagueMatches, after, keepSeasons, InstantArchiveBatch); err != nil {
 		return res, err
 	}
-	if err := archiveBatches(dbCtx, ArchiveCupTieInstantsStmtSql, &res.CupTies, &res.Instants, after, keepSeasons, InstantArchiveBatch); err != nil {
+	if err := archiveBatches(dbCtx, ArchiveCupTieInstantsStmtSql, &res.CupTies, after, keepSeasons, InstantArchiveBatch); err != nil {
 		return res, err
 	}
 	countries, cutoffs, err := friendlyArchiveCutoffs(dbCtx, keepSeasons)
 	if err != nil || len(countries) == 0 {
 		return res, err
 	}
-	err = archiveBatches(dbCtx, ArchiveFriendlyInstantsStmtSql, &res.Friendlies, &res.Instants, after, InstantArchiveBatch, countries, cutoffs)
+	err = archiveBatches(dbCtx, ArchiveFriendlyInstantsStmtSql, &res.Friendlies, after, InstantArchiveBatch, countries, cutoffs)
 	return res, err
 }
 
@@ -267,20 +265,20 @@ func (res *InstantArchiveResult) reportTo(onBatch func(InstantArchiveResult) err
 func ArchiveAllInstants(dbCtx *DatabaseContext, onBatch func(InstantArchiveResult) error) (InstantArchiveResult, error) {
 	var res InstantArchiveResult
 	after := res.reportTo(onBatch)
-	if err := archiveBatches(dbCtx, ArchiveAllLeagueMatchInstantsStmtSql, &res.LeagueMatches, &res.Instants, after, InstantArchiveBatch); err != nil {
+	if err := archiveBatches(dbCtx, ArchiveAllLeagueMatchInstantsStmtSql, &res.LeagueMatches, after, InstantArchiveBatch); err != nil {
 		return res, err
 	}
-	if err := archiveBatches(dbCtx, ArchiveAllCupTieInstantsStmtSql, &res.CupTies, &res.Instants, after, InstantArchiveBatch); err != nil {
+	if err := archiveBatches(dbCtx, ArchiveAllCupTieInstantsStmtSql, &res.CupTies, after, InstantArchiveBatch); err != nil {
 		return res, err
 	}
-	err := archiveBatches(dbCtx, ArchiveAllFriendlyInstantsStmtSql, &res.Friendlies, &res.Instants, after, InstantArchiveBatch)
+	err := archiveBatches(dbCtx, ArchiveAllFriendlyInstantsStmtSql, &res.Friendlies, after, InstantArchiveBatch)
 	return res, err
 }
 
 // ArchiveExpiredFriendlyInstants deletes the instants of every played club friendly (national
 // teams aside) that kicked off more than keepDays days ago, batch by batch. keepDays 0 deletes
-// nothing. Safe to run on several replicas at once. It returns the friendlies archived and the
-// instant rows deleted, even when it stops on an error.
+// nothing. Safe to run on several replicas at once. It returns the friendlies archived,
+// even when it stops on an error.
 func ArchiveExpiredFriendlyInstants(dbCtx *DatabaseContext, keepDays int) (InstantArchiveResult, error) {
 	var res InstantArchiveResult
 	if keepDays < 0 || keepDays > FriendlyInstantMaxKeepDays {
@@ -289,6 +287,6 @@ func ArchiveExpiredFriendlyInstants(dbCtx *DatabaseContext, keepDays int) (Insta
 	if keepDays == 0 {
 		return res, nil
 	}
-	err := archiveBatches(dbCtx, ArchiveExpiredFriendlyInstantsStmtSql, &res.Friendlies, &res.Instants, nil, keepDays, InstantArchiveBatch)
+	err := archiveBatches(dbCtx, ArchiveExpiredFriendlyInstantsStmtSql, &res.Friendlies, nil, keepDays, InstantArchiveBatch)
 	return res, err
 }

@@ -60,6 +60,14 @@ docker compose pull          # or change STRIKER_TAG first
 docker compose up -d         # recreates only the containers whose image changed
 ```
 
+Upgrading from a version that stored a row per minute of every match converts those tables on the first
+start (`init132_instants_one_row.sql`): about 5 seconds per 400 MB on a fast disk, during which no match can
+be saved. Versions from before it cannot use the converted tables:
+
+- Take a database backup first if you may want to roll back.
+- With engines on several machines, stop every old one before starting the new version. A match an old
+  engine fails to save is retried after 10 minutes, but after three failures it is settled 0-0.
+
 Compose keeps using the image it already has until you `pull`; `up` alone never fetches a newer
 `latest`. After a local `--build`, the local image carries the published name, so run
 `docker compose pull` to go back to the published one.

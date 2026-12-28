@@ -172,7 +172,8 @@ schedules - see "World management" below).
 `PUT instant-archive` (`{"enabled": bool, "keepSeasons": 0-10}`) turns on the season archive
 (off by default, Rules tab in the admin web). While it is on, the daily `instant_archive` engine
 job (04:41 UTC) deletes the per-minute instants of every fixture older than the finished seasons
-kept, in batches of 200 fixtures. Results, events, ratings and lineups stay, and deleted instants
+kept, in batches of 200 fixtures (a fixture's instants are one compressed row, about 14 kB for a match:
+see `common/matchinstants.go`). Results, events, ratings and lineups stay, and deleted instants
 are never restored (see `openspec/specs/match-data-retention`). Postgres reuses the freed space
 for new rows, so the instants tables stop growing, but the files on disk only shrink after
 compacting them, which locks each table while it runs: see "Maintenance mode" below.

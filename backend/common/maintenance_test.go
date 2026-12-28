@@ -50,6 +50,19 @@ func TestMaintenanceWatcher_State(t *testing.T) {
 	}
 }
 
+func TestRecoverableLargeBytes(t *testing.T) {
+	// 3882 chunks fit in 971 pages, what compacting a season's instants gave.
+	for _, tc := range []struct {
+		pages  int64
+		chunks float64
+		want   int64
+	}{{4688, 3882, 3717}, {971, 3882, 0}, {900, 3882, 0}, {4688, -1, 0}, {0, 0, 0}, {10, 0, 10}} {
+		if got := recoverableLargeBytes(tc.pages*pageBytes, tc.chunks); got != tc.want*pageBytes {
+			t.Errorf("%d pages with %g chunks: %d bytes recoverable, want %d pages", tc.pages, tc.chunks, got, tc.want)
+		}
+	}
+}
+
 func TestRecoverableBytes(t *testing.T) {
 	const mb = 1 << 20
 	for name, tc := range map[string]struct {

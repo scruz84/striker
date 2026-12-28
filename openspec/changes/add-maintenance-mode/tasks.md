@@ -1,6 +1,6 @@
 # Tasks
 
-1 (storage), 2 (mode) and 3 (tasks) ship together. Storing a match's instants in one row is a separate change.
+1 (storage), 2 (mode) and 3 (tasks) ship together. Storing a match's instants in one row is the change `store-instants-in-one-row`.
 
 ## 1. Storage information
 

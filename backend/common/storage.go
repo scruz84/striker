@@ -61,10 +61,13 @@ type TableStorage struct {
 }
 
 // GetTableStorageStmtSql returns, per table: its name, size with indexes, size of its rows' pages,
-// estimated rows (-1 when never analyzed) and average bytes of a row's columns.
+// estimated rows (-1 when never analyzed), average bytes of a row's columns, and the pages and chunks
+// (-1 when never vacuumed) of the values too large to sit in their row, which Postgres keeps apart: for
+// the instants, nearly everything.
 const GetTableStorageStmtSql = "SELECT c.relname, pg_total_relation_size(c.oid), pg_relation_size(c.oid), c.reltuples::float8, " +
-	"COALESCE((SELECT sum(s.avg_width * (1 - s.null_frac)) FROM pg_stats s WHERE s.schemaname = n.nspname AND s.tablename = c.relname), 0)::float8 " +
-	"FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace " +
+	"COALESCE((SELECT sum(s.avg_width * (1 - s.null_frac)) FROM pg_stats s WHERE s.schemaname = n.nspname AND s.tablename = c.relname), 0)::float8, " +
+	"COALESCE(pg_relation_size(large.oid), 0), COALESCE(large.reltuples, 0)::float8 " +
+	"FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace LEFT JOIN pg_class large ON large.oid = c.reltoastrelid " +
 	"WHERE c.relkind = 'r' AND n.nspname = current_schema()"
 
 // Postgres's storage layout: pages of 8 KB with a 24-byte header, rows with a 24-byte header padded
@@ -74,6 +77,8 @@ const (
 	pageHeaderBytes = 24
 	rowHeaderBytes  = 24
 	rowPointerBytes = 4
+	// largeChunksPerPage is how many full chunks of a large value fit in a page.
+	largeChunksPerPage = 4
 )
 
 // recoverableBytes estimates the part of a table's pages its rows do not need.
@@ -86,6 +91,15 @@ func recoverableBytes(heapBytes int64, rows, rowDataBytes float64) int64 {
 	return max(0, heapBytes-needed)
 }
 
+// recoverableLargeBytes is recoverableBytes for the values kept apart. It counts every chunk as full, so
+// it errs on the low side.
+func recoverableLargeBytes(bytes int64, chunks float64) int64 {
+	if chunks < 0 {
+		return 0 // never vacuumed
+	}
+	return max(0, bytes-int64(math.Ceil(chunks/largeChunksPerPage))*pageBytes)
+}
+
 // GetTableStorage returns every table's storage, the most recoverable space first.
 func GetTableStorage(ctx context.Context, dbCtx *DatabaseContext) ([]TableStorage, error) {
 	rows, err := dbCtx.Db.QueryContext(ctx, GetTableStorageStmtSql)
@@ -96,14 +110,14 @@ func GetTableStorage(ctx context.Context, dbCtx *DatabaseContext) ([]TableStorag
 	var tables []TableStorage
 	for rows.Next() {
 		var t TableStorage
-		var heap int64
-		var count, width float64
-		if err := rows.Scan(&t.Table, &t.Bytes, &heap, &count, &width); err != nil {
+		var heap, large int64
+		var count, width, chunks float64
+		if err := rows.Scan(&t.Table, &t.Bytes, &heap, &count, &width, &large, &chunks); err != nil {
 			return nil, err
 		}
 		t.Category = storageCategory(t.Table)
 		if !slices.Contains(neverCompacted, t.Table) {
-			t.Recoverable = recoverableBytes(heap, count, width)
+			t.Recoverable = recoverableBytes(heap, count, width) + recoverableLargeBytes(large, chunks)
 		}
 		tables = append(tables, t)
 	}

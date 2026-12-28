@@ -142,6 +142,10 @@ Every day the engine SHALL delete transfer offer log rows older than 30 days. Th
 
 ## Code map
 
+- Storage of the instants: `backend/common/matchinstants.go` (`instantsTable`, `GetMatchInstants`,
+  `GetCupTieInstants`, `GetFriendlyInstants`), written by `replaceMatchEventsTx`
+  (`common/matchresult.go`); conversion from a row per minute:
+  `resources/sql/init132_instants_one_row.sql`; test `TestInstantsOneRowMigration`.
 - Setting and archive: `backend/common/instantarchive.go` (`InstantArchiveSettings`,
   `Get/SetInstantArchiveSettings`, `ArchiveOldInstants`, the `Archive*InstantsStmtSql` batches,
   `FriendlyArchiveCutoffsStmtSql`, `InstantArchiveBatch`).

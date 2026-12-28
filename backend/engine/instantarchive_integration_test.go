@@ -68,7 +68,7 @@ func instantArchiveJobEnv(t *testing.T) (*common.DatabaseContext, *sql.DB, func(
 		t.Helper()
 		id := must(`INSERT INTO matches (league_id, season, match_date, home_team_id, away_team_id, played)
 			VALUES ($1, 1, now() - interval '400 days', $2, $3, true) RETURNING match_id`, league, home, away)
-		if _, err := db.Exec(`INSERT INTO match_instants (match_id, minute) VALUES ($1, 1)`, id); err != nil {
+		if _, err := db.Exec(`INSERT INTO match_instants (match_id, instants) VALUES ($1, '[{"minute":1}]')`, id); err != nil {
 			t.Fatal(err)
 		}
 		return id
@@ -77,7 +77,7 @@ func instantArchiveJobEnv(t *testing.T) (*common.DatabaseContext, *sql.DB, func(
 		t.Helper()
 		id := must(`INSERT INTO friendly_matches (home_team_id, away_team_id, match_date, played) VALUES ($1, $2, $3, true) RETURNING match_id`,
 			home, away, time.Now().Add(-age))
-		if _, err := db.Exec(`INSERT INTO friendly_instants (match_id, minute) VALUES ($1, 1)`, id); err != nil {
+		if _, err := db.Exec(`INSERT INTO friendly_instants (match_id, instants) VALUES ($1, '[{"minute":1}]')`, id); err != nil {
 			t.Fatal(err)
 		}
 		return id

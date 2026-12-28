@@ -382,8 +382,8 @@ func TestMaintenanceCleanup(t *testing.T) {
 		w.expectMatch(id, season, true)
 	}
 	for name, id := range map[string]int64{"live": live, "pending effects": pending, "unplayed": unplayed} {
-		if n := w.scan(`SELECT count(*) FROM match_instants WHERE match_id = $1`, id); n != archiveTestMinutes {
-			t.Errorf("the %s match has %d instants, want all of them", name, n)
+		if n := w.scan(`SELECT count(*) FROM match_instants WHERE match_id = $1`, id); n != 1 {
+			t.Errorf("the %s match has %d rows of instants, want 1", name, n)
 		}
 	}
 	if n := w.scan(`SELECT (SELECT count(*) FROM cup_tie_instants WHERE tie_id = $1) + (SELECT count(*) FROM friendly_instants WHERE match_id = $2)`, tie, friendly); n != 0 {
@@ -397,20 +397,28 @@ func TestMaintenanceCleanup(t *testing.T) {
 	if w.scan(`SELECT count(*) FROM http_sessions WHERE id = $1`, expired) != 0 || w.scan(`SELECT count(*) FROM http_sessions WHERE id = $1`, valid) != 1 {
 		t.Error("want the expired session deleted and the valid one kept")
 	}
-	if progress.Archived == nil || progress.Archived.LeagueMatches < 2 || progress.Archived.Instants < 6 || progress.Notifications < 1 || progress.Sessions < 1 {
+	if progress.Archived == nil || progress.Archived.LeagueMatches < 2 || progress.Notifications < 1 || progress.Sessions < 1 {
 		t.Errorf("progress %+v does not count what was deleted", progress)
 	}
 }
 
-// bloatedInstants fills friendly_instants of one friendly with about 25 MB and deletes most of it.
-func (w *archiveWorld) bloatedInstants() (match int64, rows int64) {
+// bloatedInstants stores 25 MB of instants of one friendly and then those of another, and replaces the
+// first ones with a few bytes. It returns the length of every friendly's instants.
+func (w *archiveWorld) bloatedInstants() (length int64) {
 	w.t.Helper()
 	_, _, home, away := w.country(5)
-	match = w.friendly(home, away, time.Now().Add(-24*time.Hour))
-	w.exec(`INSERT INTO friendly_instants (match_id, minute, player_contributions)
-		SELECT $1::bigint, 100 + g, jsonb_build_object('h', repeat(md5(g::text), 30)) FROM generate_series(1, 25000) g`, match)
-	w.exec(`DELETE FROM friendly_instants WHERE match_id = $1 AND minute > 2000`, match)
-	return match, w.scan(`SELECT count(*) FROM friendly_instants WHERE match_id = $1`, match)
+	match := w.friendly(home, away, time.Now().Add(-24*time.Hour))
+	// Random hexadecimal text, which hardly compresses.
+	const fill = `UPDATE friendly_instants SET instants = (SELECT string_agg(md5(random()::text), '') FROM generate_series(1, $2::int)) WHERE match_id = $1`
+	w.exec(fill, match, 800_000)
+	w.exec(fill, w.friendly(home, away, time.Now().Add(-24*time.Hour)), 1_000)
+	w.exec(`UPDATE friendly_instants SET instants = $2 WHERE match_id = $1`, match, testInstants)
+	return w.instantsLength()
+}
+
+func (w *archiveWorld) instantsLength() int64 {
+	w.t.Helper()
+	return w.scan(`SELECT COALESCE(sum(length(instants)), 0) FROM friendly_instants`)
 }
 
 // maintenance-mode "Compact database" and "Storage information": the space a deletion left is
@@ -418,8 +426,8 @@ func (w *archiveWorld) bloatedInstants() (match int64, rows int64) {
 // left out, and it goes on past the set end.
 func TestMaintenanceCompact(t *testing.T) {
 	w := maintenanceWorld(t)
-	match, rows := w.bloatedInstants()
-	w.exec(`ANALYZE friendly_instants`)
+	length := w.bloatedInstants()
+	w.exec(`VACUUM (ANALYZE) friendly_instants`)
 	storage := func() TableStorage {
 		t.Helper()
 		tables, err := GetTableStorage(context.Background(), w.dbCtx)
@@ -479,8 +487,8 @@ func TestMaintenanceCompact(t *testing.T) {
 	if after := storage(); after.Bytes > before.Bytes/2 || after.Recoverable >= CompactMinRecoverableBytes {
 		t.Errorf("after: %+v, before: %+v", after, before)
 	}
-	if n := w.scan(`SELECT count(*) FROM friendly_instants WHERE match_id = $1`, match); n != rows {
-		t.Errorf("%d rows after compacting, want %d", n, rows)
+	if n := w.instantsLength(); n != length {
+		t.Errorf("%d bytes of instants after compacting, want %d", n, length)
 	}
 }
 
@@ -559,15 +567,15 @@ func TestMaintenanceCompact_AdminCancels(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			w := maintenanceWorld(t)
 			w.start(30)
-			rows := w.scan(`SELECT count(*) FROM friendly_instants`)
+			length := w.instantsLength()
 			id, _, done := w.startBlockedCompaction()
 			if err := cancel(w.dbCtx, id); err != nil {
 				t.Fatal(err)
 			}
 			waitFor(t, done)
 			w.expectStatus(id, MaintenanceTaskCancelled)
-			if n := w.scan(`SELECT count(*) FROM friendly_instants`); n != rows {
-				t.Errorf("%d rows after cancelling, want %d", n, rows)
+			if n := w.instantsLength(); n != length {
+				t.Errorf("%d bytes of instants after cancelling, want %d", n, length)
 			}
 			if active := w.maintenance().Active; active != (name == "task") {
 				t.Errorf("maintenance active = %v after cancelling the %s", active, name)

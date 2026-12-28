@@ -496,7 +496,7 @@ function TaskProgress({ task }: { task: MaintenanceTask }) {
   if (task.kind === 'cleanup') {
     if (p.archived) {
       const matches = p.archived.leagueMatches + p.archived.cupTies + p.archived.friendlies
-      lines.push(t('admin.cleanup.resultInstants', { matches: formatNumber(matches), rows: formatNumber(p.archived.instants) }))
+      lines.push(t('admin.cleanup.resultInstants', { matches: formatNumber(matches) }))
     }
     if (p.notifications) lines.push(t('admin.cleanup.resultNotifications', { rows: formatNumber(p.notifications) }))
     if (p.sessions) lines.push(t('admin.cleanup.resultSessions', { rows: formatNumber(p.sessions) }))

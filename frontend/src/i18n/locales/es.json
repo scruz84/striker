@@ -2402,7 +2402,7 @@
       "confirmNotifications": "Las notificaciones leídas de hace más de 30 días.",
       "confirmSessions": "Las sesiones web caducadas.",
       "confirmIrreversible": "Lo borrado no se puede recuperar.",
-      "resultInstants": "Detalle de {{matches}} partidos borrado ({{rows}} registros)",
+      "resultInstants": "Detalle de {{matches}} partidos borrado",
       "resultNotifications": "{{rows}} notificaciones borradas",
       "resultSessions": "{{rows}} sesiones borradas",
       "resultNothing": "No había nada que borrar"
