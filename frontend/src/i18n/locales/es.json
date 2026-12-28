@@ -2359,7 +2359,7 @@
     "maintenanceTasks": {
       "title": "Operaciones",
       "description": "Se hacen en segundo plano y de una en una, en el orden en que las pides. Puedes cerrar esta página.",
-      "closed": "Inicia el mantenimiento para poder limpiar o compactar.",
+      "closed": "Inicia antes el modo mantenimiento, más arriba en esta página, para poder limpiar o compactar.",
       "overdue": "El tiempo ha terminado: no se pueden añadir más operaciones salvo que cambies el final.",
       "list": "Últimas operaciones",
       "queued": "Operación añadida.",
@@ -2411,7 +2411,6 @@
       "title": "Compactar la base de datos",
       "description": "Borrar datos no reduce lo que ocupan en el disco: compactar devuelve ese espacio. No cambia ningún dato.",
       "what": "Qué compactar",
-      "recommended": "Solo lo que tenga espacio que recuperar",
       "all": "Todo",
       "choose": "Elegir",
       "diskNeeded": "Puede necesitar hasta {{size}} libres en el disco mientras trabaja. Comprueba que los hay.",

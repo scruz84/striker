@@ -247,20 +247,17 @@ function ModeSection({ maintenance, readAt }: { maintenance: AdminMaintenance; r
 
 function TasksSection({ maintenance, storage }: { maintenance: AdminMaintenance; storage?: StorageInfo }) {
   const { t } = useTranslation()
-  const open = maintenance.active && !maintenance.overdue
+  // Why nothing can be queued now. Each card says it next to its button: on a phone the two do not fit
+  // on one screen, and a disabled button with no reason in sight looks broken.
+  const blocked = maintenance.overdue ? t('admin.maintenanceTasks.overdue') : maintenance.active ? undefined : t('admin.maintenanceTasks.closed')
   return (
     <AdminSection title={t('admin.maintenanceTasks.title')} description={t('admin.maintenanceTasks.description')}>
-      {!open && (
-        <Alert severity="info" sx={{ mb: 2 }}>
-          {t(maintenance.overdue ? 'admin.maintenanceTasks.overdue' : 'admin.maintenanceTasks.closed')}
-        </Alert>
-      )}
       <Grid container spacing={2}>
         <Grid size={{ xs: 12, md: 6 }}>
-          <CleanupForm open={open} />
+          <CleanupForm blocked={blocked} />
         </Grid>
         <Grid size={{ xs: 12, md: 6 }}>
-          <CompactForm open={open} storage={storage} />
+          <CompactForm blocked={blocked} storage={storage} />
         </Grid>
       </Grid>
       {maintenance.tasks.length > 0 && (
@@ -281,7 +278,15 @@ function TasksSection({ maintenance, storage }: { maintenance: AdminMaintenance;
 
 type CleanupInstants = '' | 'seasons' | 'all'
 
-function CleanupForm({ open }: { open: boolean }) {
+function BlockedNotice({ reason }: { reason?: string }) {
+  return reason ? (
+    <Alert severity="warning" sx={{ width: '100%' }}>
+      {reason}
+    </Alert>
+  ) : null
+}
+
+function CleanupForm({ blocked }: { blocked?: string }) {
   const { t } = useTranslation()
   const confirm = useConfirm()
   const feedback = useAdminFeedback()
@@ -330,7 +335,7 @@ function CleanupForm({ open }: { open: boolean }) {
       submitLabel={t('admin.cleanup.submit')}
       onSubmit={() => void handleSubmit()}
       pending={queue.isPending}
-      invalid={!open || badKeep || (instants === '' && !notifications && !sessions)}
+      invalid={!!blocked || badKeep || (instants === '' && !notifications && !sessions)}
       errorText={badKeep ? t('admin.instantArchive.rangeError') : undefined}
       color="error"
     >
@@ -364,25 +369,22 @@ function CleanupForm({ open }: { open: boolean }) {
           label={t('admin.cleanup.sessions')}
         />
       </FormGroup>
+      <BlockedNotice reason={blocked} />
     </SettingCard>
   )
 }
 
-function CompactForm({ open, storage }: { open: boolean; storage?: StorageInfo }) {
+function CompactForm({ blocked, storage }: { blocked?: string; storage?: StorageInfo }) {
   const { t } = useTranslation()
   const confirm = useConfirm()
   const feedback = useAdminFeedback()
   const queue = useQueueMaintenanceTask()
-  const [what, setWhat] = useState<'recommended' | 'all' | 'choose'>('recommended')
+  const [what, setWhat] = useState<'all' | 'choose'>('all')
   const [chosen, setChosen] = useState<StorageCategory[]>([])
 
-  // No category stands for the tables with space to recover.
-  const categories: StorageCategory[] = { recommended: [], all: COMPACTABLE, choose: chosen }[what]
+  const categories = what === 'all' ? COMPACTABLE : chosen
   // Each table is written again before the old copy goes, so the largest one says how much room it takes.
-  const diskNeeded =
-    what === 'recommended'
-      ? (storage?.recommendedLargestTable ?? 0)
-      : Math.max(0, ...(storage?.categories ?? []).filter((c) => categories.includes(c.category)).map((c) => c.largestTable))
+  const diskNeeded = Math.max(0, ...(storage?.categories ?? []).filter((c) => categories.includes(c.category)).map((c) => c.largestTable))
 
   const handleSubmit = async () => {
     const ok = await confirm({
@@ -405,12 +407,11 @@ function CompactForm({ open, storage }: { open: boolean; storage?: StorageInfo }
       submitLabel={t('admin.compact.submit')}
       onSubmit={() => void handleSubmit()}
       pending={queue.isPending}
-      invalid={!open || (what === 'choose' && chosen.length === 0)}
+      invalid={!!blocked || (what === 'choose' && chosen.length === 0)}
     >
       <FormControl sx={{ width: '100%' }}>
         <FormLabel id="compact-what">{t('admin.compact.what')}</FormLabel>
         <RadioGroup aria-labelledby="compact-what" value={what} onChange={(event) => setWhat(event.target.value as typeof what)}>
-          <FormControlLabel value="recommended" control={<Radio size="small" />} label={t('admin.compact.recommended')} />
           <FormControlLabel value="all" control={<Radio size="small" />} label={t('admin.compact.all')} />
           <FormControlLabel value="choose" control={<Radio size="small" />} label={t('admin.compact.choose')} />
         </RadioGroup>
@@ -437,6 +438,7 @@ function CompactForm({ open, storage }: { open: boolean; storage?: StorageInfo }
           {t('admin.compact.diskNeeded', { size: formatBytes(diskNeeded) })}
         </Alert>
       )}
+      <BlockedNotice reason={blocked} />
     </SettingCard>
   )
 }

@@ -450,7 +450,7 @@ func TestMaintenanceCompact(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if info.DatabaseBytes < before.Bytes || info.Recommended < before.Recoverable || info.RecommendedLargestTable < before.Bytes {
+	if info.DatabaseBytes < before.Bytes || info.Recommended < before.Recoverable {
 		t.Errorf("storage info %+v does not cover %+v", info, before)
 	}
 

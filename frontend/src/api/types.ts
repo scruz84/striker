@@ -2627,7 +2627,6 @@ export interface StorageInfo {
   databaseBytes: number
   categories: { category: StorageCategory; bytes: number; recoverable: number; largestTable: number }[]
   recommended: number
-  recommendedLargestTable: number
   /** Null until there are two daily samples. */
   growthPerDay: number | null
   measuredAt: string

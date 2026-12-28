@@ -2365,7 +2365,7 @@
     "maintenanceTasks": {
       "title": "Operations",
       "description": "They run in the background, one at a time, in the order you ask for them. You can close this page.",
-      "closed": "Start maintenance to clean up or compact.",
+      "closed": "Start maintenance mode first, further up this page, to clean up or compact.",
       "overdue": "Time is up: no more operations can be added unless you change the end.",
       "list": "Last operations",
       "queued": "Operation added.",
@@ -2417,7 +2417,6 @@
       "title": "Compact the database",
       "description": "Deleting data does not shrink what it takes on disk: compacting gives that space back. It does not change any data.",
       "what": "What to compact",
-      "recommended": "Only what has space to recover",
       "all": "Everything",
       "choose": "Choose",
       "diskNeeded": "It may need up to {{size}} of free disk while it works. Check that it is available.",

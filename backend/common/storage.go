@@ -143,10 +143,8 @@ type CategoryStorage struct {
 type StorageInfo struct {
 	DatabaseBytes int64             `json:"databaseBytes"`
 	Categories    []CategoryStorage `json:"categories"`
-	// Recommended is what compacting only the tables worth it would free, and RecommendedLargestTable
-	// the size of the largest of them.
-	Recommended             int64 `json:"recommended"`
-	RecommendedLargestTable int64 `json:"recommendedLargestTable"`
+	// Recommended is what compacting only the tables worth it would free.
+	Recommended int64 `json:"recommended"`
 	// GrowthPerDay is the average bytes added a day over the last samples; nil with fewer than 2.
 	GrowthPerDay *int64    `json:"growthPerDay"`
 	MeasuredAt   time.Time `json:"measuredAt"`
@@ -191,7 +189,6 @@ func GetStorageInfo(ctx context.Context, dbCtx *DatabaseContext) (*StorageInfo, 
 		c.LargestTable = max(c.LargestTable, t.Bytes)
 		if t.Recoverable >= CompactMinRecoverableBytes {
 			info.Recommended += t.Recoverable
-			info.RecommendedLargestTable = max(info.RecommendedLargestTable, t.Bytes)
 		}
 	}
 	for _, category := range StorageCategories {
