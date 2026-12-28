@@ -69,7 +69,7 @@ func TestInitialize_RejectsForgedCookie(t *testing.T) {
 	}
 }
 
-// The instant archive setting and the per-country structures are admin-only: without a valid
+// The instant archive setting, the per-country structures and maintenance are admin-only: without a valid
 // session they are refused before any handler runs (openspec/specs/match-data-retention "Not an
 // admin", league-pyramid "Per-country structure").
 func TestInstantArchive_RequiresAdminSession(t *testing.T) {
@@ -81,6 +81,13 @@ func TestInstantArchive_RequiresAdminSession(t *testing.T) {
 			{http.MethodGet, "/v1/admin/countries/es/structure"},
 			{http.MethodPut, "/v1/admin/countries/es/structure"},
 			{http.MethodDelete, "/v1/admin/countries/es/structure"},
+			{http.MethodGet, "/v1/admin/storage"},
+			{http.MethodGet, "/v1/admin/maintenance"},
+			{http.MethodPost, "/v1/admin/maintenance"},
+			{http.MethodPut, "/v1/admin/maintenance"},
+			{http.MethodDelete, "/v1/admin/maintenance"},
+			{http.MethodPost, "/v1/admin/maintenance/tasks"},
+			{http.MethodDelete, "/v1/admin/maintenance/tasks/1"},
 		} {
 			if rec := do(router, tc.method, tc.path, true, cookie); rec.Code != http.StatusUnauthorized {
 				t.Errorf("%s: %s %s = %d, want 401", name, tc.method, tc.path, rec.Code)

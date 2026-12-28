@@ -53,7 +53,7 @@ export function SettingCard({
             {description}
           </Typography>
         )}
-        <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5} sx={{ alignItems: { xs: 'stretch', sm: 'flex-start' }, flexWrap: 'wrap', rowGap: 1.5 }}>
+        <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5} useFlexGap sx={{ alignItems: { xs: 'stretch', sm: 'flex-start' }, flexWrap: 'wrap', rowGap: 1.5 }}>
           {children}
           <Button type="submit" variant="contained" color={color} disabled={invalid || pending} sx={{ alignSelf: { xs: 'stretch', sm: 'flex-start' }, minHeight: 40 }}>
             {submitLabel}

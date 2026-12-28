@@ -121,7 +121,7 @@ func SaveLeagueMatchResultTx(dbCtx *DatabaseContext, matchId int64, divisionId i
 		result.FirstHalfAddedTime, result.SecondHalfAddedTime).Scan(&matchDate); err != nil {
 		return savePlayedError(err)
 	}
-	if err := replaceMatchEventsTx(tx, SimulationKindLeague, "match_events", "match_id", "match_instants", matchId, result, InsertMatchEventStmtSql, InsertMatchInstantStmtSql); err != nil {
+	if err := replaceMatchEventsTx(tx, SimulationKindLeague, "match_events", leagueInstants, matchId, result, InsertMatchEventStmtSql); err != nil {
 		return err
 	}
 
@@ -160,7 +160,7 @@ func SaveFriendlyResultTx(dbCtx *DatabaseContext, matchId int64, homeTeamId int6
 		result.FirstHalfAddedTime, result.SecondHalfAddedTime).Scan(&matchDate); err != nil {
 		return savePlayedError(err)
 	}
-	if err := replaceMatchEventsTx(tx, SimulationKindFriendly, "friendly_events", "match_id", "friendly_instants", matchId, result, InsertFriendlyEventStmtSql, InsertFriendlyInstantStmtSql); err != nil {
+	if err := replaceMatchEventsTx(tx, SimulationKindFriendly, "friendly_events", friendlyInstants, matchId, result, InsertFriendlyEventStmtSql); err != nil {
 		return err
 	}
 	// A no-op for the overwhelming majority of friendlies, which aren't a World Cup group fixture.
@@ -188,7 +188,7 @@ func SaveCupTieResultTx(dbCtx *DatabaseContext, tieId int64, wentToPenalties boo
 		result.FirstHalfAddedTime, result.SecondHalfAddedTime).Scan(&matchDate); err != nil {
 		return savePlayedError(err)
 	}
-	if err := replaceMatchEventsTx(tx, SimulationKindCup, "cup_tie_events", "tie_id", "cup_tie_instants", tieId, result, InsertCupTieEventStmtSql, InsertCupTieInstantStmtSql); err != nil {
+	if err := replaceMatchEventsTx(tx, SimulationKindCup, "cup_tie_events", cupTieInstants, tieId, result, InsertCupTieEventStmtSql); err != nil {
 		return err
 	}
 	kickoff := time.Now()
@@ -212,12 +212,11 @@ func savePlayedError(err error) error {
 // for id, then inserts result's, returning every insert error. All three event tables take the
 // same columns in the same order, the other side's players included (the defending keeper on a
 // chance - see openspec match-simulation "Defending keeper on every chance").
-func replaceMatchEventsTx(tx *sql.Tx, kind string, eventsTable string, idColumn string, instantsTable string, id int64, result MatchResult,
-	insertEventSql string, insertInstantSql string) error {
-	if _, err := tx.Exec(fmt.Sprintf("DELETE FROM %s WHERE %s = $1", eventsTable, idColumn), id); err != nil {
+func replaceMatchEventsTx(tx *sql.Tx, kind string, eventsTable string, instants instantsTable, id int64, result MatchResult, insertEventSql string) error {
+	if _, err := tx.Exec(fmt.Sprintf("DELETE FROM %s WHERE %s = $1", eventsTable, instants.idColumn), id); err != nil {
 		return err
 	}
-	if _, err := tx.Exec(fmt.Sprintf("DELETE FROM %s WHERE %s = $1", instantsTable, idColumn), id); err != nil {
+	if err := instants.replaceTx(tx, id, result.Instants); err != nil {
 		return err
 	}
 	if err := replaceMatchPlayerRatingsTx(tx, kind, id, result.PlayerRatings); err != nil {
@@ -241,22 +240,6 @@ func replaceMatchEventsTx(tx *sql.Tx, kind string, eventsTable string, idColumn 
 			teamPlayerNamesJson, otherPlayersJson, otherPlayerNamesJson, e.HomeGoals, e.AwayGoals, e.SetPiece, e.Mentality,
 			e.AddedMinute, e.AddedTime, e.ShotOutcome)
 		if err != nil {
-			return err
-		}
-	}
-
-	insertInstant, err := tx.Prepare(insertInstantSql)
-	if err != nil {
-		return err
-	}
-	defer insertInstant.Close()
-	for _, i := range result.Instants {
-		homeQuaJson, _ := json.Marshal(i.HomeQua)
-		awayQuaJson, _ := json.Marshal(i.AwayQua)
-		if _, err := insertInstant.Exec(id, i.Minute, i.HomeGoals, i.AwayGoals, homeQuaJson, awayQuaJson, i.MidfieldDiff,
-			i.HomeAttackRightDiff, i.HomeAttackLeftDiff, i.HomeAttackCenterDiff,
-			i.AwayAttackRightDiff, i.AwayAttackLeftDiff, i.AwayAttackCenterDiff, encodePlayerContributions(i.PlayerContributions),
-			i.AddedMinute); err != nil {
 			return err
 		}
 	}
@@ -349,33 +332,6 @@ func ClaimDuePostMatchEffects(dbCtx *DatabaseContext, limit int) ([]DuePostMatch
 		return due, err
 	}
 	return due, decodeErr
-}
-
-// encodePlayerContributions is the player_contributions column value of one instant: its JSON, or
-// NULL for an instant without contributions (a default result, or a test building instants by
-// hand).
-func encodePlayerContributions(contributions *InstantContributions) any {
-	if contributions == nil {
-		return nil
-	}
-	raw, err := json.Marshal(contributions)
-	if err != nil {
-		return nil
-	}
-	return string(raw)
-}
-
-// decodePlayerContributions reads an instant's player_contributions column back - nil for NULL
-// (an instant saved before init89_match_player_ratings.sql) or unreadable JSON.
-func decodePlayerContributions(raw sql.NullString) *InstantContributions {
-	if !raw.Valid || raw.String == "" {
-		return nil
-	}
-	var contributions InstantContributions
-	if err := json.Unmarshal([]byte(raw.String), &contributions); err != nil {
-		return nil
-	}
-	return &contributions
 }
 
 const DeleteMatchPlayerRatingsStmtSql = "DELETE FROM match_player_ratings WHERE kind = $1 AND match_id = $2"

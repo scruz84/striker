@@ -726,9 +726,6 @@ func GetStuckFriendlies(dbCtx *DatabaseContext) ([]FriendlyMatch, error) {
 const InsertFriendlyEventStmtSql = "INSERT INTO friendly_events (match_id, event_type, team_owner, other_team, minute, " +
 	"team_players, team_player_names, other_team_players, other_team_player_names, home_goals, away_goals, set_piece, mentality, added_minute, added_time, shot_outcome) " +
 	"VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16)"
-const InsertFriendlyInstantStmtSql = "INSERT INTO friendly_instants(match_id, minute, home_goals, away_goals, home_qua, away_qua, " +
-	"midfield_diff, homeattack_right_diff, homeattack_left_diff, homeattack_center_diff, awayattack_right_diff, awayattack_left_diff, awayattack_center_diff, player_contributions, added_minute) " +
-	"VALUES($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)"
 
 const InsertFriendlyLineupStmtSql = "INSERT INTO friendly_lineup (match_id, team_id, formation, mentality, captain_id, penalty_taker_id, free_kick_taker_id) VALUES ($1, $2, $3, $4, $5, $6, $7) " +
 	"ON CONFLICT (match_id, team_id) DO UPDATE SET formation = EXCLUDED.formation, mentality = EXCLUDED.mentality, " +
@@ -955,71 +952,6 @@ func GetFriendlyEvents(dbCtx *DatabaseContext, matchId int64) *[]Event {
 		events = append(events, event)
 	}
 	return &events
-}
-
-const GetFriendlyInstantsStmtSql = "SELECT match_id, minute, home_goals, away_goals, home_qua, away_qua, midfield_diff, " +
-	"homeattack_right_diff, homeattack_left_diff, homeattack_center_diff, awayattack_right_diff, awayattack_left_diff, awayattack_center_diff, player_contributions, " +
-	"added_minute FROM friendly_instants WHERE match_id = $1 order by minute asc, added_minute asc"
-
-// GetFriendlyInstants reads back a played friendly's per-minute zone instants (see
-// SaveFriendlyResultTx) - the friendly equivalent of GetMatchInstants.
-func GetFriendlyInstants(dbCtx *DatabaseContext, matchId int64) *[]MatchInstant {
-	rows, err := dbCtx.Db.Query(GetFriendlyInstantsStmtSql, matchId)
-	if err != nil {
-		return nil
-	}
-	defer rows.Close()
-
-	instants := make([]MatchInstant, 0)
-	for rows.Next() {
-		var instantMatchId int64
-		var minute int
-		var homeGoals int
-		var awayGoals int
-		var homeQua string
-		var awayQua string
-		var midFieldDiff float32
-		var homeAttackRightDiff float32
-		var homeAttackLeftDiff float32
-		var homeAttackCenterDiff float32
-		var awayAttackRightDiff float32
-		var awayAttackLeftDiff float32
-		var awayAttackCenterDiff float32
-		var contributions sql.NullString
-		var addedMinute int
-		if err := rows.Scan(&instantMatchId, &minute, &homeGoals, &awayGoals, &homeQua, &awayQua, &midFieldDiff,
-			&homeAttackRightDiff, &homeAttackLeftDiff, &homeAttackCenterDiff,
-			&awayAttackRightDiff, &awayAttackLeftDiff, &awayAttackCenterDiff, &contributions, &addedMinute); err != nil {
-			continue
-		}
-
-		homeTeamQua := TeamQualification{}
-		awayTeamQua := TeamQualification{}
-		if homeQua != "" {
-			_ = json.Unmarshal([]byte(homeQua), &homeTeamQua)
-		}
-		if awayQua != "" {
-			_ = json.Unmarshal([]byte(awayQua), &awayTeamQua)
-		}
-		instants = append(instants, MatchInstant{
-			MatchId:              instantMatchId,
-			Minute:               minute,
-			AddedMinute:          addedMinute,
-			HomeGoals:            homeGoals,
-			AwayGoals:            awayGoals,
-			HomeQua:              homeTeamQua,
-			AwayQua:              awayTeamQua,
-			MidfieldDiff:         midFieldDiff,
-			HomeAttackRightDiff:  homeAttackRightDiff,
-			HomeAttackLeftDiff:   homeAttackLeftDiff,
-			HomeAttackCenterDiff: homeAttackCenterDiff,
-			AwayAttackRightDiff:  awayAttackRightDiff,
-			AwayAttackLeftDiff:   awayAttackLeftDiff,
-			AwayAttackCenterDiff: awayAttackCenterDiff,
-			PlayerContributions:  decodePlayerContributions(contributions),
-		})
-	}
-	return &instants
 }
 
 // EnrichPlayedFriendly populates a played friendly's match-detail breakdown - events, per-minute

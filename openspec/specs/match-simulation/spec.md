@@ -703,8 +703,8 @@ A formation SHALL pay off when the squad has the players it needs, and no format
   and the broadcast follow the commit in `simulateMatch`, `simulateCupTie` and `simulateFriendly`.
   Default result: `engine.SettleDefaultResults` (`engine/defaultresults.go`) and
   `common.MATCH_DEFAULT_RESULT`.
-- Stored match record for every competition: per-minute instants of a cup tie are read back by
-  `common.GetCupTieInstants`, events by `common.GetFriendlyEvents` / `GetCupTieEvents`; report flavor through
+- Stored match record for every competition: per-minute instants are stored and read by
+  `common/matchinstants.go`, events by `common.GetFriendlyEvents` / `GetCupTieEvents`; report flavor through
   `common.UpdateMatchFlavor` / `UpdateCupTieFlavor` / `UpdateFriendlyFlavor` (`common/matchflavor.go`),
   all driven by `engine.updateMatchReportFlavor`; tables `cup_tie_instants` and the flavor columns of
   `cup_ties` and `friendly_matches` (`resources/sql/history/init83_match_viewer_parity.sql`).

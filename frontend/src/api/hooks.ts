@@ -1,89 +1,93 @@
 import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { getApiEndpoint } from '../config'
-import { api, ApiError, CLIENT_HEADER, CLIENT_HEADER_VALUE, isUnauthorized } from './client'
+import { api, ApiError, CLIENT_HEADER, CLIENT_HEADER_VALUE, isUnauthorized, isMaintenance } from './client'
 import { subscribeToPush, unsubscribeFromPush } from '../pushNotifications'
 import type { SupportedLanguage } from '../i18n'
 import type {
-  ClubCrest,
-  BestXi,
-  CountryLeadersCategory,
-  CountryOverview,
-  CountryPlayerLine,
-  ClubRecords,
-  LeadersCategory,
-  LeagueLeaders,
-  LeagueRecords,
-  PlayerProfile,
-  TeamSeasonStats,
-  AccountInfo,
   AcademyOverview,
+  AccountInfo,
   AdminLeagueInfo,
+  AdminMaintenance,
   AdminOverview,
   AdminUserSummary,
+  BestLineup,
+  BestXi,
+  ClubCrest,
+  ClubRecords,
   ContractRenewalOffer,
   CountryInfo,
+  CountryLeadersCategory,
   CountryLeagueDirectory,
+  CountryOverview,
+  CountryPlayerLine,
   CountryStatus,
   CupDetails,
   CupTieDetails,
   CurrentWorldCup,
-  NationalMatch,
-  NationalTeamResultsPage,
-  WorldCup,
   DevUser,
   DivisionDetails,
   FinancesResponse,
+  FinishStuckMatchesResult,
   FreeAgentListing,
   FreeAgentSigningResult,
   FriendlyChallenge,
-  FinishStuckMatchesResult,
   FriendlyMatch,
   FriendlySchedule,
-  LeagueSeasons,
-  LeagueSeasonTable,
-  LeagueTransfer,
-  Lineup,
-  LineupOrder,
-  LineupRoles,
-  LineupPosition,
-  LineupSubstitution,
-  LeagueLiveScore,
-  LiveMatchesOverview,
-  LoanListing,
-  WatchlistEntry,
-  LoggedUser,
   Group,
   GroupDetails,
   HeadToHead,
+  LeadersCategory,
+  LeagueLeaders,
+  LeagueLiveScore,
+  LeagueRecords,
+  LeagueSeasonTable,
+  LeagueSeasons,
+  LeagueTransfer,
+  Lineup,
+  LineupOrder,
+  LineupPosition,
+  LineupRating,
+  LineupRatingContext,
+  LineupRoles,
+  LineupSubstitution,
+  LiveMatchesOverview,
+  LoanListing,
+  LoggedUser,
+  MaintenanceStatus,
+  MaintenanceTaskRequest,
   MatchSchedule,
+  NationalMatch,
+  NationalTeamResultsPage,
   NotificationPreferences,
   NotificationsResponse,
+  OpponentPreview,
   PlayerDetails,
+  PlayerProfile,
+  PreContractMarketEntry,
+  PreContractOffer,
+  PreContractOfferResult,
+  RateLineupRequest,
+  ReleaseClauseResult,
   ScorerStanding,
   SearchResults,
   SeasonHistoryEntry,
   Stadium,
+  StorageInfo,
   TeamDetails,
-  OpponentPreview,
-  LineupRating,
-  RateLineupRequest,
-  BestLineup,
-  LineupRatingContext,
   TeamMatchSummary,
+  TeamPlayerEvolution,
   TeamRivalry,
-  TransferComparablesResult,
+  TeamSeasonStats,
   TierConfig,
   Trainer,
-  TeamPlayerEvolution,
+  TransferComparablesResult,
   TransferListing,
   TransferMarketStats,
   TransferOffer,
   TransferOfferResult,
-  PreContractOffer,
-  PreContractOfferResult,
-  PreContractMarketEntry,
-  ReleaseClauseResult,
+  WatchlistEntry,
   WeekMatch,
+  WorldCup,
 } from './types'
 import { MENTALITY_BALANCED } from './types'
 import type { Crest } from '../utils/crest'
@@ -168,6 +172,9 @@ export const queryKeys = {
   notifications: ['notifications'] as const,
   notificationPreferences: ['notificationPreferences'] as const,
   adminOverview: ['adminOverview'] as const,
+  adminStorage: ['adminStorage'] as const,
+  adminMaintenance: ['adminMaintenance'] as const,
+  maintenance: ['maintenance'] as const,
   adminUsers: ['adminUsers'] as const,
   adminWorldConfig: ['adminWorldConfig'] as const,
   adminCountries: ['adminCountries'] as const,
@@ -200,7 +207,7 @@ export function useMe() {
         throw error
       }
     },
-    retry: 3,
+    retry: (failures, error) => !isMaintenance(error) && failures < 3,
     staleTime: 60_000,
     refetchOnWindowFocus: true,
     refetchInterval: (query) =>
@@ -2151,5 +2158,99 @@ export function useTeamRivalries(teamId: string | undefined) {
     queryKey: queryKeys.teamRivalries(teamId ?? ''),
     queryFn: () => api.get<TeamRivalry[]>(`/v1/teams/team/${teamId}/rivalries`),
     enabled: !!teamId,
+  })
+}
+
+const MAINTENANCE_POLL_MS = 20_000
+const MAINTENANCE_ADMIN_POLL_MS = 60_000
+// Players come back spread over this long, not all in the same second.
+const MAINTENANCE_RETURN_SPREAD_MS = 10_000
+
+// Whether the game is under maintenance. Read once on load; players then learn that one started from
+// the first request it refuses (see app/queryClient.ts), admins by asking every minute. While it
+// lasts it is asked every 20 seconds, and when it ends everything else is loaded again.
+export function useMaintenance(isAdmin: boolean) {
+  const queryClient = useQueryClient()
+  return useQuery({
+    queryKey: queryKeys.maintenance,
+    queryFn: async (): Promise<MaintenanceStatus> => {
+      const status = await api.get<MaintenanceStatus>('/v1/maintenance')
+      const wasActive = queryClient.getQueryData<MaintenanceStatus>(queryKeys.maintenance)?.active
+      if (wasActive && !status.active) {
+        if (!isAdmin) {
+          await new Promise((resolve) => setTimeout(resolve, Math.random() * MAINTENANCE_RETURN_SPREAD_MS))
+        }
+        void queryClient.invalidateQueries({ predicate: (query) => query.queryKey[0] !== queryKeys.maintenance[0] })
+      }
+      return status
+    },
+    retry: false,
+    staleTime: MAINTENANCE_POLL_MS,
+    refetchOnWindowFocus: true,
+    refetchInterval: (query) => (query.state.data?.active ? MAINTENANCE_POLL_MS : isAdmin ? MAINTENANCE_ADMIN_POLL_MS : false),
+  })
+}
+
+// The database's size. The first load may be a minute old; every later one measures again.
+export function useAdminStorage() {
+  const queryClient = useQueryClient()
+  return useQuery({
+    queryKey: queryKeys.adminStorage,
+    queryFn: () => {
+      const again = queryClient.getQueryData(queryKeys.adminStorage) !== undefined
+      return api.get<StorageInfo>(`/v1/admin/storage${again ? '?fresh=true' : ''}`)
+    },
+  })
+}
+
+export function useAdminMaintenance() {
+  return useQuery({
+    queryKey: queryKeys.adminMaintenance,
+    queryFn: () => api.get<AdminMaintenance>('/v1/admin/maintenance'),
+    refetchInterval: (query) => (query.state.data?.active ? 3_000 : false),
+  })
+}
+
+/** How many matches kick off within `minutes`: the ones a maintenance that long would delay. */
+export function fetchMaintenanceFixtures(minutes: number): Promise<number> {
+  return api.get<{ fixtures: number }>(`/v1/admin/maintenance/fixtures?minutes=${minutes}`).then((r) => r.fixtures)
+}
+
+// Starting, moving the end and ending all answer with the new status.
+function useChangeMaintenance<Args>(mutationFn: (args: Args) => Promise<MaintenanceStatus>) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn,
+    onSuccess: (status) => queryClient.setQueryData(queryKeys.maintenance, status),
+    // Also after an error: another admin may have changed it meanwhile.
+    onSettled: () => queryClient.invalidateQueries({ queryKey: queryKeys.adminMaintenance }),
+  })
+}
+
+export function useStartMaintenance() {
+  return useChangeMaintenance((minutes: number) => api.post<MaintenanceStatus>('/v1/admin/maintenance', { minutes }))
+}
+
+export function useSetMaintenanceEnd() {
+  return useChangeMaintenance((minutes: number) => api.put<MaintenanceStatus>('/v1/admin/maintenance', { minutes }))
+}
+
+export function useEndMaintenance() {
+  return useChangeMaintenance<void>(() => api.delete<MaintenanceStatus>('/v1/admin/maintenance'))
+}
+
+export function useQueueMaintenanceTask() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (task: MaintenanceTaskRequest) => api.post('/v1/admin/maintenance/tasks', task),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: queryKeys.adminMaintenance }),
+  })
+}
+
+export function useCancelMaintenanceTask() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (taskId: number) => api.delete(`/v1/admin/maintenance/tasks/${taskId}`),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: queryKeys.adminMaintenance }),
   })
 }

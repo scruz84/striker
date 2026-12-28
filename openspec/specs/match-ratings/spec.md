@@ -136,8 +136,7 @@ A player's minutes in a match SHALL include every added minute he was on the pit
 - Computed once per simulated fixture in `engine.newMatchResult` (`engine/postmatch.go`), which also
   puts the rated players' ratings on the post-match payload for Form (see player-development).
 - Storage and read paths: `backend/common/matchresult.go` (`replaceMatchPlayerRatingsTx`,
-  `GetMatchPlayerRatings`, `LoadPlayerRatings`, `addRatedPlayers`, `encodePlayerContributions` /
-  `decodePlayerContributions`), called from `WeekMatchById`, `GetCupTieDetails` and
+  `GetMatchPlayerRatings`, `LoadPlayerRatings`, `addRatedPlayers`) and `common/matchinstants.go`, called from `WeekMatchById`, `GetCupTieDetails` and
   `EnrichPlayedFriendly`; table `match_player_ratings` and the `player_contributions` columns from
   `resources/sql/history/init89_match_player_ratings.sql` (stored as JSON text since
   `init117_player_contributions_as_text.sql`).

@@ -129,7 +129,7 @@ func TestStoppageTime_RoundTrips(t *testing.T) {
 	// A match stored before this change: no added-time columns written.
 	mustExec(`INSERT INTO match_events (match_id, event_type, team_owner, other_team, minute, team_players) VALUES ($1, $2, $3, $4, 90, '[7]')`,
 		oldMatchId, GOAL, teamA, teamB)
-	mustExec(`INSERT INTO match_instants (match_id, minute) VALUES ($1, 90)`, oldMatchId)
+	mustExec(`INSERT INTO match_instants (match_id, instants) VALUES ($1, '[{"minute":90}]')`, oldMatchId)
 	old := *GetMatchEvents(dbCtx, oldMatchId)
 	if len(old) != 1 || old[0].AddedMinute != 0 || old[0].AddedTime != nil {
 		t.Errorf("old event: want added minute 0 and no board, got %+v", old)

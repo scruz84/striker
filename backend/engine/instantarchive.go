@@ -65,8 +65,8 @@ func RunInstantArchive(dbCtx *common.DatabaseContext) {
 			res.LeagueMatches, res.CupTies, res.Friendlies, err)
 		return
 	}
-	log.Infof("instant archive (%d seasons kept): %d league matches, %d cup ties, %d friendlies, %d instant rows deleted in %s",
-		settings.KeepSeasons, res.LeagueMatches, res.CupTies, res.Friendlies, res.Instants, time.Since(started).Round(time.Second))
+	log.Infof("instant archive (%d seasons kept): %d league matches, %d cup ties, %d friendlies in %s",
+		settings.KeepSeasons, res.LeagueMatches, res.CupTies, res.Friendlies, time.Since(started).Round(time.Second))
 }
 
 // runFriendlyInstantExpiry deletes the instants of friendlies older than the days kept (none while
@@ -86,8 +86,8 @@ func runFriendlyInstantExpiry(dbCtx *common.DatabaseContext) {
 		log.Errorf("friendly instant expiry stopped after %d friendlies: %s", res.Friendlies, err)
 		return
 	}
-	log.Infof("friendly instant expiry (%d days kept): %d friendlies, %d instant rows deleted in %s",
-		keepDays, res.Friendlies, res.Instants, time.Since(started).Round(time.Second))
+	log.Infof("friendly instant expiry (%d days kept): %d friendlies in %s",
+		keepDays, res.Friendlies, time.Since(started).Round(time.Second))
 }
 
 // runLogRetention deletes team-level ledger rows older than common.LedgerRetention and offer log

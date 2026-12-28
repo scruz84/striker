@@ -172,11 +172,11 @@ schedules - see "World management" below).
 `PUT instant-archive` (`{"enabled": bool, "keepSeasons": 0-10}`) turns on the season archive
 (off by default, Rules tab in the admin web). While it is on, the daily `instant_archive` engine
 job (04:41 UTC) deletes the per-minute instants of every fixture older than the finished seasons
-kept, in batches of 200 fixtures. Results, events, ratings and lineups stay, and deleted instants
+kept, in batches of 200 fixtures (a fixture's instants are one compressed row, about 14 kB for a match:
+see `common/matchinstants.go`). Results, events, ratings and lineups stay, and deleted instants
 are never restored (see `openspec/specs/match-data-retention`). Postgres reuses the freed space
-for new rows, so the instants tables stop growing, but the files on disk only shrink after a
-`VACUUM FULL` (or `pg_repack`) of `match_instants`, `cup_tie_instants` and `friendly_instants`,
-which locks each table while it runs.
+for new rows, so the instants tables stop growing, but the files on disk only shrink after
+compacting them, which locks each table while it runs: see "Maintenance mode" below.
 
 `PUT friendly-instant-retention` (`{"keepDays": 0-365}`, 7 by default, Rules tab) is the same job's
 short rule for friendlies, which runs whether the season archive is on or off: every day it deletes
@@ -188,6 +188,28 @@ The same daily job also prunes, with fixed retentions and no setting, team-level
 (`team_transactions` with no `player_id`) older than 180 days, since the finance page only reads a
 team's latest 50, and `transfer_offer_log` rows older than 30 days. A player's transfer rows stay
 (see `common/dataretention.go`).
+
+### Maintenance mode
+
+The Maintenance tab of the admin web shows the database's size, what takes it, how fast it grows and
+how much a compaction would give back (`GET /v1/admin/storage`; no Postgres extension needed), and
+lets an admin close the game for 5 to 180 minutes to clean it up:
+
+- `POST /v1/admin/maintenance` (`{"minutes": 5-180}`) starts it, `PUT` sets a new end that many minutes
+  from now, `DELETE` ends it. It ends by itself on time, with no process needed for that, except that
+  a running task is never cut short: maintenance then ends when the task does.
+- Meanwhile everyone but admins gets `503` with `{"code": "maintenance", ...}`, sign-in included;
+  `GET /v1/maintenance` is public and `/healthz` keeps answering 200. Every engine job is paused. When it
+  ends, due matches are played, and the daily and weekly jobs that lost their turn run once.
+- `POST /v1/admin/maintenance/tasks` queues work the engine does in the background, one task at a time:
+  `{"kind": "cleanup", "instants": "seasons"|"all"|"", "keepSeasons": 0-10, "notifications": bool,
+  "sessions": bool}` deletes data, and `{"kind": "compact", "categories": []}` runs
+  `VACUUM (FULL, ANALYZE)` on every table with at least 8 MB to recover (or on the kinds of data given).
+  `DELETE .../tasks/:id` cancels one; a table being compacted keeps its data.
+
+Compacting a table needs free disk for a second copy of it. The app cannot see the free disk, so check it
+first. The code is in `common/maintenance.go`, `common/maintenancetasks.go`, `common/storage.go` and
+`engine/maintenance.go`; the rules are in the `maintenance-mode` spec.
 
 `POST /v1/admin/initialize` wipes and reseeds the whole game (`handlers.Initialize`) and is the
 only HTTP route that does - behind the JWT and admin middleware like the rest of this group. The
@@ -843,6 +865,8 @@ production rather than exhaustive coverage of every code path:
   simulation counts the ones an engine replica has claimed and not finished. One query per export
   tick, over the partial indexes of `resources/sql/history/init85_observability_indexes.sql`. A line that
   stays above 0 means the engine is not keeping up, or is down.
+- **Maintenance mode** (`striker.maintenance.active`) - 1 while an admin keeps the players out, 0
+  otherwise; engine only, read with `max`. Overdue matches and stale job runs are expected while it is 1.
 - **Live viewers** (`striker.live.connections`) - live-match websockets currently open on each
   `svc` instance (an up/down counter: +1 after a successful upgrade, -1 when it closes). `sum` it
   across instances.

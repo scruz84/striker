@@ -80,3 +80,34 @@ func PruneOldOfferLog(dbCtx *DatabaseContext, cutoff time.Time) (int64, error) {
 		}
 	}
 }
+
+// ReadNotificationRetention is how long a cleanup keeps a notification already read. Unread ones stay.
+const ReadNotificationRetention = 30 * 24 * time.Hour
+
+// PruneReadNotificationsStmtSql deletes up to $2 read notifications created before $1.
+const PruneReadNotificationsStmtSql = "DELETE FROM notifications WHERE notification_id IN (" +
+	"SELECT notification_id FROM notifications WHERE read AND created_at < $1 LIMIT $2)"
+
+// PruneExpiredSessionsStmtSql deletes up to $2 web sessions that expired before $1.
+const PruneExpiredSessionsStmtSql = "DELETE FROM http_sessions WHERE id IN (" +
+	"SELECT id FROM http_sessions WHERE expires_on < $1 LIMIT $2)"
+
+// pruneInBatches runs a delete taking a cutoff and a batch size until it deletes nothing, calling
+// onBatch with the total after each batch; an error from it stops the pass.
+func pruneInBatches(dbCtx *DatabaseContext, stmt string, cutoff time.Time, onBatch func(int64) error) (int64, error) {
+	var total int64
+	for {
+		res, err := dbCtx.Db.Exec(stmt, cutoff, RetentionBatch)
+		if err != nil {
+			return total, err
+		}
+		n, err := res.RowsAffected()
+		if err != nil || n == 0 {
+			return total, err
+		}
+		total += n
+		if err := onBatch(total); err != nil {
+			return total, err
+		}
+	}
+}

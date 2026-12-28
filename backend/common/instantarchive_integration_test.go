@@ -71,16 +71,15 @@ func (w *archiveWorld) country(currentSeason int) (string, int64, int64, int64) 
 	return code, league, home, away
 }
 
-const archiveTestMinutes = 3
+// testInstants is the stored detail of a two-minute match.
+const testInstants = `[{"minute":1,"playerContributions":{"h":{},"a":{}}},{"minute":2}]`
 
 // match inserts a league match of season with instants, an event, a rating and a lineup.
 func (w *archiveWorld) match(league, home, away int64, season int, played bool, kickoff time.Time) int64 {
 	w.t.Helper()
 	id := w.scan(`INSERT INTO matches (league_id, season, match_date, home_team_id, away_team_id, played) VALUES ($1, $2, $3, $4, $5, $6) RETURNING match_id`,
 		league, season, kickoff, home, away, played)
-	for m := 1; m <= archiveTestMinutes; m++ {
-		w.exec(`INSERT INTO match_instants (match_id, minute, player_contributions) VALUES ($1, $2, '{"h":{},"a":{}}')`, id, m)
-	}
+	w.exec(`INSERT INTO match_instants (match_id, instants) VALUES ($1, $2)`, id, testInstants)
 	w.exec(`INSERT INTO match_events (match_id, event_type, minute) VALUES ($1, 1, 10)`, id)
 	w.exec(`INSERT INTO match_player_ratings (kind, match_id, player_id, team_id, rated, rating, minutes, position, zone_delta, goals_delta, cards_delta, injury_delta, result_delta)
 		VALUES ('league', $1, 1, $2, true, 6.5, 90, 1, 0, 0, 0, 0, 0)`, id, home)
@@ -93,9 +92,7 @@ func (w *archiveWorld) cupTie(cup, home, away int64) int64 {
 	w.t.Helper()
 	id := w.scan(`INSERT INTO cup_ties (cup_id, round, slot_number, home_team_id, away_team_id, match_date, played) VALUES ($1, 1, $2, $3, $4, now() - interval '1 day', true) RETURNING tie_id`,
 		cup, rand.Intn(1_000_000), home, away)
-	for m := 1; m <= archiveTestMinutes; m++ {
-		w.exec(`INSERT INTO cup_tie_instants (tie_id, minute) VALUES ($1, $2)`, id, m)
-	}
+	w.exec(`INSERT INTO cup_tie_instants (tie_id, instants) VALUES ($1, $2)`, id, testInstants)
 	w.exec(`INSERT INTO cup_tie_events (tie_id, event_type, minute) VALUES ($1, 1, 10)`, id)
 	return id
 }
@@ -103,9 +100,7 @@ func (w *archiveWorld) cupTie(cup, home, away int64) int64 {
 func (w *archiveWorld) friendly(home, away int64, kickoff time.Time) int64 {
 	w.t.Helper()
 	id := w.scan(`INSERT INTO friendly_matches (home_team_id, away_team_id, match_date, played) VALUES ($1, $2, $3, true) RETURNING match_id`, home, away, kickoff)
-	for m := 1; m <= archiveTestMinutes; m++ {
-		w.exec(`INSERT INTO friendly_instants (match_id, minute) VALUES ($1, $2)`, id, m)
-	}
+	w.exec(`INSERT INTO friendly_instants (match_id, instants) VALUES ($1, $2)`, id, testInstants)
 	w.exec(`INSERT INTO friendly_events (match_id, event_type, minute) VALUES ($1, 1, 10)`, id)
 	return id
 }
@@ -119,7 +114,7 @@ func (w *archiveWorld) expectMatch(id int64, season int, archived bool) {
 	if archived && (instants != 0 || !flagged) {
 		w.t.Errorf("season %d match: %d instants, flagged %v; want archived", season, instants, flagged)
 	}
-	if !archived && (instants != archiveTestMinutes || flagged) {
+	if !archived && (instants != 1 || flagged) {
 		w.t.Errorf("season %d match: %d instants, flagged %v; want kept", season, instants, flagged)
 	}
 	kept := w.scan(`SELECT (SELECT count(*) FROM match_events WHERE match_id = $1) + (SELECT count(*) FROM match_player_ratings WHERE match_id = $1) +
@@ -195,7 +190,7 @@ func TestArchiveOldInstants_LeagueSeasons(t *testing.T) {
 		w.expectMatch(id, season, season <= 3)
 	}
 	w.expectMatch(franceS3, 3, false)
-	if got := w.scan(`SELECT count(*) FROM match_instants WHERE match_id = $1`, unplayed); got != archiveTestMinutes {
+	if got := w.scan(`SELECT count(*) FROM match_instants WHERE match_id = $1`, unplayed); got != 1 {
 		t.Errorf("an unplayed match lost its instants (%d left)", got)
 	}
 
@@ -234,7 +229,7 @@ func TestArchiveOldInstants_Cups(t *testing.T) {
 		instants := w.scan(`SELECT count(*) FROM cup_tie_instants WHERE tie_id = $1`, tie)
 		flagged := w.scan(`SELECT count(*) FROM cup_ties WHERE tie_id = $1 AND instants_archived`, tie) == 1
 		events := w.scan(`SELECT count(*) FROM cup_tie_events WHERE tie_id = $1`, tie)
-		if archived != (instants == 0 && flagged) || (!archived && instants != archiveTestMinutes) {
+		if archived != (instants == 0 && flagged) || (!archived && instants != 1) {
 			t.Errorf("%s: %d instants, flagged %v; want archived=%v", name, instants, flagged, archived)
 		}
 		if events != 1 {
@@ -272,10 +267,10 @@ func TestArchiveOldInstants_Friendlies(t *testing.T) {
 	if w.scan(`SELECT count(*) FROM friendly_matches WHERE match_id = $1 AND instants_archived`, before) != 1 {
 		t.Error("friendly before season 4 is not flagged archived")
 	}
-	if got := count(after); got != archiveTestMinutes {
+	if got := count(after); got != 1 {
 		t.Errorf("friendly after season 4 started: %d instants, want kept", got)
 	}
-	if got := count(lonely); got != archiveTestMinutes {
+	if got := count(lonely); got != 1 {
 		t.Errorf("friendly of a country without a cutoff: %d instants, want kept", got)
 	}
 	if got := w.scan(`SELECT count(*) FROM friendly_events WHERE match_id = $1`, before); got != 1 {
@@ -337,7 +332,7 @@ func TestArchiveExpiredFriendlyInstants(t *testing.T) {
 	if res, err := ArchiveExpiredFriendlyInstants(w.dbCtx, 0); err != nil || res != (InstantArchiveResult{}) {
 		t.Fatalf("0 days: %+v, %v; want nothing archived", res, err)
 	}
-	if got := count(old); got != archiveTestMinutes {
+	if got := count(old); got != 1 {
 		t.Fatalf("0 days deleted instants of an old friendly (%d left)", got)
 	}
 	if _, err := ArchiveExpiredFriendlyInstants(w.dbCtx, 366); !errors.Is(err, ErrInvalidFriendlyInstantKeepDays) {
@@ -348,7 +343,7 @@ func TestArchiveExpiredFriendlyInstants(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if res.Friendlies < 1 || res.Instants < archiveTestMinutes {
+	if res.Friendlies < 1 {
 		t.Errorf("result %+v, want at least our old friendly", res)
 	}
 	if got := count(old); got != 0 || !flagged(old) {
@@ -358,7 +353,7 @@ func TestArchiveExpiredFriendlyInstants(t *testing.T) {
 		t.Error("archived friendly lost its event")
 	}
 	for name, id := range map[string]int64{"recent friendly": recent, "unplayed friendly": unplayed, "national-team friendly": national} {
-		if got := count(id); got != archiveTestMinutes || flagged(id) {
+		if got := count(id); got != 1 || flagged(id) {
 			t.Errorf("%s: %d instants, flagged %v; want kept", name, got, flagged(id))
 		}
 	}

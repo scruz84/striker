@@ -25,6 +25,8 @@ type DatabaseContext struct {
 	PreparedStmts map[string]*sql.Stmt
 	ObjectCache   Cache
 	LiveHub       *LiveMatchHub
+	// Maintenance is this process's view of the maintenance state; only --svc keeps it up to date.
+	Maintenance *MaintenanceWatcher
 }
 
 func OpenDatabase(details DatabaseDetails) (*DatabaseContext, error) {
@@ -38,7 +40,8 @@ func OpenDatabase(details DatabaseDetails) (*DatabaseContext, error) {
 	return &DatabaseContext{Db: db,
 		PreparedStmts: make(map[string]*sql.Stmt),
 		ObjectCache:   NewRedisCache(),
-		LiveHub:       NewLiveMatchHub()}, err
+		LiveHub:       NewLiveMatchHub(),
+		Maintenance:   NewMaintenanceWatcher()}, err
 }
 
 func StringToInt64(val string) (int64, error) {

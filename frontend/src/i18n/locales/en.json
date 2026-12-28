@@ -226,7 +226,8 @@
     "devLogin": {
       "divider": "Dev login",
       "admin": "admin"
-    }
+    },
+    "maintenance": "The game is under maintenance: only admins can get in for now."
   },
   "devLogin": {
     "warningStrip": "Development login is enabled: anyone can sign in as any user, admins included. Never use this on a public deployment."
@@ -2006,7 +2007,8 @@
       "teams": "Teams",
       "rules": "Rules",
       "world": "World",
-      "users": "Users"
+      "users": "Users",
+      "maintenance": "Maintenance"
     },
     "teamPicker": {
       "helper": "Search by name, or type a team id",
@@ -2303,6 +2305,129 @@
       "delete": "Delete account",
       "confirmDelete": "Erase {{name}}'s account ({{email}})? Their club is released and reset, and their personal data is deleted. This cannot be undone.",
       "deleted": "Account erased."
+    },
+    "storage": {
+      "title": "Database space",
+      "description": "How much space the game takes and what takes it, to decide when maintenance is due. Recoverable sizes are estimates.",
+      "total": "Total size",
+      "growth": "Average growth",
+      "growthUnknown": "No data yet",
+      "perDay": "{{size}} a day",
+      "instantsShare": "Minute-by-minute detail",
+      "recoverable": "Recoverable",
+      "worthCompacting": "Compacting would give about {{size}} of already deleted data back to the disk.",
+      "nothingToCompact": "There is no space worth recovering by compacting.",
+      "categoryRecoverable": "{{size}} recoverable",
+      "categories": {
+        "instants": "Minute-by-minute detail of matches",
+        "matches": "Matches: results, reports, ratings and lineups",
+        "players": "Players",
+        "notifications": "Notifications",
+        "sessions": "Web sessions",
+        "other": "Everything else"
+      },
+      "refresh": "Measure again",
+      "measuredAt": "Measured on {{date}}",
+      "error": "The database could not be measured."
+    },
+    "maintenance": {
+      "title": "Maintenance mode",
+      "description": "While it lasts only admins can get in and no match is played: the ones due are played when it ends. It ends by itself when the time is up.",
+      "minutes": "Duration in minutes",
+      "newMinutes": "Minutes from now",
+      "minutesError": "Enter a whole number from {{min}} to {{max}}.",
+      "start": "Start maintenance",
+      "setEnd": "Change the end",
+      "end": "End now",
+      "active_one": "On. {{count}} minute left: it ends on {{date}}.",
+      "active_other": "On. {{count}} minutes left: it ends on {{date}}.",
+      "overdue": "Time is up, but an operation is still running. It is not cancelled: maintenance will end when it finishes.",
+      "confirmStartTitle": "Start maintenance?",
+      "confirmStart_one": "Players will not be able to get in for {{count}} minute.",
+      "confirmStart_other": "Players will not be able to get in for {{count}} minutes.",
+      "matchesDelayed_zero": "No match kicks off in that time.",
+      "matchesDelayed_one": "{{count}} match that kicks off in that time will be played afterwards.",
+      "matchesDelayed_other": "{{count}} matches that kick off in that time will be played afterwards.",
+      "matchesUnknown": "The number of matches that kick off in that time could not be checked.",
+      "confirmEndTitle": "End maintenance?",
+      "confirmEnd": "Players will be able to get in again.",
+      "confirmEndWithTasks": "The waiting operations and the running one will be cancelled. What is already deleted or compacted stays that way. Players will be able to get in again.",
+      "started": "Maintenance started.",
+      "startError": "Maintenance could not be started. It may already be on.",
+      "endMoved": "Maintenance end updated.",
+      "ended": "Maintenance ended.",
+      "history": "Last maintenances",
+      "endReason": {
+        "expired": "ended when the time was up",
+        "admin": "ended by an admin"
+      }
+    },
+    "maintenanceTasks": {
+      "title": "Operations",
+      "description": "They run in the background, one at a time, in the order you ask for them. You can close this page.",
+      "closed": "Start maintenance to clean up or compact.",
+      "overdue": "Time is up: no more operations can be added unless you change the end.",
+      "list": "Last operations",
+      "queued": "Operation added.",
+      "queueError": "The operation could not be added. Check that maintenance is still on.",
+      "cancel": "Cancel operation",
+      "confirmCancelTitle": "Cancel the operation?",
+      "confirmCancel": {
+        "cleanup": "What is already deleted cannot be recovered; the rest is kept.",
+        "compact": "No data is lost. What is already compacted stays compacted."
+      },
+      "status": {
+        "queued": "Queued",
+        "running": "Running",
+        "done": "Done",
+        "failed": "Failed",
+        "cancelled": "Cancelled",
+        "cancelling": "Cancelling"
+      },
+      "errors": {
+        "disk_full": "There was not enough free disk space. No data was lost.",
+        "interrupted": "It was interrupted before finishing. You can run it again.",
+        "error": "It could not be completed. The details are in the engine's log."
+      }
+    },
+    "cleanup": {
+      "title": "Clean up data",
+      "description": "Matches keep their result, report, ratings and lineups. Matches being shown live are left alone.",
+      "instants": "Minute-by-minute detail (zone battle and rating changes)",
+      "instantsSeasons": "Delete it for old seasons",
+      "instantsAll": "Delete it for every finished match, this season's too",
+      "instantsNone": "Keep it",
+      "notifications": "Read notifications older than 30 days",
+      "sessions": "Expired web sessions",
+      "submit": "Clean up",
+      "confirmTitle": "Delete this data?",
+      "confirmSeasons_zero": "The minute-by-minute detail of every finished season.",
+      "confirmSeasons_one": "The minute-by-minute detail of finished seasons, except the last one.",
+      "confirmSeasons_other": "The minute-by-minute detail of finished seasons, except the last {{count}}.",
+      "confirmAll": "The minute-by-minute detail of EVERY finished match, including the current season's.",
+      "confirmNotifications": "Read notifications older than 30 days.",
+      "confirmSessions": "Expired web sessions.",
+      "confirmIrreversible": "What is deleted cannot be recovered.",
+      "resultInstants": "Detail of {{matches}} matches deleted",
+      "resultNotifications": "{{rows}} notifications deleted",
+      "resultSessions": "{{rows}} sessions deleted",
+      "resultNothing": "There was nothing to delete"
+    },
+    "compact": {
+      "title": "Compact the database",
+      "description": "Deleting data does not shrink what it takes on disk: compacting gives that space back. It does not change any data.",
+      "what": "What to compact",
+      "recommended": "Whatever has space to recover",
+      "choose": "Choose",
+      "diskNeeded": "It may need up to {{size}} of free disk while it works. Check that it is available.",
+      "submit": "Compact",
+      "confirmTitle": "Compact the database?",
+      "confirm": "If maintenance time runs out, the operation goes on until it finishes and players wait.",
+      "result": "From {{before}} to {{after}}: {{recovered}} recovered",
+      "tables": "Tables compacted: {{done}} of {{total}}",
+      "skipped_one": "{{count}} table not compacted because it was busy or failed",
+      "skipped_other": "{{count}} tables not compacted because they were busy or failed",
+      "resultNothing": "There was no space to recover"
     }
   },
   "evolution": {
@@ -3678,5 +3803,17 @@
     "divisions": {
       "title": "Divisions"
     }
+  },
+  "maintenance": {
+    "title": "Down for maintenance",
+    "body": "The game comes back by itself as soon as we finish: no need to reload the page. Matches due in the meantime will be played afterwards.",
+    "timeLeft_one": "About {{count}} minute left.",
+    "timeLeft_other": "About {{count}} minutes left.",
+    "overdue": "It is taking a little longer than planned.",
+    "adminSignIn": "Admin sign-in",
+    "banner_one": "Maintenance mode is on: players cannot get in. {{count}} minute left.",
+    "banner_other": "Maintenance mode is on: players cannot get in. {{count}} minutes left.",
+    "bannerOverdue": "Maintenance time is up, but an operation is still running. Players will get in when it finishes.",
+    "bannerAction": "View"
   }
 }

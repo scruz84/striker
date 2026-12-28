@@ -3,6 +3,7 @@ import Skeleton from '@mui/material/Skeleton'
 import Tab from '@mui/material/Tab'
 import Tabs from '@mui/material/Tabs'
 import Typography from '@mui/material/Typography'
+import BuildOutlinedIcon from '@mui/icons-material/BuildOutlined'
 import DashboardOutlinedIcon from '@mui/icons-material/DashboardOutlined'
 import PeopleOutlinedIcon from '@mui/icons-material/PeopleOutlined'
 import PublicOutlinedIcon from '@mui/icons-material/PublicOutlined'
@@ -12,6 +13,7 @@ import { useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { useMe } from '../../api/hooks'
 import { DEFAULT_ADMIN_TAB, adminTabFromParam, type AdminTab } from './adminTabs'
+import { MaintenanceTab } from './MaintenanceTab'
 import { OverviewTab } from './OverviewTab'
 import { RulesTab } from './RulesTab'
 import { TeamsTab } from './TeamsTab'
@@ -75,6 +77,7 @@ export function AdminPage() {
         <Tab value="rules" icon={<TuneOutlinedIcon fontSize="small" />} iconPosition="start" label={t('admin.tabs.rules')} />
         <Tab value="world" icon={<PublicOutlinedIcon fontSize="small" />} iconPosition="start" label={t('admin.tabs.world')} />
         <Tab value="users" icon={<PeopleOutlinedIcon fontSize="small" />} iconPosition="start" label={t('admin.tabs.users')} />
+        <Tab value="maintenance" icon={<BuildOutlinedIcon fontSize="small" />} iconPosition="start" label={t('admin.tabs.maintenance')} />
       </Tabs>
 
       {tab === 'overview' && <OverviewTab />}
@@ -82,6 +85,7 @@ export function AdminPage() {
       {tab === 'rules' && <RulesTab />}
       {tab === 'world' && <WorldTab />}
       {tab === 'users' && <UsersTab />}
+      {tab === 'maintenance' && <MaintenanceTab />}
     </Box>
   )
 }

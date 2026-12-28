@@ -11,7 +11,7 @@ import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
 import { useTranslation } from 'react-i18next'
 import { LegalLinks } from '../legal/LegalLinks'
-import { ApiError } from '../../api/client'
+import { ApiError, isMaintenance } from '../../api/client'
 import { useDevLogin, useDevLoginUsers, useLogin, useMe } from '../../api/hooks'
 
 export function LoginPage() {
@@ -22,7 +22,10 @@ export function LoginPage() {
   const { data: devUsers } = useDevLoginUsers()
   const navigate = useNavigate()
   // 429: the API limits sign-in attempts per address, so trying again at once can't work.
-  const signInError = (error: unknown) => t(error instanceof ApiError && error.status === 429 ? 'login.tooManyAttempts' : 'login.signInFailed')
+  const signInError = (error: unknown) => {
+    if (isMaintenance(error)) return t('login.maintenance')
+    return t(error instanceof ApiError && error.status === 429 ? 'login.tooManyAttempts' : 'login.signInFailed')
+  }
 
   return (
     <Container maxWidth="xs" sx={{ py: { xs: 6, sm: 10 } }}>

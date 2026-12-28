@@ -15,7 +15,8 @@ var sched, _ = quartz.NewStdScheduler()
 // instrumentedJob wraps a job so every scheduled run is counted and timed under `name`, a stable
 // snake_case label (striker.engine.job.runs / .duration / .last_run - see
 // common.RecordEngineJobRun). A run whose job returns early because another replica holds the
-// claim (claimRun) still counts: the trigger fired on this replica.
+// claim (claimRun) still counts: the trigger fired on this replica. During maintenance no job runs -
+// see maintenancePause.
 type instrumentedJob struct {
 	inner quartz.Job
 	name  string
@@ -24,6 +25,10 @@ type instrumentedJob struct {
 func (j instrumentedJob) Description() string { return j.inner.Description() }
 
 func (j instrumentedJob) Execute(jobCtx context.Context) error {
+	if !enginePause.begin(j.name) {
+		return nil
+	}
+	defer enginePause.end()
 	started := time.Now()
 	err := j.inner.Execute(jobCtx)
 	common.RecordEngineJobRun(jobCtx, j.name, started, time.Now())
@@ -33,13 +38,19 @@ func (j instrumentedJob) Execute(jobCtx context.Context) error {
 // scheduleJob starts the scheduler (idempotent) and schedules job on a quartz cron expression
 // (seconds first), wrapped in instrumentedJob under the metric label `name`.
 func scheduleJob(job quartz.Job, cron string, name string) {
+	wrapped := instrumentedJob{inner: job, name: name}
+	schedule(wrapped, cron)
+	scheduledJobs.Store(name, wrapped)
+}
+
+// schedule starts the scheduler (idempotent) and schedules job as it is.
+func schedule(job quartz.Job, cron string) {
 	sched.Start(ctx)
 	cronTrigger, err := quartz.NewCronTrigger(cron)
 	if err != nil {
 		log.Panic(err)
 	}
-	wrapped := instrumentedJob{inner: job, name: name}
-	jobDetail := quartz.NewJobDetail(wrapped, quartz.NewJobKey(job.Description()))
+	jobDetail := quartz.NewJobDetail(job, quartz.NewJobKey(job.Description()))
 	if err := sched.ScheduleJob(jobDetail, cronTrigger); err != nil {
 		log.Panic(err)
 	}

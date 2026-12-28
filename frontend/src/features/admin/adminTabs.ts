@@ -1,4 +1,4 @@
-export const ADMIN_TABS = ['overview', 'teams', 'rules', 'world', 'users'] as const
+export const ADMIN_TABS = ['overview', 'teams', 'rules', 'world', 'users', 'maintenance'] as const
 export type AdminTab = (typeof ADMIN_TABS)[number]
 export const DEFAULT_ADMIN_TAB: AdminTab = 'overview'
 
