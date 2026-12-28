@@ -1,5 +1,7 @@
 # Striker
 
+**[Website](https://scruz84.github.io/striker/)** · [en español](https://scruz84.github.io/striker/es/)
+
 **A browser-based football (soccer) management game.** Take charge of a club, pick the eleven,
 haggle on the transfer market and watch your matches play out minute by minute — while every
 other club in a living, multi-country world is run by CPU managers with their own personalities.
