@@ -124,6 +124,22 @@ describe('MaintenanceTab', () => {
     await waitFor(() => expect(state.queue).toHaveBeenLastCalledWith({ kind: 'compact', categories: ['instants'] }, expect.anything()))
   })
 
+  it('can compact everything, or what has space, without choosing one by one', async () => {
+    state.maintenance = open
+    state.storage = { ...state.storage!, recommended: 0, recommendedLargestTable: 0 }
+    render(tab())
+    const submit = screen.getByRole('button', { name: t('admin.compact.submit') })
+    expect(submit).toBeEnabled()
+    fireEvent.click(screen.getByLabelText(t('admin.compact.choose')))
+    expect(submit).toBeDisabled()
+    fireEvent.click(screen.getByLabelText(t('admin.compact.all')))
+    expect(submit).toBeEnabled()
+    expect(screen.getByText(t('admin.compact.diskNeeded', { size: '361 MB' }))).toBeInTheDocument()
+    fireEvent.click(submit)
+    await waitFor(() => expect(state.queue).toHaveBeenCalled())
+    expect(state.queue.mock.calls[0][0]).toEqual({ kind: 'compact', categories: ['instants', 'matches', 'players', 'notifications', 'other'] })
+  })
+
   it('warns that time is up without cancelling, and takes no more tasks', () => {
     state.maintenance = { ...open, overdue: true, secondsLeft: 0, tasks: [task({ kind: 'compact', status: 'running' })] }
     render(tab())

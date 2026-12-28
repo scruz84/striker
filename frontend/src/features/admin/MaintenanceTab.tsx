@@ -373,13 +373,16 @@ function CompactForm({ open, storage }: { open: boolean; storage?: StorageInfo }
   const confirm = useConfirm()
   const feedback = useAdminFeedback()
   const queue = useQueueMaintenanceTask()
-  const [choose, setChoose] = useState(false)
+  const [what, setWhat] = useState<'recommended' | 'all' | 'choose'>('recommended')
   const [chosen, setChosen] = useState<StorageCategory[]>([])
 
+  // No category stands for the tables with space to recover.
+  const categories: StorageCategory[] = { recommended: [], all: COMPACTABLE, choose: chosen }[what]
   // Each table is written again before the old copy goes, so the largest one says how much room it takes.
-  const diskNeeded = choose
-    ? Math.max(0, ...(storage?.categories ?? []).filter((c) => chosen.includes(c.category)).map((c) => c.largestTable))
-    : (storage?.recommendedLargestTable ?? 0)
+  const diskNeeded =
+    what === 'recommended'
+      ? (storage?.recommendedLargestTable ?? 0)
+      : Math.max(0, ...(storage?.categories ?? []).filter((c) => categories.includes(c.category)).map((c) => c.largestTable))
 
   const handleSubmit = async () => {
     const ok = await confirm({
@@ -389,7 +392,7 @@ function CompactForm({ open, storage }: { open: boolean; storage?: StorageInfo }
     })
     if (ok) {
       queue.mutate(
-        { kind: 'compact', categories: choose ? chosen : [] },
+        { kind: 'compact', categories },
         feedback('admin.maintenanceTasks.queued', 'admin.maintenanceTasks.queueError'),
       )
     }
@@ -402,16 +405,17 @@ function CompactForm({ open, storage }: { open: boolean; storage?: StorageInfo }
       submitLabel={t('admin.compact.submit')}
       onSubmit={() => void handleSubmit()}
       pending={queue.isPending}
-      invalid={!open || (choose && chosen.length === 0)}
+      invalid={!open || (what === 'choose' && chosen.length === 0)}
     >
       <FormControl sx={{ width: '100%' }}>
         <FormLabel id="compact-what">{t('admin.compact.what')}</FormLabel>
-        <RadioGroup aria-labelledby="compact-what" value={choose ? 'choose' : 'recommended'} onChange={(event) => setChoose(event.target.value === 'choose')}>
+        <RadioGroup aria-labelledby="compact-what" value={what} onChange={(event) => setWhat(event.target.value as typeof what)}>
           <FormControlLabel value="recommended" control={<Radio size="small" />} label={t('admin.compact.recommended')} />
+          <FormControlLabel value="all" control={<Radio size="small" />} label={t('admin.compact.all')} />
           <FormControlLabel value="choose" control={<Radio size="small" />} label={t('admin.compact.choose')} />
         </RadioGroup>
       </FormControl>
-      {choose && (
+      {what === 'choose' && (
         <FormGroup sx={{ width: '100%', pl: 3 }}>
           {COMPACTABLE.map((category) => (
             <FormControlLabel
