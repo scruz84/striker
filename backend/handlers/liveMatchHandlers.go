@@ -211,6 +211,9 @@ func serveLiveMatch(c *gin.Context, dbCtx *common.DatabaseContext, channel strin
 	// publishing, so a channel that stays silent is caught by the same timeout.
 	broadcastStarted := len(history) > 0 || (played && !time.Now().Before(matchDate))
 
+	// Maintenance starting closes every viewer's connection but an admin's.
+	maintenanceStarted := dbCtx.Maintenance.Started()
+
 	for {
 		// Rebuilt fresh every iteration (rather than Reset/Stop on a single shared Timer) so
 		// each new wait starts its own common.LiveMatchStaleTimeout window - simpler than the
@@ -249,6 +252,11 @@ func serveLiveMatch(c *gin.Context, dbCtx *common.DatabaseContext, channel strin
 			}
 		case <-done:
 			return
+		case <-maintenanceStarted:
+			if !isAdminRequest(c, dbCtx) {
+				return
+			}
+			maintenanceStarted = nil
 		case <-staleC:
 			// The match is already fully simulated and persisted by the time
 			// engine.BroadcastMatchLive ever starts publishing (see simulateMatch/

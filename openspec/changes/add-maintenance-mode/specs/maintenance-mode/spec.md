@@ -3,7 +3,7 @@
 ## ADDED Requirements
 
 ### Requirement: Storage information
-The admin web SHALL show the database's total size, the size and estimated recoverable space of each kind of data, the share taken by per-minute instants, and the average daily growth over the last 30 daily samples. The figures MUST NOT need any database extension and MAY be up to 60 seconds old. Only admins can read them.
+The admin web SHALL show the database's total size, the size and estimated recoverable space of each kind of data, the share taken by per-minute instants, and the average daily growth over the last 30 daily samples, where a day it shrank counts as no growth. The figures MUST NOT need any database extension and MAY be up to 60 seconds old. Only admins can read them.
 
 #### Scenario: Deciding when to act
 - **WHEN** an admin opens the Maintenance tab on a 557 MB database holding 403 MB of instants
@@ -105,7 +105,7 @@ An admin SHALL queue cleanups and compactions only while maintenance is active; 
 - **THEN** another replica runs the task again
 
 ### Requirement: Compact database
-Compacting SHALL return deleted data's space to the disk, one table at a time, starting with the most recoverable space. By default it covers tables with at least 8 MB recoverable. It MUST NOT change any data. The result SHALL show the size before and after. The admin web MUST say how much free disk it may need, and its texts MUST NOT name a database product or command.
+Compacting SHALL return deleted data's space to the disk, one table at a time, starting with the most recoverable space. By default it covers tables with at least 8 MB recoverable; the admin MAY choose kinds of data instead. It MUST NOT change any data. The result SHALL show the size before and after. The admin web MUST say how much free disk it may need, and its texts MUST NOT name a database product or command.
 
 #### Scenario: After a cleanup
 - **WHEN** all instants were deleted from a 557 MB database and an admin compacts it

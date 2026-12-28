@@ -423,12 +423,40 @@ func RegisterMarketGauges(dbCtx *DatabaseContext) error {
 			regErr = err
 			return
 		}
+		if err := registerMaintenanceGauge(dbCtx); err != nil {
+			regErr = err
+			return
+		}
 		if err := registerAiLevelGauges(dbCtx); err != nil {
 			regErr = err
 			return
 		}
 	})
 	return regErr
+}
+
+// registerMaintenanceGauge registers striker.maintenance.active, 1 while maintenance is active, so an
+// alert on overdue matches can leave out the matches it delays. Engine-only and read with max(), like
+// the other DB-wide gauges.
+func registerMaintenanceGauge(dbCtx *DatabaseContext) error {
+	_, err := Meter.Int64ObservableGauge("striker.maintenance.active",
+		metric.WithDescription("1 while maintenance mode keeps the players out, 0 otherwise"),
+		metric.WithInt64Callback(func(ctx context.Context, o metric.Int64Observer) error {
+			if dbCtx == nil || dbCtx.Db == nil {
+				return errNoDatabase
+			}
+			state, err := GetMaintenanceState(ctx, dbCtx)
+			if err != nil {
+				return err
+			}
+			var active int64
+			if state.Active {
+				active = 1
+			}
+			o.Observe(active)
+			return nil
+		}))
+	return err
 }
 
 // registerMatchBacklogGauges registers striker.matches.overdue and striker.matches.in_simulation.

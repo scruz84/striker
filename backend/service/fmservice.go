@@ -114,6 +114,12 @@ func StartSvc(ctx context.Context) {
 		log.Errorf("error backfilling national teams at startup: %s", err)
 	}
 
+	// Before the first request is served, so a restart during maintenance lets nobody in.
+	if err := dbCtx.Maintenance.Refresh(dbCtx); err != nil {
+		log.Errorf("error reading the maintenance state at startup: %s", err)
+	}
+	go dbCtx.Maintenance.Run(ctx, dbCtx)
+
 	router := gin.New()
 	router.Use(gin.LoggerWithConfig(gin.LoggerConfig{SkipPaths: []string{HealthPath}}), gin.Recovery())
 	// Who a request comes from, for the rate limits: X-Forwarded-For counts only from these.
@@ -240,11 +246,14 @@ func registerV1Routes(router *gin.Engine, dbCtx *common.DatabaseContext) {
 	// Runs after the JWT check on every authenticated group: records activity and refuses the
 	// still-valid token of a deleted account.
 	activity := handlers.ActivityMiddleware(dbCtx)
+	// Before activity: during maintenance a player neither gets in nor writes anything.
+	maintenanceGate := handlers.MaintenanceGate(dbCtx)
+	engineWork := handlers.RefuseDuringMaintenance(dbCtx)
 
 	//Authenticated endpoints
 	v1UserGroup := v1Group.Group("/user")
 	v1UserGroup.Use(authMiddleware.MiddlewareFunc())
-	v1UserGroup.Use(activity)
+	v1UserGroup.Use(maintenanceGate, activity)
 	v1UserGroup.GET("/team", handlers.UserTeam(dbCtx))
 	v1UserGroup.PUT("/team/name", handlers.RenameTeamHandler(dbCtx))
 	v1UserGroup.PUT("/team/crest", handlers.SetCrestHandler(dbCtx))
@@ -288,7 +297,7 @@ func registerV1Routes(router *gin.Engine, dbCtx *common.DatabaseContext) {
 
 	v1TransferGroup := v1Group.Group("/transfers")
 	v1TransferGroup.Use(authMiddleware.MiddlewareFunc())
-	v1TransferGroup.Use(activity)
+	v1TransferGroup.Use(maintenanceGate, activity)
 	v1TransferGroup.GET("", handlers.BrowseTransfersHandler(dbCtx))
 	v1TransferGroup.POST("/:"+handlers.ID+"/buy", handlers.BuyTransferHandler(dbCtx))
 	v1TransferGroup.GET("/window", handlers.TransferWindowStatusHandler(dbCtx))
@@ -296,19 +305,19 @@ func registerV1Routes(router *gin.Engine, dbCtx *common.DatabaseContext) {
 
 	v1LoanGroup := v1Group.Group("/loans")
 	v1LoanGroup.Use(authMiddleware.MiddlewareFunc())
-	v1LoanGroup.Use(activity)
+	v1LoanGroup.Use(maintenanceGate, activity)
 	v1LoanGroup.GET("", handlers.BrowseLoansHandler(dbCtx))
 	v1LoanGroup.POST("/:"+handlers.ID+"/accept", handlers.AcceptLoanHandler(dbCtx))
 
 	v1FreeAgentGroup := v1Group.Group("/free-agents")
 	v1FreeAgentGroup.Use(authMiddleware.MiddlewareFunc())
-	v1FreeAgentGroup.Use(activity)
+	v1FreeAgentGroup.Use(maintenanceGate, activity)
 	v1FreeAgentGroup.GET("", handlers.BrowseFreeAgentsHandler(dbCtx))
 	v1FreeAgentGroup.POST("/:"+handlers.ID+"/sign", handlers.SignFreeAgentHandler(dbCtx))
 
 	v1TrainerGroup := v1Group.Group("/trainers")
 	v1TrainerGroup.Use(authMiddleware.MiddlewareFunc())
-	v1TrainerGroup.Use(activity)
+	v1TrainerGroup.Use(maintenanceGate, activity)
 	v1TrainerGroup.GET("", handlers.BrowseTrainersHandler(dbCtx))
 	v1TrainerGroup.GET("/mine", handlers.TeamTrainerHandler(dbCtx))
 	v1TrainerGroup.POST("/:"+handlers.ID+"/hire", handlers.HireTrainerHandler(dbCtx))
@@ -316,7 +325,7 @@ func registerV1Routes(router *gin.Engine, dbCtx *common.DatabaseContext) {
 
 	v1OfferGroup := v1Group.Group("/offers")
 	v1OfferGroup.Use(authMiddleware.MiddlewareFunc())
-	v1OfferGroup.Use(activity)
+	v1OfferGroup.Use(maintenanceGate, activity)
 	v1OfferGroup.POST("", handlers.MakeOfferHandler(dbCtx))
 	v1OfferGroup.GET("/received", handlers.OffersReceivedHandler(dbCtx))
 	v1OfferGroup.GET("/sent", handlers.OffersSentHandler(dbCtx))
@@ -329,7 +338,7 @@ func registerV1Routes(router *gin.Engine, dbCtx *common.DatabaseContext) {
 
 	v1PreContractGroup := v1Group.Group("/pre-contracts")
 	v1PreContractGroup.Use(authMiddleware.MiddlewareFunc())
-	v1PreContractGroup.Use(activity)
+	v1PreContractGroup.Use(maintenanceGate, activity)
 	v1PreContractGroup.POST("", handlers.MakePreContractOfferHandler(dbCtx))
 	v1PreContractGroup.GET("/received", handlers.PreContractsReceivedHandler(dbCtx))
 	v1PreContractGroup.GET("/sent", handlers.PreContractsSentHandler(dbCtx))
@@ -338,12 +347,12 @@ func registerV1Routes(router *gin.Engine, dbCtx *common.DatabaseContext) {
 
 	v1ReleaseClauseGroup := v1Group.Group("/release-clauses")
 	v1ReleaseClauseGroup.Use(authMiddleware.MiddlewareFunc())
-	v1ReleaseClauseGroup.Use(activity)
+	v1ReleaseClauseGroup.Use(maintenanceGate, activity)
 	v1ReleaseClauseGroup.POST("", handlers.PayReleaseClauseHandler(dbCtx))
 
 	v1FriendGroup := v1Group.Group("/groups")
 	v1FriendGroup.Use(authMiddleware.MiddlewareFunc())
-	v1FriendGroup.Use(activity)
+	v1FriendGroup.Use(maintenanceGate, activity)
 	v1FriendGroup.POST("", handlers.CreateGroupHandler(dbCtx))
 	v1FriendGroup.POST("/join", handlers.JoinGroupHandler(dbCtx))
 	v1FriendGroup.GET("/mine", handlers.MyGroupsHandler(dbCtx))
@@ -353,7 +362,7 @@ func registerV1Routes(router *gin.Engine, dbCtx *common.DatabaseContext) {
 
 	v1TeamGroup := v1Group.Group("/teams")
 	v1TeamGroup.Use(authMiddleware.MiddlewareFunc())
-	v1TeamGroup.Use(activity)
+	v1TeamGroup.Use(maintenanceGate, activity)
 	v1TeamGroup.GET("/match/:"+handlers.ID+"/", handlers.MatchDetailsHandler(dbCtx))
 	v1TeamGroup.GET("/match/:"+handlers.ID+"/live", handlers.LiveMatchHandler(dbCtx))
 	v1TeamGroup.GET("/division/:"+handlers.ID+"/", handlers.DivisionDetailsHandler(dbCtx))
@@ -386,7 +395,7 @@ func registerV1Routes(router *gin.Engine, dbCtx *common.DatabaseContext) {
 
 	v1FriendlyGroup := v1Group.Group("/friendlies")
 	v1FriendlyGroup.Use(authMiddleware.MiddlewareFunc())
-	v1FriendlyGroup.Use(activity)
+	v1FriendlyGroup.Use(maintenanceGate, activity)
 	v1FriendlyGroup.POST("/challenges", handlers.ChallengeToFriendlyHandler(dbCtx))
 	v1FriendlyGroup.GET("/challenges/received", handlers.FriendlyChallengesReceivedHandler(dbCtx))
 	v1FriendlyGroup.GET("/challenges/sent", handlers.FriendlyChallengesSentHandler(dbCtx))
@@ -403,7 +412,7 @@ func registerV1Routes(router *gin.Engine, dbCtx *common.DatabaseContext) {
 
 	v1NationalTeamGroup := v1Group.Group("/national-teams")
 	v1NationalTeamGroup.Use(authMiddleware.MiddlewareFunc())
-	v1NationalTeamGroup.Use(activity)
+	v1NationalTeamGroup.Use(maintenanceGate, activity)
 	v1NationalTeamGroup.GET("/round", handlers.NationalTeamRoundHandler(dbCtx))
 	v1NationalTeamGroup.GET("/results", handlers.NationalTeamResultsHandler(dbCtx))
 	v1NationalTeamGroup.GET("/world-cup/current", handlers.CurrentWorldCupHandler(dbCtx))
@@ -411,7 +420,7 @@ func registerV1Routes(router *gin.Engine, dbCtx *common.DatabaseContext) {
 
 	v1CountryGroup := v1Group.Group("/countries")
 	v1CountryGroup.Use(authMiddleware.MiddlewareFunc())
-	v1CountryGroup.Use(activity)
+	v1CountryGroup.Use(maintenanceGate, activity)
 	v1CountryGroup.GET("/:"+handlers.CountryCode, handlers.CountryOverviewHandler(dbCtx))
 	v1CountryGroup.GET("/:"+handlers.CountryCode+"/leaders", handlers.CountryLeadersHandler(dbCtx))
 	v1CountryGroup.GET("/:"+handlers.CountryCode+"/nationals", handlers.CountryNationalsHandler(dbCtx))
@@ -419,7 +428,7 @@ func registerV1Routes(router *gin.Engine, dbCtx *common.DatabaseContext) {
 
 	v1CupGroup := v1Group.Group("/cups")
 	v1CupGroup.Use(authMiddleware.MiddlewareFunc())
-	v1CupGroup.Use(activity)
+	v1CupGroup.Use(maintenanceGate, activity)
 	v1CupGroup.GET("/latest/:country", handlers.LatestCupHandler(dbCtx))
 	v1CupGroup.GET("/latest-international/:region", handlers.LatestInternationalCupHandler(dbCtx))
 	v1CupGroup.GET("/latest-division/:leagueId", handlers.LatestDivisionCupHandler(dbCtx))
@@ -433,7 +442,7 @@ func registerV1Routes(router *gin.Engine, dbCtx *common.DatabaseContext) {
 	//Authentication endpoints
 	v1AuthGroup := v1Group.Group("/auth")
 	v1AuthGroup.Use(authMiddleware.MiddlewareFunc())
-	v1AuthGroup.Use(activity)
+	v1AuthGroup.Use(maintenanceGate, activity)
 	v1AuthGroup.GET("/me", handlers.Me(dbCtx, common.UserId))
 	v1AuthGroup.GET("/refresh_token", authMiddleware.RefreshHandler)
 	v1AuthGroup.POST("/logout", authMiddleware.LogoutHandler)
@@ -444,15 +453,15 @@ func registerV1Routes(router *gin.Engine, dbCtx *common.DatabaseContext) {
 	//Commissioner/admin tooling - requires is_admin, see handlers.RequireAdmin
 	v1AdminGroup := v1Group.Group("/admin")
 	v1AdminGroup.Use(authMiddleware.MiddlewareFunc())
-	v1AdminGroup.Use(activity)
+	v1AdminGroup.Use(maintenanceGate, activity)
 	v1AdminGroup.Use(handlers.RequireAdmin(dbCtx))
 	v1AdminGroup.GET("/overview", handlers.AdminOverviewHandler(dbCtx))
 	v1AdminGroup.GET("/users", handlers.AdminListUsersHandler(dbCtx))
-	v1AdminGroup.POST("/simulate", handlers.AdminSimulateNowHandler(dbCtx))
-	v1AdminGroup.POST("/finish-stuck-matches", handlers.AdminFinishStuckMatchesHandler(dbCtx))
-	v1AdminGroup.POST("/pay-wages", handlers.AdminPayWagesNowHandler(dbCtx))
-	v1AdminGroup.POST("/advance-season", handlers.AdminAdvanceSeasonHandler(dbCtx))
-	v1AdminGroup.POST("/inject-free-agents", handlers.AdminInjectFreeAgentsNowHandler(dbCtx))
+	v1AdminGroup.POST("/simulate", engineWork, handlers.AdminSimulateNowHandler(dbCtx))
+	v1AdminGroup.POST("/finish-stuck-matches", engineWork, handlers.AdminFinishStuckMatchesHandler(dbCtx))
+	v1AdminGroup.POST("/pay-wages", engineWork, handlers.AdminPayWagesNowHandler(dbCtx))
+	v1AdminGroup.POST("/advance-season", engineWork, handlers.AdminAdvanceSeasonHandler(dbCtx))
+	v1AdminGroup.POST("/inject-free-agents", engineWork, handlers.AdminInjectFreeAgentsNowHandler(dbCtx))
 	v1AdminGroup.PUT("/free-agent-injections-per-week", handlers.AdminSetFreeAgentInjectionsPerWeekHandler(dbCtx))
 	v1AdminGroup.PUT("/offer-negotiation-window", handlers.AdminSetOfferNegotiationWindowHandler(dbCtx))
 	v1AdminGroup.PUT("/instant-archive", handlers.AdminSetInstantArchiveHandler(dbCtx))
@@ -467,27 +476,39 @@ func registerV1Routes(router *gin.Engine, dbCtx *common.DatabaseContext) {
 	v1AdminGroup.PUT("/users/:"+handlers.ID+"/admin", handlers.AdminSetUserAdminHandler(dbCtx))
 	v1AdminGroup.DELETE("/users/:"+handlers.ID, handlers.AdminDeleteUserHandler(dbCtx))
 	v1AdminGroup.GET("/world-config", handlers.AdminGetWorldConfigHandler(dbCtx))
-	v1AdminGroup.PUT("/world-config", handlers.AdminSetWorldConfigHandler(dbCtx))
-	v1AdminGroup.POST("/recreate-leagues", handlers.AdminRecreateLeaguesHandler(dbCtx))
+	v1AdminGroup.PUT("/world-config", engineWork, handlers.AdminSetWorldConfigHandler(dbCtx))
+	v1AdminGroup.POST("/recreate-leagues", engineWork, handlers.AdminRecreateLeaguesHandler(dbCtx))
 	// Wipes and reseeds the whole game - admin only, POST so a cross-site GET (an <img> tag)
 	// can never trigger it. Replaces the old unauthenticated GET /v1/initData.
-	v1AdminGroup.POST("/initialize", handlers.Initialize(dbCtx))
+	v1AdminGroup.POST("/initialize", engineWork, handlers.Initialize(dbCtx))
 	v1AdminGroup.GET("/countries", handlers.AdminListCountriesHandler(dbCtx))
-	v1AdminGroup.POST("/countries", handlers.AdminAddCountryHandler(dbCtx))
-	v1AdminGroup.POST("/countries/:code/divisions", handlers.AdminAddDivisionHandler(dbCtx))
-	v1AdminGroup.POST("/countries/:code/reschedule", handlers.AdminRescheduleCountryHandler(dbCtx))
+	v1AdminGroup.POST("/countries", engineWork, handlers.AdminAddCountryHandler(dbCtx))
+	v1AdminGroup.POST("/countries/:code/divisions", engineWork, handlers.AdminAddDivisionHandler(dbCtx))
+	v1AdminGroup.POST("/countries/:code/reschedule", engineWork, handlers.AdminRescheduleCountryHandler(dbCtx))
 	v1AdminGroup.PUT("/countries/:code/kickoff", handlers.AdminSetCountryKickoffHandler(dbCtx))
 	v1AdminGroup.GET("/countries/:code/structure", handlers.AdminGetCountryStructureHandler(dbCtx))
 	v1AdminGroup.PUT("/countries/:code/structure", handlers.AdminSetCountryStructureHandler(dbCtx))
 	v1AdminGroup.DELETE("/countries/:code/structure", handlers.AdminClearCountryStructureHandler(dbCtx))
+	v1AdminGroup.GET("/storage", handlers.AdminStorageHandler(dbCtx))
+	v1AdminGroup.GET("/maintenance", handlers.AdminMaintenanceHandler(dbCtx))
+	v1AdminGroup.GET("/maintenance/fixtures", handlers.AdminMaintenanceFixturesHandler(dbCtx))
+	v1AdminGroup.POST("/maintenance", handlers.AdminStartMaintenanceHandler(dbCtx))
+	v1AdminGroup.PUT("/maintenance", handlers.AdminSetMaintenanceEndHandler(dbCtx))
+	v1AdminGroup.DELETE("/maintenance", handlers.AdminEndMaintenanceHandler(dbCtx))
+	v1AdminGroup.POST("/maintenance/tasks", handlers.AdminQueueMaintenanceTaskHandler(dbCtx))
+	v1AdminGroup.DELETE("/maintenance/tasks/:"+handlers.ID, handlers.AdminCancelMaintenanceTaskHandler(dbCtx))
 	v1AdminGroup.GET("/leagues", handlers.AdminListLeaguesHandler(dbCtx))
 	v1AdminGroup.PUT("/leagues/:"+handlers.ID+"/schedule", handlers.AdminSetLeagueScheduleHandler(dbCtx))
 	v1AdminGroup.DELETE("/leagues/:"+handlers.ID+"/schedule", handlers.AdminClearLeagueScheduleHandler(dbCtx))
 
 	//Others V1
 	v1Group.POST("/login", rateLimitMiddleware(limitFromEnv("LOGIN_RATE_LIMIT_PER_MINUTE", defaultLoginsPerMinute)), authMiddleware.LoginHandler)
+	v1Group.GET("/maintenance", handlers.MaintenanceStatusHandler(dbCtx))
 	v1Group.GET("/dev-login/users", handlers.DevLoginUsersHandler())
 }
+
+// refusedByMaintenance marks, in the request's context, a sign-in refused with ErrMaintenance.
+const refusedByMaintenance = "refusedByMaintenance"
 
 // Initializes the authentication middleware
 func initJWTMiddleware(dbCtx *common.DatabaseContext) *ginjwt.GinJWTMiddleware {
@@ -541,6 +562,10 @@ func initJWTMiddleware(dbCtx *common.DatabaseContext) *ginjwt.GinJWTMiddleware {
 			} else {
 				loggedUser, _, err = handlers.DoExternalLogin(dbCtx, &loginRequest)
 			}
+			if errors.Is(err, handlers.ErrMaintenance) {
+				c.Set(refusedByMaintenance, true)
+				return "", err
+			}
 			if err != nil {
 				return "", errors.New(fmt.Sprint(err))
 			}
@@ -568,6 +593,10 @@ func initJWTMiddleware(dbCtx *common.DatabaseContext) *ginjwt.GinJWTMiddleware {
 		},
 
 		Unauthorized: func(c *gin.Context, code int, message string) {
+			if c.GetBool(refusedByMaintenance) {
+				handlers.RespondMaintenance(c, dbCtx.Maintenance.State())
+				return
+			}
 			c.JSON(code, gin.H{
 				"code":    code,
 				"message": message,

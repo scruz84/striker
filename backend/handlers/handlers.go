@@ -98,6 +98,9 @@ func DoExternalLogin(dbCtx *common.DatabaseContext, loginRequest *common.LoginRe
 
 	//Search for the user
 	email := identity.Email
+	if err := refuseSignIn(dbCtx, email, common.IsConfiguredAdminEmail(email)); err != nil {
+		return nil, http.StatusServiceUnavailable, err
+	}
 	userId, errUser := common.GetUserIdByEmail(email, dbCtx)
 	var loggedUser *common.LoggedUser
 	if errUser != nil {
@@ -150,6 +153,9 @@ func DoDevLogin(dbCtx *common.DatabaseContext, email string) (*common.LoggedUser
 	devUser := common.FindDevUser(email)
 	if devUser == nil {
 		return nil, http.StatusForbidden, fmt.Errorf("unknown dev user: %s", email)
+	}
+	if err := refuseSignIn(dbCtx, devUser.Email, devUser.IsAdmin || common.IsConfiguredAdminEmail(devUser.Email)); err != nil {
+		return nil, http.StatusServiceUnavailable, err
 	}
 
 	userId, errUser := common.GetUserIdByEmail(devUser.Email, dbCtx)

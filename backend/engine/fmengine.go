@@ -58,6 +58,9 @@ func StartEngine(ctx context.Context) {
 		log.Errorf("error registering transfer/loan market OpenTelemetry gauges: %s", err)
 	}
 
+	// Before any job is scheduled: from here on every job stops for maintenance.
+	enginePause.dbCtx = dbCtx
+
 	//check actions
 	StartSimulateMatchesScheduler(NewSimulateMatchesJob(dbCtx))
 	StartAdvanceSeasonScheduler(NewAdvanceSeasonJob(dbCtx))
@@ -77,6 +80,8 @@ func StartEngine(ctx context.Context) {
 	StartAccountLifecycleScheduler(NewAccountLifecycleJob(dbCtx))
 	StartResetReleasedTeamsScheduler(NewResetReleasedTeamsJob(dbCtx))
 	StartInstantArchiveScheduler(NewInstantArchiveJob(dbCtx))
+	StartStorageSampleScheduler(NewStorageSampleJob(dbCtx))
+	StartMaintenanceScheduler(NewMaintenanceJob(dbCtx))
 	<-ctx.Done()
 	log.Info("Stopping: waiting for the engine jobs that are running")
 	if !stopScheduler(engineStopTimeout) {

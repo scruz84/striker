@@ -45,6 +45,10 @@ const (
 	// LockNamespaceWorldCupSquad serializes saving one national team's World Cup squad, so two
 	// callers never both call it up (see saveWorldCupSquad). Keyed by the national team's id.
 	LockNamespaceWorldCupSquad int64 = 9
+	// LockNamespaceMaintenance keeps maintenance tasks and engine jobs apart: every engine process
+	// holds it shared while any of its jobs runs (EngineRunLock) and the maintenance worker holds it
+	// exclusively while it runs tasks (MaintenanceTaskLock). One global key (id 0).
+	LockNamespaceMaintenance int64 = 10
 )
 
 // CountryLockId turns a country code into the id part of a NamespacedLockKey.

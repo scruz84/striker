@@ -199,6 +199,11 @@ Each step of a country's rollover SHALL be recorded in the country's progress ma
   `TryWithSessionAdvisoryLock`, `WithSessionAdvisoryLock`, `ClaimEngineJobSlot`); schema
   `resources/sql/history/init84_engine_horizontal_scaling.sql` (`engine_job_runs`,
   `in_simulation_since`).
+- Maintenance: `maintenancePause` and `RunMaintenance` (`engine/maintenance.go`), used by
+  `instrumentedJob` (`engine/scheduler.go`); `EngineRunLock`, `RecordSkippedJob` and `TakeSkippedJobs`
+  (`common/maintenance.go`), `RunMaintenanceTasks` (`common/maintenancetasks.go`), all on
+  `LockNamespaceMaintenance`; tests `engine/maintenance_integration_test.go`,
+  `common/maintenance_integration_test.go`.
 - Rollover: `advanceCountrySeasonIfComplete` (`engine/season.go`), which also creates the
   country's promotion playoff once (`engine.startPlayoff` in `engine/playoff.go`,
   `common.CreatePlayoff` inserting with `ON CONFLICT DO NOTHING` on `cups_playoff_once`,

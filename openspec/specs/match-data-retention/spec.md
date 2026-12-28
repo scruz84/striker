@@ -158,6 +158,10 @@ Every day the engine SHALL delete transfer offer log rows older than 30 days. Th
   (`PUT /v1/admin/friendly-instant-retention`), `AdminOverview.friendlyInstantKeepDays`,
   `FriendlyInstantRetentionForm` / `useAdminSetFriendlyInstantRetention`, strings
   `admin.friendlyInstantRetention.*`.
+- Cleanup on demand during maintenance: `common/maintenancetasks.go` (`cleanUp`),
+  `common/instantarchive.go` (`ArchiveAllInstants`, `ArchiveOldInstantsWithProgress`; `notShownLiveSql`
+  keeps every pass off matches still shown live or with pending effects), `common/dataretention.go`
+  (`PruneReadNotificationsStmtSql`, `PruneExpiredSessionsStmtSql`); test `TestMaintenanceCleanup`.
 - Engine: `backend/engine/instantarchive.go` (`InstantArchiveJob`, slot `instant_archive`,
   `RunInstantArchive`, daily at 04:41 UTC via `StartInstantArchiveScheduler` in `StartEngine`).
 - API: `AdminSetInstantArchiveHandler` (`handlers/adminHandlers.go`, `PUT /v1/admin/instant-archive`),

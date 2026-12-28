@@ -41,7 +41,8 @@ While active, a non-admin gets `503`, `Retry-After` and `{"code":"maintenance","
 
 Every scheduled job already goes through `instrumentedJob` (`engine/scheduler.go`), so that is the only
 place to touch. Each run takes a shared session advisory lock (`LockNamespaceMaintenance` = 10)
-without waiting, then checks for an active window; if either says no, the run is skipped. The task
+without waiting, after checking that no window is active; if either says no, the run is skipped. The
+runs of one process share one connection for it. The task
 worker takes the same lock exclusively, so it starts only once the running jobs of every replica have
 finished, and no job can slip in between. The worker's own job is not gated.
 
@@ -62,13 +63,13 @@ updates on a deadlock is worth a separate fix.
 
 ## Decision 4: tasks
 
-`maintenance_tasks (task_id, window_id, kind, params jsonb, status, progress jsonb, error, created_at,
-started_at, finished_at)`. `kind` is `cleanup` or `compact`; `status` is `queued`, `running`, `done`,
+`maintenance_tasks (task_id, window_id, kind, params jsonb, status, progress jsonb, error, attempts,
+cancel_requested, created_at, started_at, finished_at)`. `kind` is `cleanup` or `compact`; `status` is `queued`, `running`, `done`,
 `failed` or `cancelled`. The API inserts a row and answers 202. An engine job fires every 5 s; the
 replica that gets the exclusive lock runs the queue in order. The panel polls every 3 s.
 
 If the replica dies, its lock is released; the next one finds the `running` row and queues it again
-before the window's set end, or marks it `failed` (interrupted) otherwise. Both kinds can be repeated
+before the window's set end (up to 3 attempts), or marks it `failed` (interrupted) otherwise. Both kinds can be repeated
 safely. Queued tasks left when the window ends become `cancelled`.
 
 **Cleanup** reuses the archive's batches of 200 fixtures. Options:
@@ -80,13 +81,15 @@ safely. Queued tasks left when the window ends become `cancelled`.
 
 **Compact** runs `VACUUM (FULL, ANALYZE)` table by table, most recoverable space first, on a dedicated
 connection outside any transaction.
-- Only tables with at least 8 MB recoverable, or those the admin picks from the list.
-- Never `users`, `season`, `http_sessions`, `maintenance_*` or `engine_job_runs`: the gate and the panel
+- Only tables with at least 8 MB recoverable, or every table of the kinds of data the admin picks
+  (instants, matches, players, notifications, the rest). Large tables are measured again first.
+- Never `users`, `season`, `http_sessions`, `maintenance_*`, `storage_samples` or `engine_job_runs`: the gate and the panel
   read them, and a lock there would freeze the panel. They are small.
 - `lock_timeout` 30 s, up to 3 tries: a waiting exclusive lock blocks every later reader.
 - No time limit: a compaction that passes the set end goes on through its remaining tables.
-- Only an admin cancels, with "Cancel task" or "End now", after a confirmation. It cancels the Go
-  context; tested through pgx, the server stops at once and the table keeps its size and data.
+- Only an admin cancels, with "Cancel task" or "End now", after a confirmation. The API asks
+  the database to cancel what the connection holding the lock is executing (`pg_cancel_backend`), so it
+  also stops a compaction whose engine died; the worker repeats it every second until the task stops.
 
 Compacting a table needs free disk for its compacted copy. The application cannot see the free disk
 (Postgres may be on another machine), so the panel states the space needed and asks to check it.
@@ -100,7 +103,8 @@ size minus rows × average row width. Checked against `pgstattuple` after deleti
 counter is not used: it drops to 0 after a routine cleanup although the file is still as large.
 
 The answer is cached for 60 s. A daily job stores `storage_samples (day, database_bytes,
-instants_bytes)`, which gives the growth per day: the figure that says when maintenance is due.
+instants_bytes)`, which gives the growth per day: the figure that says when maintenance is due. A day
+the database shrank counts as no growth, or a cleanup would hide how fast it fills up.
 
 ## Decision 6: frontend
 
@@ -119,7 +123,8 @@ will be lost.
 | --- | --- |
 | `GET /v1/maintenance` | Public: active, end time, overdue |
 | `GET /v1/admin/storage` | Sizes, estimates, growth |
-| `GET /v1/admin/maintenance` | Window, tasks, matches due, last windows |
+| `GET /v1/admin/maintenance` | Window, tasks, last windows |
+| `GET /v1/admin/maintenance/fixtures?minutes=` | Matches due in that time. Apart, because it reads tables that a compaction blocks |
 | `POST /v1/admin/maintenance` | Start: `{"minutes": 5-180}` |
 | `PUT /v1/admin/maintenance` | New end: `{"minutes": 5-180}` from now |
 | `DELETE /v1/admin/maintenance` | End now, cancelling tasks (confirmed in the panel) |

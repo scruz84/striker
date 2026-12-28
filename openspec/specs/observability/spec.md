@@ -208,6 +208,7 @@ The Simulated world row SHALL show, per `ai_level`, points per match and average
   `RegisterMarketGauges`, `registerMatchBacklogGauges`, `RegisterDBPoolMetrics`, `LedgerFlows`,
   `transactionReasonLabel`, `RecordEngineJobRun`, `RecordEngineJobClaim`, `EngineJobAttribute`,
   `RecordPushOutcome`, `CountMatchBacklog` / `CountMatchBacklogStmtSql`).
+- Maintenance gauge: `registerMaintenanceGauge` (`common/telemetry.go`).
 - CPU level gauges: `registerAiLevelGauges` and `AiLevelAttribute` (`common/telemetry.go`), fed by
   `GetAiLevelStats` / `GetAiLevelStatsStmtSql` / `foldAiLevelStats` (`common/ailevelstats.go`),
   which also fill `AdminOverview.AiLevels` (`handlers/adminHandlers.go`, frontend

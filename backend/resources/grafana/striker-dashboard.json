@@ -452,6 +452,15 @@
           "expr": "max by (type)(striker_matches_in_simulation)",
           "legendFormat": "in simulation {{type}}",
           "refId": "B"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "max(striker_maintenance_active)",
+          "legendFormat": "maintenance mode",
+          "refId": "C"
         }
       ],
       "options": {
@@ -463,7 +472,7 @@
           "mode": "multi"
         }
       },
-      "description": "Overdue: unplayed matches with both teams set whose kickoff passed more than 5 minutes ago (a cup bye is never counted). In simulation: matches an engine replica has claimed and not finished. Every engine replica reports the same DB-wide value, so this uses max, never sum. A line that stays above 0 means the engine is not keeping up (or is down).",
+      "description": "Overdue: unplayed matches with both teams set whose kickoff passed more than 5 minutes ago (a cup bye is never counted). In simulation: matches an engine replica has claimed and not finished. Every engine replica reports the same DB-wide value, so this uses max, never sum. A line that stays above 0 means the engine is not keeping up (or is down). Maintenance mode is 1 while an admin keeps the players out: matches due then wait, so overdue ones are expected.",
       "gridPos": {
         "x": 0,
         "y": 34,
