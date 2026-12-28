@@ -14,4 +14,4 @@
 ## 2. Specs and checks
 
 - [x] 2.1 Update `openspec/specs/cpu-team-management/spec.md` (abilities requirement, captain, code map) and `cpu-transfer-market/spec.md` (candidate score, code map).
-- [ ] 2.2 `go build ./... && go vet ./... && go test ./...` against Postgres (`STRIKER_TEST_DB_DSN`).
+- [x] 2.2 `go build ./... && go vet ./... && go test ./...` against Postgres (`STRIKER_TEST_DB_DSN`).

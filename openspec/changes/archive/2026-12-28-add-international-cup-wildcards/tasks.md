@@ -16,4 +16,4 @@
 ## 3. Specs and checks
 
 - [x] 3.1 Update `openspec/specs/international-cup/spec.md` (wildcards requirement, draw, code map).
-- [ ] 3.2 Run backend `go build ./... && go vet ./... && go test ./...` against Postgres (`STRIKER_TEST_DB_DSN`) and frontend `npx tsc --noEmit && npx oxlint && npx vitest run`.
+- [x] 3.2 Run backend `go build ./... && go vet ./... && go test ./...` against Postgres (`STRIKER_TEST_DB_DSN`) and frontend `npx tsc --noEmit && npx oxlint && npx vitest run`.

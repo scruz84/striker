@@ -177,6 +177,17 @@ An account inactive for 365 days or more SHALL be deleted automatically with the
 - **WHEN** an account reaches 351 days without activity
 - **THEN** its user is notified once that the account will be deleted in 14 days
 
+### Requirement: Crest in club resets and exports
+Resetting a club SHALL replace its crest with a new random one, together with the rest of its owner-controlled settings. The data export MUST include the crest of the user's club, or none when it uses the basic one.
+
+#### Scenario: Reset club
+- **WHEN** a released club with a designed crest is reset
+- **THEN** the new CPU club shows a random crest, not the former owner's
+
+#### Scenario: Export
+- **WHEN** an owner with a designed crest downloads their data
+- **THEN** the club section lists its shape, pattern and colours
+
 ## Code map
 
 - Schema: `backend/resources/sql/history/init92_user_account_lifecycle.sql` (`users.created_at`,
@@ -209,5 +220,6 @@ An account inactive for 365 days or more SHALL be deleted automatically with the
 - Watchlist: `ResetReleasedTeam` empties it with `common.ClearWatchlist`; `ExportUserData` adds
   `UserDataExport.Watchlist` (`common.exportWatchlist`, `ExportedWatchedPlayer`). Covered by
   `common/watchlist_integration_test.go` (`TestWatchlist_ClubResetAndExport`).
+- Crest: replaced by `ResetReleasedTeam` and exported by `ExportUserData`; see club-identity.
 - Tests: `common/accounts_test.go`, `common/accounts_integration_test.go`,
   `engine/accountlifecycle_concurrency_test.go`, `service/security_test.go`.

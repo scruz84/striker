@@ -26,7 +26,7 @@ const CupChampionBonus = 100000
 // what the old tier-1-only cup did (5,000 x round + 100,000: ~200,000 a country a season): with the
 // default pyramid 55 x 2,000 + 40,000 for the national cup and 28 x (20 x 100 + 1,000) for the
 // division cups, ~234,000. The cups' extra matches already add gate and sponsorship; see
-// TestEconomySimulationCupPrizes and openspec/changes/lower-domestic-cup-prizes.
+// TestEconomySimulationCupPrizes and openspec/changes/archive/2026-12-28-lower-domestic-cup-prizes.
 const NationalCupPrizePerRound = 2000
 const NationalCupChampionBonus = 40000
 const DivisionCupPrizePerRound = 100
