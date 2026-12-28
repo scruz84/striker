@@ -25,3 +25,6 @@ __pycache__/
 /backend/striker
 /backend/cmd/cmd
 dump.rdb
+
+# Built public page (site/build.mjs)
+/site/dist/

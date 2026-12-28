@@ -11,6 +11,7 @@ each other.
 ```
 backend/    Go/Gin API + background simulation engine + DB seeder (one Go module)
 frontend/   React/TypeScript/Vite client (current, actively developed)
+site/       Public page on GitHub Pages: static, no dependencies, built by `node site/build.mjs`
 ```
 
 There is no other frontend in this repo - a legacy `fmfrontend/` (an older Create-React-App
