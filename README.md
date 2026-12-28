@@ -19,17 +19,22 @@ logged in or not. It runs in any browser and installs as an app on your phone.
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="site/static/img/lineup-en-dark.webp">
-    <img src="site/static/img/lineup-en-light.webp" width="240" alt="Lineup editor on a phone: eleven players on the pitch with their ratings">
+    <img src="site/static/img/lineup-en-light.webp" width="185" alt="Lineup editor on a phone: eleven players on the pitch with their ratings">
   </picture>
   &nbsp;
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="site/static/img/market-en-dark.webp">
-    <img src="site/static/img/market-en-light.webp" width="240" alt="Transfer market on a phone: listed players with their attributes and price">
+    <img src="site/static/img/market-en-light.webp" width="185" alt="Transfer market on a phone: listed players with their attributes and price">
+  </picture>
+  &nbsp;
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="site/static/img/player-en-dark.webp">
+    <img src="site/static/img/player-en-light.webp" width="185" alt="Player page on a phone: speciality, contract, goals and cards">
   </picture>
   &nbsp;
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="site/static/img/league-en-dark.webp">
-    <img src="site/static/img/league-en-light.webp" width="240" alt="League table on a phone with playoff and relegation zones">
+    <img src="site/static/img/league-en-light.webp" width="185" alt="League table on a phone with playoff and relegation zones">
   </picture>
 </p>
 <p align="center">
@@ -119,6 +124,7 @@ a checklist for a public deployment.
 - [`backend/README.md`](backend/README.md) — backend setup, database migrations, metrics, admin
   tooling.
 - [`frontend/README.md`](frontend/README.md) — frontend setup and Docker build.
+- [`site/README.md`](site/README.md) — the public website and how to retake the screenshots.
 - [`openspec/specs/`](openspec/specs/) — how the game behaves, one capability per folder.
 
 ## How it's developed: OpenSpec
@@ -131,6 +137,12 @@ ending with a code map of the files to open. New features go through
 implement it, and `/opsx:archive` to fold the deltas back into `openspec/specs/`. Install the CLI
 with `npm install -g @fission-ai/openspec@1.14.3` (cloud sessions do it automatically through
 `.claude/hooks/session-start.sh`) and check everything with `openspec validate --all --strict`.
+
+### Keeping the website and the screenshots up to date
+
+This README and the [website](https://scruz84.github.io/striker/) (`site/`) show the same
+screenshots. A change that alters one of those screens, or anything either of them describes, updates
+them in the same pull request. [`site/README.md`](site/README.md) explains how.
 
 ## License
 

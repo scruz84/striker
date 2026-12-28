@@ -21,6 +21,7 @@ export const texts = {
     club: [
       ['lineup', 'On the pitch', 'Tap a player, tap a position. Choose the formation, the mentality, the captain and who takes the penalties, and schedule your substitutions before kick-off.', 'Lineup editor: eleven players on a pitch with their ratings'],
       ['market', 'In the market', 'Buy, sell or loan. Make an offer and wait for the counter-offer, pay the release clause, or agree a pre-contract with a player in the last year of their deal.', 'Transfer market: players for sale with their attributes and price'],
+      ['player', 'With every player', 'Follow his form, his goals and his career. Promote youngsters from the academy, renew contracts and hire a trainer to help them improve.', 'Player page: Daniel Alexis Palero, striker, with his contract, goals and cards'],
       ['league', 'Over a season', 'Climb a pyramid of divisions with promotion, relegation and play-offs. Along the way there is a national cup and, for the best clubs, an international one.', 'League table: Montoro Balompié lead the first division'],
     ],
     screensTitle: 'On a big screen or on your phone',
@@ -88,6 +89,7 @@ export const texts = {
     club: [
       ['lineup', 'En el campo', 'Toca un jugador y toca un puesto. Elige la formación, la mentalidad, el capitán y quién tira los penaltis, y deja los cambios programados antes del partido.', 'Editor de alineación: once jugadores en el campo con sus valoraciones'],
       ['market', 'En el mercado', 'Compra, vende o cede. Haz una oferta y espera la contraoferta, paga la cláusula o cierra un precontrato con un jugador en su último año.', 'Mercado de fichajes: jugadores en venta con sus atributos y su precio'],
+      ['player', 'Con cada jugador', 'Sigue su forma, sus goles y su carrera. Sube canteranos, renueva contratos y ficha a un entrenador para que mejoren.', 'Ficha de jugador: Daniel Alexis Palero, delantero, con su contrato, sus goles y sus tarjetas'],
       ['league', 'Durante la temporada', 'Sube por una pirámide de divisiones con ascensos, descensos y promoción. Por el camino hay una copa nacional y, para los mejores clubes, una internacional.', 'Clasificación: el Montoro Balompié lidera la primera división'],
     ],
     screensTitle: 'En pantalla grande o en el móvil',

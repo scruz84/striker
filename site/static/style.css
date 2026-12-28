@@ -117,6 +117,7 @@ h1 { font-size: clamp(2.6rem, 1.6rem + 4.4vw, 4.5rem); line-height: 1.08; }
 .club-grid .shot img { height: 100%; object-fit: cover; }
 .shot-lineup img { object-position: 0 44.3%; }
 .shot-market img { object-position: 0 67.2%; }
+.shot-player img { object-position: 0 27.6%; }
 .shot-league img { object-position: 0 71.9%; }
 :lang(es) .shot-league img { object-position: 0 76.6%; }
 
@@ -147,7 +148,7 @@ footer nav { display: flex; flex-wrap: wrap; gap: 0 1.5rem; margin-bottom: 0.75r
 footer nav a { padding-block: 0.6rem; }
 
 @media (min-width: 44rem) {
-  .club-grid { grid-template-columns: repeat(3, 1fr); gap: 2rem; }
+  .club-grid { grid-template-columns: repeat(2, 1fr); gap: 3rem 2rem; }
   .screens-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 3rem 2rem; margin-inline: 0; padding-inline: 0; overflow: visible; }
   .screens figure { position: relative; width: auto; }
   .screens .with-phone { grid-column: 1 / -1; padding-right: 7%; }
@@ -156,6 +157,7 @@ footer nav a { padding-block: 0.6rem; }
 }
 @media (min-width: 60rem) {
   .hero { grid-template-columns: 1fr minmax(0, 29rem); gap: 4rem; padding-block: 3rem 5.5rem; }
+  .club-grid { grid-template-columns: repeat(4, 1fr); gap: 1.75rem; }
   .world dl { grid-template-columns: repeat(3, 1fr); }
 }
 @media (prefers-reduced-motion: reduce) {
