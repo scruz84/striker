@@ -140,6 +140,47 @@ Every day the engine SHALL delete transfer offer log rows older than 30 days. Th
 - **WHEN** an offer was logged 40 days ago
 - **THEN** the next daily pass deletes its log row, and an offer logged an hour ago stays
 
+### Requirement: Cleanup on demand
+During maintenance an admin SHALL be able to delete at once: the instants of league matches and cups older than 0-10 finished seasons kept, the instants of every finished match, read notifications older than 30 days, and expired web sessions. It works whether the season archive is on or off and does not change its settings. The match record rules of "Archiving keeps the match record" MUST apply.
+
+#### Scenario: Archive off
+- **WHEN** the season archive is off, Spain is in season 5 and an admin cleans up keeping 1 finished season
+- **THEN** the instants of seasons 1-3 are deleted, and the season archive is still off
+
+#### Scenario: Every finished match
+- **WHEN** an admin deletes the instants of every finished match
+- **THEN** current-season matches lose them too, and keep their result, chronicle, ratings and lineups
+
+#### Scenario: Match still being shown live
+- **WHEN** a match kicked off less than 2 hours ago or its post-match effects are pending
+- **THEN** no cleanup deletes its instants
+
+#### Scenario: Unread notification
+- **WHEN** a notification is 40 days old and unread
+- **THEN** it stays
+
+### Requirement: One row per fixture
+A played league match, cup tie or friendly SHALL store its per-minute instants together in one row, saved in the same transaction as its result, and every read SHALL return them in match order. A fixture without instants has no row. A league match SHOULD take about 14 kB.
+
+#### Scenario: Season of one country
+- **WHEN** 2,790 league matches are played
+- **THEN** their instants take about 37 MB, not the 361 MB of one row per minute
+
+#### Scenario: Added time
+- **WHEN** a match with 2 added minutes in the first half is read back
+- **THEN** its instants go 45, 45+1, 45+2, 46
+
+### Requirement: Existing instants kept
+Upgrading a database with one row per minute SHALL convert every fixture when the new version starts, losing no stored value, and give the space back to the disk. It MUST change nothing if it is interrupted, and MUST do nothing on later starts.
+
+#### Scenario: Upgrading with a season stored
+- **WHEN** a database with 361 MB of league match instants is upgraded
+- **THEN** every match shows the same zone duel and ratings minute by minute, and the table takes about 37 MB
+
+#### Scenario: Interrupted
+- **WHEN** the server stops halfway through the conversion
+- **THEN** the old tables are intact and the next start converts them
+
 ## Code map
 
 - Storage of the instants: `backend/common/matchinstants.go` (`instantsTable`, `GetMatchInstants`,
