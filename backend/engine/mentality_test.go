@@ -55,14 +55,14 @@ func TestChanceProbability_Mentality(t *testing.T) {
 	if got := chanceAt(common.MENTALITY_BALANCED, common.MENTALITY_BALANCED); got != ProbChance {
 		t.Errorf("two Balanced sides: %.4f, want exactly %.4f", got, ProbChance)
 	}
-	if got := chanceAt(common.MENTALITY_ATTACKING, common.MENTALITY_ATTACKING); !near(float64(got), 0.16) {
-		t.Errorf("two Attacking sides: %.4f, want 0.16", got)
+	if got := chanceAt(common.MENTALITY_ATTACKING, common.MENTALITY_ATTACKING); !near(float64(got), 0.15) {
+		t.Errorf("two Attacking sides: %.4f, want 0.15", got)
 	}
 	if got := chanceAt(common.MENTALITY_ATTACKING, common.MENTALITY_DEFENSIVE); !near(float64(got), float64(ProbChance)) {
 		t.Errorf("Attacking against Defensive: %.4f, want %.4f", got, ProbChance)
 	}
-	if got := chanceAt(common.MENTALITY_DEFENSIVE, common.MENTALITY_DEFENSIVE); !near(float64(got), 0.12) {
-		t.Errorf("two Defensive sides: %.4f, want 0.12", got)
+	if got := chanceAt(common.MENTALITY_DEFENSIVE, common.MENTALITY_DEFENSIVE); !near(float64(got), 0.11) {
+		t.Errorf("two Defensive sides: %.4f, want 0.11", got)
 	}
 }
 

@@ -7,8 +7,8 @@ import (
 	"time"
 )
 
-const ProbChance = 0.14
-const ProbChanceDominanceBonus = 0.10 // extra per-minute chance probability at maximum midfield dominance
+const ProbChance = 0.13
+const ProbChanceDominanceBonus = 0.03 // extra per-minute chance probability at maximum midfield dominance
 const ProbCenterChance = 0.50
 const ProbLateralChance = 0.25
 
@@ -25,10 +25,20 @@ const ConversionSteepness = 2.0
 // ConversionBaseline instead of the curve's natural midpoint between ConversionMin/ConversionMax.
 var conversionLogitOffset = math.Log((float64(ConversionBaseline) - float64(ConversionMin)) / (float64(ConversionMax) - float64(ConversionBaseline)))
 
-// Possession/chance share is likewise bounded: real-world dominance rarely buys a team much more
-// than roughly two-thirds of the chances in a match, however lopsided the midfield battle is.
-const PossessionMaxShare = 0.68
-const PossessionSteepness = 1.4
+// Possession/chance share is likewise bounded: PossessionMaxShare is the curve's asymptote, and a
+// side with all the midfield strength gets 0.5 + 0.25 x tanh(1.2) = 71% of the chances. Close to an
+// even midfield the share moves by (PossessionMaxShare-0.5) x PossessionSteepness, which is what
+// midfield-heavy formations live on: it is balanced against the counter-attacks below, which favour
+// five at the back. Change one and re-run the "Formation balance" and "Squad fit" calibrations.
+const PossessionMaxShare = 0.75
+const PossessionSteepness = 1.2
+
+// Counter-attacks (openspec match-simulation "Counter-attacks"): a missed open-play chance turns into
+// a chance for the side that was defending, against a back line that is still getting back: only part
+// of it counts, the goalkeeper in full. The more a side is attacked and the better it defends, the
+// more counters it gets, so giving up the midfield is a way to play rather than only a weakness.
+const ProbCounterAttack = 0.08
+const CounterAttackDefenseFactor = float32(0.7)
 
 // Most attacking chances are half-chances rather than clean looks at goal; only a minority are
 // clear-cut. Modeling that separately from the base conversion rate keeps outcomes swingy for the
@@ -43,8 +53,8 @@ const HalfChanceQualityMultiplier = float32(0.7)
 // chances - and with it the goals per match - barely moves, and the side that dominates midfield
 // also wins more penalties and free kicks, as in real football. Real-world reference: 0.24-0.41
 // penalties per match (~78% long-run conversion), ~0.85 direct free-kick shots per match
-// (~5-6% conversion). At ~12.6 chances per even match: 12.6 x 0.022 = 0.28 penalties and
-// 12.6 x 0.065 = 0.82 free kicks.
+// (~5-6% conversion). At ~11.7 chances per even match (counter-attacks aside, which are always open
+// play): 11.7 x 0.022 = 0.26 penalties and 11.7 x 0.065 = 0.76 free kicks.
 const ProbPenaltyPerChance = 0.022
 const ProbDirectFreeKickPerChance = 0.065
 
@@ -143,11 +153,25 @@ func flankMidfieldSupport(attackerFlankMidfield float32, defenderCrossedFlankMid
 	return FlankMidfieldSupportWeight * (attackerFlankMidfield - defenderCrossedFlankMidfield)
 }
 
+// processChance resolves a chance of teamChance: a set piece, or an open-play chance that, when
+// missed, may be followed by a counter-attack of the other side in the same minute.
 func processChance(s ScorerSimulation, dbCtx *common.DatabaseContext, match *common.MatchSimulation, teamChance int64) {
 	if kind := classifyChance(s.r); kind != common.SET_PIECE_NONE {
 		processSetPiece(s, dbCtx, match, teamChance, kind)
 		return
 	}
+	missed, otherTeam := processOpenPlayChance(s, dbCtx, match, teamChance, false)
+	if missed && s.r.Float32() < ProbCounterAttack {
+		processOpenPlayChance(s, dbCtx, match, otherTeam, true)
+	}
+}
+
+// processOpenPlayChance resolves one open-play chance of teamChance and records its event. counter
+// marks a counter-attack: the defending line counts for CounterAttackDefenseFactor of its rating, and
+// the chance can't start another counter (processChance only rolls for one after an ordinary chance).
+// It returns whether the chance was missed - false as well when it was discarded because nobody is
+// left to take it, so nothing follows it - and the defending team.
+func processOpenPlayChance(s ScorerSimulation, dbCtx *common.DatabaseContext, match *common.MatchSimulation, teamChance int64, counter bool) (bool, int64) {
 	isRight := false
 	isLeft := false
 	//decide if is right, left or center chance
@@ -209,11 +233,14 @@ func processChance(s ScorerSimulation, dbCtx *common.DatabaseContext, match *com
 			defense = match.HomeQua.Defense
 		}
 	}
+	if counter {
+		defense *= CounterAttackDefenseFactor
+	}
 	//probability of success chance
 	attackPlayer := getPlayerForChance(s.r, attackPlayers)
 	if attackPlayer == -1 {
 		// no eligible outfield player left on this team (heavily reduced by red cards)
-		return
+		return false, otherTeam
 	}
 	attackPlayerValue := getPlayerScorerValue(isLeft || isRight, (*players)[attackPlayer])
 	attackValue := attack + attackPlayerValue
@@ -270,7 +297,9 @@ func processChance(s ScorerSimulation, dbCtx *common.DatabaseContext, match *com
 		HomeGoals:             match.HomeGoals,
 		AwayGoals:             match.AwayGoals,
 		ShotOutcome:           shotOutcome,
+		CounterAttack:         counter,
 	})
+	return !successfullyChance, otherTeam
 }
 
 // classifyChance decides whether a chance is a penalty, a direct free kick or open play, with one

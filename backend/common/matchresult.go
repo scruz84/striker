@@ -238,7 +238,7 @@ func replaceMatchEventsTx(tx *sql.Tx, kind string, eventsTable string, instants 
 		otherPlayerNamesJson, _ := json.Marshal(e.OtherTeamPlayersNames)
 		_, err = insertEvent.Exec(id, e.EventType, e.TeamOwner, e.OtherTeam, e.Minute, teamPlayersJson,
 			teamPlayerNamesJson, otherPlayersJson, otherPlayerNamesJson, e.HomeGoals, e.AwayGoals, e.SetPiece, e.Mentality,
-			e.AddedMinute, e.AddedTime, e.ShotOutcome)
+			e.AddedMinute, e.AddedTime, e.ShotOutcome, e.CounterAttack)
 		if err != nil {
 			return err
 		}

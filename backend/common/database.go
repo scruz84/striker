@@ -172,7 +172,7 @@ const GetWeekMatchesByIdStmtSql = "select match_id, w.league_id, w.season, playe
 	"FROM matches where match_id = $1) w " +
 	"join teams t0 on (w.home_team_id = t0.team_id) join teams t1 on (w.away_team_id = t1.team_id)"
 
-const GetWeekMatchesEventsByIdStmtSql = "SELECT event_id, match_id, event_type, team_owner, other_team, minute, team_players, team_player_names, other_team_players, other_team_player_names, home_goals, away_goals, set_piece, mentality, added_minute, added_time, shot_outcome " +
+const GetWeekMatchesEventsByIdStmtSql = "SELECT event_id, match_id, event_type, team_owner, other_team, minute, team_players, team_player_names, other_team_players, other_team_player_names, home_goals, away_goals, set_piece, mentality, added_minute, added_time, shot_outcome, counter_attack " +
 	"FROM match_events WHERE match_id = $1 order by minute asc, added_minute asc, event_id asc"
 
 const InsertTeamToClassificationStmtSql = "INSERT INTO classification (league_id, season, team_id) values ($1, $2, $3)"
@@ -194,8 +194,8 @@ const InsertDefaultFriendlyLineupPositionsStmtSql = "INSERT INTO default_friendl
 const GetDefaultFriendlyLineupStmtSql = "SELECT player_id, position FROM default_friendly_lineup_positions WHERE team_id = $1"
 const DeleteDefaultFriendlyLineupPositionsStmtSql = "DELETE FROM default_friendly_lineup_positions WHERE team_id = $1"
 
-const InsertMatchEventStmtSql = "INSERT INTO match_events (match_id, event_type, team_owner, other_team, minute, team_players, team_player_names, other_team_players, other_team_player_names, home_goals, away_goals, set_piece, mentality, added_minute, added_time, shot_outcome) " +
-	"VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16)"
+const InsertMatchEventStmtSql = "INSERT INTO match_events (match_id, event_type, team_owner, other_team, minute, team_players, team_player_names, other_team_players, other_team_player_names, home_goals, away_goals, set_piece, mentality, added_minute, added_time, shot_outcome, counter_attack) " +
+	"VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17)"
 
 // RegisterPendingUserStmtSql registers a brand-new sign-in without a country - used the first
 // time someone logs in (Google or dev), before they've picked which country to play in (see
@@ -1552,8 +1552,9 @@ func GetMatchEvents(dbCtx *DatabaseContext, matchId int64) *[]Event {
 		var addedMinute int
 		var addedTime sql.NullInt64
 		var shotOutcome int
+		var counterAttack bool
 		rows.Scan(&eventId, &matchId, &eventType, &teamOwner, &otherTeam, &minute, &teamPlayers, &teamPlayerNames,
-			&otherTeamPlayers, &otherTeamPlayerNames, &homeGoals, &awayGoals, &setPiece, &mentality, &addedMinute, &addedTime, &shotOutcome)
+			&otherTeamPlayers, &otherTeamPlayerNames, &homeGoals, &awayGoals, &setPiece, &mentality, &addedMinute, &addedTime, &shotOutcome, &counterAttack)
 
 		event := Event{
 			EventType:             eventType,
@@ -1568,6 +1569,7 @@ func GetMatchEvents(dbCtx *DatabaseContext, matchId int64) *[]Event {
 			AwayGoals:             awayGoals,
 			SetPiece:              setPiece,
 			ShotOutcome:           shotOutcome,
+			CounterAttack:         counterAttack,
 			Mentality:             nullableInt(mentality),
 			AddedMinute:           addedMinute,
 			AddedTime:             nullableInt(addedTime),

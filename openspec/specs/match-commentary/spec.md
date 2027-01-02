@@ -144,10 +144,11 @@ The open-play, penalty and free-kick miss pools SHALL each be split into saved, 
   order), `goalSituation`, `GOAL_SITUATIONS`, `LATE_MINUTE`, `LinePicker` (seeded, non-repeating),
   `colourRoll` (`MISS_COLOUR_PERCENT`, `YELLOW_COLOUR_PERCENT`), `kickoffLine`, `halfTimeLine`,
   `fullTimeLine` (`halfTimeCase`, `fullTimeCase`); `commentaryFor` stays for a single event.
+  `commentaryKey` picks the pool (`COUNTER_ATTACK_COMMENTARY_KEYS` for `event.counterAttack`).
 - Rendering: `features/match/MatchEventsReport.tsx` (narrates once, then applies the "key events
   only" filter; kickoff, half-time and full-time lines; `matchKey` from `MatchViewer` /
   `MatchReportTab`).
-- Lines: `i18n/locales/{en,es}.json` under `match.commentary.*` (event pools, `secondYellow`,
+- Lines: `i18n/locales/{en,es}.json` under `match.commentary.*` (event pools, `counterGoal`, `counterMiss.*`, `secondYellow`,
   `situation.*`, `lateMiss`, `colour.*`) and `match.report.*` (`kickoff`, `halfTime.*`,
   `fullTimeResult.*`, neutral `fullTime`).
 - Keeper: `{{keeper}}` comes from `event.otherTeamPlayerNames` (see match-simulation "Defending

@@ -1657,6 +1657,30 @@
           "Chut de {{player}} desde fuera del área... más cerca del banderín de córner que de la portería."
         ]
       },
+      "counterGoal": [
+        "¡GOL A LA CONTRA! {{opponent}} perdona y {{player}} castiga para {{team}}.",
+        "¡Contraataque letal de {{team}}! {{player}} corre solo y define por bajo. ¡Gol!",
+        "Del posible gol de {{opponent}} al gol de {{team}}: {{player}} culmina la contra.",
+        "¡Gol! {{team}} sale como un rayo tras el fallo de {{opponent}} y {{player}} no perdona.",
+        "Tres pases y dentro: {{player}} firma un contraataque de manual para {{team}}.",
+        "{{opponent}} se queda descolocado, {{player}} encara a la portería y marca. ¡Gol de {{team}}!"
+      ],
+      "counterMiss": {
+        "saved": [
+          "¡Contraataque de {{team}}! {{player}} se planta ante la portería, pero {{keeper}} salva a los suyos.",
+          "{{team}} sale a la contra tras el fallo de {{opponent}} y {{player}} dispara: lo para {{keeper}}.",
+          "Contra rapidísima de {{team}}. {{player}} arma el tiro y {{keeper}} responde con una buena parada."
+        ],
+        "post": [
+          "¡Contraataque de {{team}} y al palo! {{player}} tuvo el gol en sus botas.",
+          "{{team}} corre a la espalda de {{opponent}} y {{player}} estrella la contra en la madera."
+        ],
+        "wide": [
+          "{{team}} sale a la contra, pero {{player}} cruza demasiado el disparo y se va fuera.",
+          "¡Qué contra ha desperdiciado {{team}}! {{player}} tenía todo a favor y la manda fuera.",
+          "El fallo de {{opponent}} abre el contraataque de {{team}}, pero {{player}} no encuentra portería."
+        ]
+      },
       "yellowCard": [
         "{{player}} se lleva la amarilla en {{team}}.",
         "Tarjeta amarilla para {{player}} por una entrada a destiempo.",
@@ -2500,9 +2524,9 @@
     },
     "speedster": {
       "name": "Velocista",
-      "good": "1 de cada 10 de sus tiros es un contraataque que se salta casi toda la línea defensiva.",
+      "good": "1 de cada 10 de sus tiros es una escapada que se salta casi toda la línea defensiva.",
       "cost": "Se cansa un 25% más rápido durante el partido.",
-      "counter": "Los contraataques se reducen a la mitad contra un central o lateral Velocista rival. Como central, también reduce a la mitad el bonus de un Regateador."
+      "counter": "Sus escapadas se reducen a la mitad contra un central o lateral Velocista rival. Como central, también reduce a la mitad el bonus de un Regateador."
     },
     "enforcer": {
       "name": "Guerrero",
@@ -2994,7 +3018,7 @@
           },
           {
             "q": "¿Qué significan los datos del resumen del partido?",
-            "a": "El dominio del medio es la parte de la fuerza del centro del campo que pone cada equipo, de media en los minutos jugados. Importa porque quien manda en el medio tiene más a menudo la siguiente ocasión: con un 60-40 le tocan unas 55 de cada 100, y nunca más de 68 por grande que sea la diferencia. Las ocasiones son todos los intentos que pudieron ser gol, incluidos penaltis y faltas directas. Los tiros a puerta son los goles más las ocasiones que paró el portero: una ocasión fallada en jugada la para el 45% de las veces, da en el palo el 7% y el resto se va fuera; un penalti fallado lo para el 75% de las veces y una falta directa fallada, el 40%. Cómo acaba un fallo nunca cambia el resultado. Los partidos jugados antes de que existiera este dato no lo muestran."
+            "a": "El dominio del medio es la parte de la fuerza del centro del campo que pone cada equipo, de media en los minutos jugados. Importa porque quien manda en el medio tiene más a menudo la siguiente ocasión: con un 60-40 le tocan unas 56 de cada 100, con un 73-27 unas 63, y nunca más de 71 por grande que sea la diferencia. Por eso un equipo que pierde el medio sigue teniendo ocasiones, y alguna más a la contra. Las ocasiones son todos los intentos que pudieron ser gol, incluidos penaltis, faltas directas y contraataques. Los tiros a puerta son los goles más las ocasiones que paró el portero: una ocasión fallada en jugada la para el 45% de las veces, da en el palo el 7% y el resto se va fuera; un penalti fallado lo para el 75% de las veces y una falta directa fallada, el 40%. Cómo acaba un fallo nunca cambia el resultado. Los partidos jugados antes de que existiera este dato no lo muestran."
           },
           {
             "q": "¿Cuándo se programan los partidos?",
@@ -3002,11 +3026,11 @@
           },
           {
             "q": "¿Qué hace cada especialidad?",
-            "a": "Aéreo: remata centros (algo más de ataque por las bandas, algo menos por el centro). Regateador: sus tiros son más a menudo ocasiones claras. Velocista: algunos de sus tiros son contraataques que se saltan casi toda la defensa, pero se cansa antes. Guerrero: algo más fuerte en Defensa y Medio, pero ve más tarjetas. Fantasista: sus tiros son más extremos, ocasión clara o ocasión floja. Organizador: más Pase y Medio, sobre todo en un equipo atacante, pero menos Defensa. Incombustible: se lesiona poco, vuelve antes y se cansa menos. Especialista a balón parado: marca más penaltis y faltas directas, y la regla automática lo prefiere como lanzador."
+            "a": "Aéreo: remata centros (algo más de ataque por las bandas, algo menos por el centro). Regateador: sus tiros son más a menudo ocasiones claras. Velocista: algunos de sus tiros son escapadas que se saltan casi toda la defensa, pero se cansa antes. Guerrero: algo más fuerte en Defensa y Medio, pero ve más tarjetas. Fantasista: sus tiros son más extremos, ocasión clara o ocasión floja. Organizador: más Pase y Medio, sobre todo en un equipo atacante, pero menos Defensa. Incombustible: se lesiona poco, vuelve antes y se cansa menos. Especialista a balón parado: marca más penaltis y faltas directas, y la regla automática lo prefiere como lanzador."
           },
           {
             "q": "¿Qué especialidades se contrarrestan?",
-            "a": "El bonus de un Regateador se reduce a la mitad mientras el rival tenga un central Velocista en el campo. Los contraataques de un Velocista se reducen a la mitad contra un central o lateral Velocista. El bonus por banda de un Aéreo se reduce a la mitad contra un central Aéreo. Si el defensa es expulsado, se lesiona o es sustituido, el bonus vuelve a ser completo."
+            "a": "El bonus de un Regateador se reduce a la mitad mientras el rival tenga un central Velocista en el campo. Las escapadas de un Velocista se reducen a la mitad contra un central o lateral Velocista. El bonus por banda de un Aéreo se reduce a la mitad contra un central Aéreo. Si el defensa es expulsado, se lesiona o es sustituido, el bonus vuelve a ser completo."
           }
         ]
       },
@@ -3019,7 +3043,11 @@
           },
           {
             "q": "¿Cómo se enfrentan las zonas entre sí?",
-            "a": "El medio campo decide cuántas ocasiones hay y quién se las lleva: con medios iguales hay ocasión en el 14% de los minutos y, cuanto más domina un equipo el medio, más ocasiones tiene (hasta el 68% de las ocasiones). Cada ocasión va por el centro el 50% de las veces y por cada banda el 25%. Por el centro, tu ataque central se mide con la defensa central rival. Por una banda, tu ataque de esa banda (con una ayuda de tu medio de ese lado frente al medio rival del lado contrario) se mide con la defensa rival de la banda opuesta, porque los dos equipos atacan en sentidos contrarios. A la defensa siempre se le suma el portero rival y a tu ataque, lo que vale el jugador que dispara."
+            "a": "El medio campo decide cuántas ocasiones hay y quién se las lleva: con medios iguales hay ocasión en el 13% de los minutos (hasta el 16% si un equipo domina por completo) y, cuanto más domina un equipo el medio, más de esas ocasiones son suyas (hasta el 71%). Además, 8 de cada 100 ocasiones falladas en jugada acaban en un contraataque del rival. Cada ocasión va por el centro el 50% de las veces y por cada banda el 25%. Por el centro, tu ataque central se mide con la defensa central rival. Por una banda, tu ataque de esa banda (con una ayuda de tu medio de ese lado frente al medio rival del lado contrario) se mide con la defensa rival de la banda opuesta, porque los dos equipos atacan en sentidos contrarios. A la defensa siempre se le suma el portero rival y a tu ataque, lo que vale el jugador que dispara."
+          },
+          {
+            "q": "¿Cuándo hay un contraataque?",
+            "a": "Cuando un equipo falla una ocasión en jugada, el 8% de las veces el rival sale a la contra y tiene una ocasión suya en ese mismo minuto. Como la defensa del que atacaba está volviendo, solo cuenta el 70% de su fuerza; su portero cuenta entero. Ejemplo: si la defensa central vale 110 y el portero 72, una ocasión normal se enfrenta a 110 + 72 = 182 y una contra, a 77 + 72 = 149. Los penaltis y las faltas directas fallados no dan contraataque, y una contra fallada no provoca otra. Premia al equipo que defiende bien y tiene buenos delanteros aunque pierda el medio: cuanto más le atacan y más fallan, más contras tiene. Para aprovecharlo, un 5-3-2 con una gran defensa y dos buenos delanteros es una buena opción. La crónica del partido avisa de cada contraataque."
           },
           {
             "q": "¿Qué aporta el Portero?",
@@ -3079,7 +3107,7 @@
           },
           {
             "q": "¿Qué especialidades pesan en el ataque?",
-            "a": "Aéreo: sus tiros por las bandas valen un 8% más y los del centro un 5% menos (solo un 4% más por banda si el rival tiene un central Aéreo en el campo). Regateador: sus tiros son más a menudo ocasiones claras (+10 puntos, +5 si el rival tiene un central Velocista). Velocista: 1 de cada 10 de sus tiros es un contraataque que deja la línea defensiva rival en el 40% de su valor (el portero cuenta entero; 1 de cada 20 si el rival tiene un central o lateral Velocista). Fantasista: 1 de cada 10 tiros es ocasión clara y otro de cada 10 ocasión floja, pase lo que pase. Estos efectos se aplican al jugador que dispara, no a la fuerza de la zona, así que un medio o un defensa con estas especialidades también cuentan cuando disparan."
+            "a": "Aéreo: sus tiros por las bandas valen un 8% más y los del centro un 5% menos (solo un 4% más por banda si el rival tiene un central Aéreo en el campo). Regateador: sus tiros son más a menudo ocasiones claras (+10 puntos, +5 si el rival tiene un central Velocista). Velocista: 1 de cada 10 de sus tiros es una escapada que deja la línea defensiva rival en el 40% de su valor (el portero cuenta entero; 1 de cada 20 si el rival tiene un central o lateral Velocista). Fantasista: 1 de cada 10 tiros es ocasión clara y otro de cada 10 ocasión floja, pase lo que pase. Estos efectos se aplican al jugador que dispara, no a la fuerza de la zona, así que un medio o un defensa con estas especialidades también cuentan cuando disparan."
           },
           {
             "q": "¿Qué especialidades pesan en el medio campo?",
@@ -3087,7 +3115,7 @@
           },
           {
             "q": "¿Qué especialidades pesan en la defensa?",
-            "a": "Guerrero: +6% de Defensa, la mejora directa más sencilla para la defensa central y de banda. Velocista: como central o lateral reduce a la mitad los contraataques de un Velocista rival y, como central, el bonus de un Regateador. Aéreo: como central reduce a la mitad la ventaja por banda de un Aéreo rival. Esos contrapesos dejan de funcionar si ese defensa es expulsado, se lesiona o sale del campo. Organizador resta un 20% de Defensa, así que no conviene en esta zona."
+            "a": "Guerrero: +6% de Defensa, la mejora directa más sencilla para la defensa central y de banda. Velocista: como central o lateral reduce a la mitad las escapadas de un Velocista rival y, como central, el bonus de un Regateador. Aéreo: como central reduce a la mitad la ventaja por banda de un Aéreo rival. Esos contrapesos dejan de funcionar si ese defensa es expulsado, se lesiona o sale del campo. Organizador resta un 20% de Defensa, así que no conviene en esta zona."
           },
           {
             "q": "Ejemplo: cómo cambian las cifras una especialidad y el cansancio",

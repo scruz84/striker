@@ -1660,6 +1660,30 @@
           "{{player}} lets fly from outside the box... closer to the corner flag than the goal."
         ]
       },
+      "counterGoal": [
+        "GOAL ON THE COUNTER! {{opponent}} waste theirs and {{player}} makes them pay for {{team}}.",
+        "A deadly counter-attack by {{team}}! {{player}} runs clear and finishes low. Goal!",
+        "From almost scoring to conceding: {{opponent}} miss and {{player}} finishes the break for {{team}}.",
+        "Goal! {{team}} break like lightning after the miss by {{opponent}} and {{player}} shows no mercy.",
+        "Three passes and in: {{player}} rounds off a textbook counter-attack for {{team}}.",
+        "{{opponent}} are caught out of position, {{player}} bears down on goal and scores for {{team}}!"
+      ],
+      "counterMiss": {
+        "saved": [
+          "{{team}} on the counter-attack! {{player}} is through, but {{keeper}} comes to the rescue.",
+          "{{team}} break after the miss by {{opponent}} and {{player}} shoots: saved by {{keeper}}.",
+          "A lightning break by {{team}}. {{player}} gets the shot away and {{keeper}} answers with a fine save."
+        ],
+        "post": [
+          "{{team}} counter and hit the post! {{player}} had the goal at his feet.",
+          "{{team}} run in behind {{opponent}} and {{player}} sends the counter-attack against the woodwork."
+        ],
+        "wide": [
+          "{{team}} break away, but {{player}} drags the shot wide.",
+          "What a counter-attack {{team}} have wasted! {{player}} had it all in front of him and puts it wide.",
+          "The miss by {{opponent}} opens up the counter-attack for {{team}}, but {{player}} can't find the target."
+        ]
+      },
       "yellowCard": [
         "{{player}} goes into the book for {{team}}.",
         "Yellow card for {{player}} after a late challenge.",
@@ -3000,7 +3024,7 @@
           },
           {
             "q": "What do the figures in the match summary mean?",
-            "a": "Midfield dominance is each side's share of the central midfield strength, averaged over the minutes played. It matters because the side that rules the midfield gets the next chance more often: at 60-40 it gets about 55 of every 100 chances, and never more than 68 however big the gap. Chances are every attempt that could have been a goal, penalties and direct free kicks included. Shots on target are the goals plus the chances the goalkeeper saved: a missed chance in open play is saved 45% of the time, hits the woodwork 7% and goes wide the rest; a missed penalty is saved 75% of the time and a missed direct free kick 40%. How a miss ends never changes the result. Matches played before this figure existed do not show it."
+            "a": "Midfield dominance is each side's share of the central midfield strength, averaged over the minutes played. It matters because the side that rules the midfield gets the next chance more often: at 60-40 it gets about 56 of every 100 chances, at 73-27 about 63, and never more than 71 however big the gap. That is why a side that loses the midfield still gets chances, plus a few on the counter-attack. Chances are every attempt that could have been a goal, penalties, direct free kicks and counter-attacks included. Shots on target are the goals plus the chances the goalkeeper saved: a missed chance in open play is saved 45% of the time, hits the woodwork 7% and goes wide the rest; a missed penalty is saved 75% of the time and a missed direct free kick 40%. How a miss ends never changes the result. Matches played before this figure existed do not show it."
           },
           {
             "q": "When are matches scheduled?",
@@ -3025,7 +3049,11 @@
           },
           {
             "q": "How do the zones face each other?",
-            "a": "Midfield decides how many chances there are and who gets them: with equal midfields there is a chance in 14% of the minutes and the more a team dominates the midfield, the more chances it has (up to 68% of them). Each chance goes through the centre 50% of the time and down each flank 25%. Through the centre, your central attack is measured against the rival's central defense. Down a flank, your attack on that side (plus some help from your midfield on that side against the rival's midfield on the opposite side) is measured against the rival's defense on the opposite flank, because the two teams attack in opposite directions. The rival goalkeeper is always added to the defense, and the value of the player who shoots to your attack."
+            "a": "Midfield decides how many chances there are and who gets them: with equal midfields there is a chance in 13% of the minutes (up to 16% when one team dominates completely) and the more a team dominates the midfield, the more of those chances are its own (up to 71%). On top of that, 8 in every 100 chances missed in open play turn into a counter-attack for the rival. Each chance goes through the centre 50% of the time and down each flank 25%. Through the centre, your central attack is measured against the rival's central defense. Down a flank, your attack on that side (plus some help from your midfield on that side against the rival's midfield on the opposite side) is measured against the rival's defense on the opposite flank, because the two teams attack in opposite directions. The rival goalkeeper is always added to the defense, and the value of the player who shoots to your attack."
+          },
+          {
+            "q": "When does a counter-attack happen?",
+            "a": "When a team misses a chance in open play, 8% of the time the rival breaks away and gets a chance of its own in that same minute. The attacking side's defense is still getting back, so only 70% of its strength counts; its goalkeeper counts in full. Example: if the central defense is worth 110 and the goalkeeper 72, an ordinary chance faces 110 + 72 = 182 and a counter-attack 77 + 72 = 149. Missed penalties and direct free kicks give no counter-attack, and a missed counter-attack does not start another. It rewards a team that defends well and has good strikers even if it loses the midfield: the more it is attacked and the more they miss, the more counter-attacks it gets. To make the most of it, a 5-3-2 with a great defense and two good strikers is a good option. The match report points out every counter-attack."
           },
           {
             "q": "What does the Goalkeeper skill add?",

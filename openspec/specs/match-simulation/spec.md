@@ -748,6 +748,12 @@ Every NO_GOAL event SHALL record how the shot ended: saved, off the woodwork or 
   `engine/match_viewer_parity_integration_test.go` (`assertStoredAddedTime`),
   `common/stoppage_time_integration_test.go`. The calibration helpers (`playEvenMatch`,
   `measureMentality`) play the real loop, added time included.
+- Counter-attacks: `processChance` rolls for one after a missed open-play chance and both are resolved
+  by `processOpenPlayChance` (`ProbCounterAttack`, `CounterAttackDefenseFactor`,
+  `engine/scorer_simulation.go`); the projections count them in `expectedGoalsFromZones` with
+  `caughtOnTheCounter` (`engine/expectedgoals.go`). `Event.CounterAttack`, stored in the
+  `counter_attack` column of the three event tables (`resources/sql/init133_event_counter_attack.sql`).
+  Tests: `engine/counter_attack_test.go`, `common/match_event_set_piece_integration_test.go`.
 - Outcome of a missed chance: `missOutcome` with `openPlayMiss`, `penaltyMiss` and `freeKickMiss`
   (`engine/scorer_simulation.go`), `Event.ShotOutcome`, `common.SHOT_*`; the `shot_outcome` column of the
   three event tables (`resources/sql/init129_event_shot_outcome.sql`). Tests:

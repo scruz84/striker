@@ -318,11 +318,11 @@ func TestProcessSetPiece_DiscardedWhenNoOutfielderIsLeft(t *testing.T) {
 // TestSetPieceCalibration_GoalsPerChanceStayPutInAnEvenMatchup checks the set pieces carved out of
 // the open-play chances don't change the goals a match produces: in an even matchup (equal attack
 // and defense, taker Shot = keeper GoalKeeper) the blended goals per chance stay within 0.004 of
-// open play alone, i.e. ≈ ±0.05 goals per match at ~12.6 chances.
+// open play alone, i.e. ≈ ±0.05 goals per match at ~11.7 chances.
 func TestSetPieceCalibration_GoalsPerChanceStayPutInAnEvenMatchup(t *testing.T) {
 	r := rand.New(rand.NewSource(11))
 	const chances = 200000
-	const chancesPerMatch = 12.6
+	const chancesPerMatch = 11.7
 	openPlayGoals, blendedGoals, penalties := 0.0, 0.0, 0
 	for i := 0; i < chances; i++ {
 		// open-play expectation for this chance (even attack/defense of 100)
@@ -345,13 +345,13 @@ func TestSetPieceCalibration_GoalsPerChanceStayPutInAnEvenMatchup(t *testing.T) 
 		t.Fatalf("goals per chance moved from %.4f to %.4f (limit ±0.004)", openPerChance, blendedPerChance)
 	}
 	penaltiesPerMatch := float64(penalties) / chances * chancesPerMatch
-	if math.Abs(penaltiesPerMatch-0.28) > 0.02 {
-		t.Fatalf("expected 0.28 ± 0.02 penalties per match, got %.3f", penaltiesPerMatch)
+	if math.Abs(penaltiesPerMatch-0.26) > 0.02 {
+		t.Fatalf("expected 0.26 ± 0.02 penalties per match, got %.3f", penaltiesPerMatch)
 	}
 }
 
-// openPlayEvents runs processChance until it has n open-play events for side (set pieces are
-// skipped - processSetPiece has its own tests) and returns them.
+// openPlayEvents runs processChance until it has n ordinary open-play events for side (set pieces
+// and the other side's counter-attacks are skipped - they have their own tests) and returns them.
 func openPlayEvents(t *testing.T, side func(*common.MatchSimulation) int64, n int) ([]common.Event, *common.MatchSimulation) {
 	t.Helper()
 	match, dbCtx := newSetPieceTestMatch()
@@ -363,7 +363,7 @@ func openPlayEvents(t *testing.T, side func(*common.MatchSimulation) int64, n in
 		*match.Events = (*match.Events)[:0]
 		processChance(s, dbCtx, match, side(match))
 		for _, e := range *match.Events {
-			if e.SetPiece == common.SET_PIECE_NONE {
+			if e.SetPiece == common.SET_PIECE_NONE && !e.CounterAttack {
 				open = append(open, e)
 			}
 		}

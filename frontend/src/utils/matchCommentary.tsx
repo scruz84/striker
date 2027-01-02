@@ -46,6 +46,13 @@ const SET_PIECE_COMMENTARY_KEYS: Partial<Record<number, Partial<Record<number, s
   },
 }
 
+// A counter-attack (a chance born of the other side's miss) has its own phrasing too; it is always
+// open play, so it never clashes with a set piece.
+const COUNTER_ATTACK_COMMENTARY_KEYS: Partial<Record<number, string>> = {
+  [EVENT_TYPE_GOAL]: 'match.commentary.counterGoal',
+  [EVENT_TYPE_NO_GOAL]: 'match.commentary.counterMiss',
+}
+
 // The part of a miss pool that fits how the chance ended, so the text never says "off target" for a
 // shot the summary counts as on target.
 const SHOT_OUTCOME_POOLS: Partial<Record<number, string>> = {
@@ -60,7 +67,10 @@ function commentaryKey(event: MatchEvent): string | undefined {
     const mentality = event.mentality === undefined ? undefined : MENTALITY_KEYS[event.mentality]
     return mentality ? `match.commentary.mentalityChange.${mentality}` : undefined
   }
-  const key = SET_PIECE_COMMENTARY_KEYS[event.eventType]?.[event.setPiece ?? 0] ?? COMMENTARY_KEYS[event.eventType]
+  const key =
+    SET_PIECE_COMMENTARY_KEYS[event.eventType]?.[event.setPiece ?? 0] ??
+    (event.counterAttack ? COUNTER_ATTACK_COMMENTARY_KEYS[event.eventType] : undefined) ??
+    COMMENTARY_KEYS[event.eventType]
   // A miss stored before its outcome was recorded reads from the whole pool (see poolOf).
   const outcome = event.eventType === EVENT_TYPE_NO_GOAL ? SHOT_OUTCOME_POOLS[event.shotOutcome ?? 0] : undefined
   return key && outcome ? `${key}.${outcome}` : key
