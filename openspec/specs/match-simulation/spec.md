@@ -114,19 +114,23 @@ The simulator SHALL recompute each team's attack, midfield and defense ratings (
 - **AND** with every skill at 50 the flank defense is 56.2 in a 5-3-2, 51.1 in a 4-4-2 and 47.2 in a 3-4-3
 
 ### Requirement: Chance generation
-Each minute SHALL produce an attacking chance with probability 14% plus up to 10 points scaled by midfield dominance, plus 1 point for each Attacking side and minus 1 point for each Defensive side. The attacking side MUST be chosen by a midfield-weighted share bounded to 32%–68%.
+Each minute SHALL produce an attacking chance with probability 13% plus up to 3 points scaled by midfield dominance, plus 1 point for each Attacking side and minus 1 point for each Defensive side. The attacking side MUST be chosen by a midfield-weighted share bounded to 29%–71%: `0.5 + 0.25 × tanh(1.2 × (own − rival) / (own + rival))`. Counter-attacks come on top (see "Counter-attacks").
 
 #### Scenario: Even midfields
 - **WHEN** both midfields are equal and both sides are Balanced
-- **THEN** a chance occurs with 14% probability and each side gets it half of the time
+- **THEN** a chance occurs with 13% probability and each side gets it half of the time
 
 #### Scenario: Total midfield dominance
 - **WHEN** one side holds almost all the midfield strength and both sides are Balanced
-- **THEN** the chance probability approaches 24% and that side gets at most 68% of chances
+- **THEN** the chance probability approaches 16% and that side gets at most 71% of chances
+
+#### Scenario: Clear midfield dominance
+- **WHEN** one side holds 73% of the midfield strength and both sides are Balanced
+- **THEN** a chance occurs with 14.4% probability and that side gets 63% of them (56% when it holds 60% of the midfield)
 
 #### Scenario: Two Attacking sides
 - **WHEN** both midfields are equal and both sides are Attacking
-- **THEN** a chance occurs with 16% probability
+- **THEN** a chance occurs with 15% probability
 
 #### Scenario: Attacking against Defensive
 - **WHEN** one side is Attacking and the other Defensive
@@ -172,13 +176,13 @@ Each attacking chance SHALL first be classified: a penalty with probability 2.2%
 - **THEN** it is a penalty if a uniform roll r < 0.022, a direct free kick if 0.022 ≤ r < 0.087, and open play otherwise
 
 #### Scenario: Expected volume in an even match
-- **WHEN** two teams with equal midfields play (about 12.6 chances per match at 14% per minute)
-- **THEN** the match averages about 0.28 penalties and 0.82 direct free-kick attempts
+- **WHEN** two teams with equal midfields play (about 11.7 chances per match at 13% per minute, counter-attacks aside)
+- **THEN** the match averages about 0.26 penalties and 0.76 direct free-kick attempts
 - **AND** these match the real-world 0.24–0.41 penalties and ~0.85 direct free-kick shots per match
 
 #### Scenario: Dominant side wins more penalties
-- **WHEN** one side gets 68% of the chances
-- **THEN** it also gets on average 68% of the penalties and direct free kicks, because they are a fixed share of its chances
+- **WHEN** one side gets 71% of the chances
+- **THEN** it also gets on average 71% of the penalties and direct free kicks, because they are a fixed share of its chances
 
 #### Scenario: Total goals unchanged
 - **WHEN** a large sample of even matches is simulated before and after this change
@@ -619,6 +623,33 @@ Every NO_GOAL event SHALL record how the shot ended: saved, off the woodwork or 
 - **WHEN** a missed chance stored before this change is read
 - **THEN** its outcome is unknown
 
+### Requirement: Counter-attacks
+A missed open-play chance SHALL be followed, with probability 8%, by a counter-attack: an open-play chance of the defending side in the same minute, resolved as in "Chance resolution" but with the defending line (not the goalkeeper) at 70%. A goal, a set piece and a counter-attack MUST NOT start one. Its event MUST be marked as a counter-attack in league matches, cup ties and friendlies, and every expected-goals projection MUST count them.
+
+#### Scenario: Defending line caught out
+- **WHEN** a counter-attack goes through the middle against a central defense of 110 and a goalkeeper of 72
+- **THEN** the defense value is 0.7 × 110 + 72 = 149 instead of 182
+
+#### Scenario: Expected volume
+- **WHEN** one side holds 73% of the midfield and both sides have the same attack, defense and goalkeeper
+- **THEN** the dominated side gets about 0.5 counter-attacks per match and the dominant one about 0.3
+
+#### Scenario: Losing the midfield is a way to play
+- **WHEN** a 5-3-2 with Defense 70, Shot and Dribbling 60 and Midfield and Pass 40 plays a 3-5-2 with Midfield and Pass 65 and the rest at 50, on neutral ground
+- **THEN** it holds about 29% of the midfield and still wins about as often as it loses (40% and 38%)
+
+#### Scenario: Speedster on the break
+- **WHEN** a Speedster's shot on a counter-attack is also a breakaway (see player-specialties)
+- **THEN** both factors apply and the defending line counts for 0.7 × 0.4 = 28%
+
+#### Scenario: Match summary
+- **WHEN** a side had 4 chances and one of them was a counter-attack
+- **THEN** the match summary shows 4 chances
+
+#### Scenario: Old event
+- **WHEN** an event stored before this change is read
+- **THEN** it is not a counter-attack
+
 ## Code map
 
 - Pipeline and pre/post-processing: `backend/engine/simulation.go` (`runMatchSimulation`,
@@ -748,6 +779,12 @@ Every NO_GOAL event SHALL record how the shot ended: saved, off the woodwork or 
   `engine/match_viewer_parity_integration_test.go` (`assertStoredAddedTime`),
   `common/stoppage_time_integration_test.go`. The calibration helpers (`playEvenMatch`,
   `measureMentality`) play the real loop, added time included.
+- Counter-attacks: `processChance` rolls for one after a missed open-play chance and both are resolved
+  by `processOpenPlayChance` (`ProbCounterAttack`, `CounterAttackDefenseFactor`,
+  `engine/scorer_simulation.go`); the projections count them in `expectedGoalsFromZones` with
+  `caughtOnTheCounter` (`engine/expectedgoals.go`). `Event.CounterAttack`, stored in the
+  `counter_attack` column of the three event tables (`resources/sql/init133_event_counter_attack.sql`).
+  Tests: `engine/counter_attack_test.go`, `common/match_event_set_piece_integration_test.go`.
 - Outcome of a missed chance: `missOutcome` with `openPlayMiss`, `penaltyMiss` and `freeKickMiss`
   (`engine/scorer_simulation.go`), `Event.ShotOutcome`, `common.SHOT_*`; the `shot_outcome` column of the
   three event tables (`resources/sql/init129_event_shot_outcome.sql`). Tests:

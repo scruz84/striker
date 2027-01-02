@@ -138,16 +138,32 @@ The open-play, penalty and free-kick miss pools SHALL each be split into saved, 
 - **WHEN** a chronicle has misses with no recorded outcome
 - **THEN** each still gets a line, picked from the whole pool of its kind
 
+### Requirement: Counter-attack lines
+A counter-attack SHALL be narrated from its own pools instead of the open-play ones: at least 6 lines for a goal, and for a miss at least 3 saved, 2 woodwork and 3 off-target lines, in each language, with the placeholders of any other chance. Everything else about the line (situation, colour and late-miss sentences, no repeats) MUST work as for an open-play chance.
+
+#### Scenario: Scored on the break
+- **WHEN** a goal is a counter-attack
+- **THEN** its line comes from the counter-attack goal pool and is followed by its goal situation sentence
+
+#### Scenario: Counter-attack saved
+- **WHEN** a missed counter-attack ended saved
+- **THEN** its line says it was a counter-attack and that the goalkeeper stopped it
+
+#### Scenario: Old match
+- **WHEN** an event was stored before counter-attacks existed
+- **THEN** it is narrated as an ordinary open-play chance
+
 ## Code map
 
 - Narration: `frontend/src/utils/matchCommentary.tsx`: `narrateMatch` (whole match, in match
   order), `goalSituation`, `GOAL_SITUATIONS`, `LATE_MINUTE`, `LinePicker` (seeded, non-repeating),
   `colourRoll` (`MISS_COLOUR_PERCENT`, `YELLOW_COLOUR_PERCENT`), `kickoffLine`, `halfTimeLine`,
   `fullTimeLine` (`halfTimeCase`, `fullTimeCase`); `commentaryFor` stays for a single event.
+  `commentaryKey` picks the pool (`COUNTER_ATTACK_COMMENTARY_KEYS` for `event.counterAttack`).
 - Rendering: `features/match/MatchEventsReport.tsx` (narrates once, then applies the "key events
   only" filter; kickoff, half-time and full-time lines; `matchKey` from `MatchViewer` /
   `MatchReportTab`).
-- Lines: `i18n/locales/{en,es}.json` under `match.commentary.*` (event pools, `secondYellow`,
+- Lines: `i18n/locales/{en,es}.json` under `match.commentary.*` (event pools, `counterGoal`, `counterMiss.*`, `secondYellow`,
   `situation.*`, `lateMiss`, `colour.*`) and `match.report.*` (`kickoff`, `halfTime.*`,
   `fullTimeResult.*`, neutral `fullTime`).
 - Keeper: `{{keeper}}` comes from `event.otherTeamPlayerNames` (see match-simulation "Defending

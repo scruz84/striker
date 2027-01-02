@@ -82,8 +82,8 @@ describe('HelpPage zones', () => {
   })
 
   it.each([
-    ['en', 'Skills and specialties by area of the pitch', ['How is the pitch split into zones?', 'What does Defense add?', 'Which specialties matter in attack?', 'Which specialties matter in midfield?', 'Which specialties matter in defense?']],
-    ['es', 'Habilidades y especialidades por zona del campo', ['¿Cómo se reparte el campo en zonas?', '¿Qué aporta la Defensa?', '¿Qué especialidades pesan en el ataque?', '¿Qué especialidades pesan en el medio campo?', '¿Qué especialidades pesan en la defensa?']],
+    ['en', 'Skills and specialties by area of the pitch', ['How is the pitch split into zones?', 'When does a counter-attack happen?', 'What does Defense add?', 'Which specialties matter in attack?', 'Which specialties matter in midfield?', 'Which specialties matter in defense?']],
+    ['es', 'Habilidades y especialidades por zona del campo', ['¿Cómo se reparte el campo en zonas?', '¿Cuándo hay un contraataque?', '¿Qué aporta la Defensa?', '¿Qué especialidades pesan en el ataque?', '¿Qué especialidades pesan en el medio campo?', '¿Qué especialidades pesan en la defensa?']],
   ])('has the zones section in %s', async (language, title, questions) => {
     await i18n.changeLanguage(language)
     render(
@@ -106,8 +106,8 @@ describe('HelpPage zone examples', () => {
   })
 
   it.each([
-    ['en', [['Example: goalkeeper', '110 + 72 = 182'], ['Example: central defense', 'adds 70 to the central defense'], ['Example: flank defense', '= 60'], ['Example: central midfield', '= 65'], ['Example: flank midfield', '= 63.5'], ['Example: central attack', '= 70.5'], ['Example: flank attack', '= 68']]],
-    ['es', [['Ejemplo: portero', '110 + 72 = 182'], ['Ejemplo: defensa central', 'aporta 70 a la defensa central'], ['Ejemplo: defensa de banda', '= 60'], ['Ejemplo: medio campo central', '= 65'], ['Ejemplo: medio campo de banda', '= 63,5'], ['Ejemplo: ataque central', '= 70,5'], ['Ejemplo: ataque de banda', '= 68']]],
+    ['en', [['When does a counter-attack happen?', '77 + 72 = 149'], ['How do the zones face each other?', '13% of the minutes'], ['Example: goalkeeper', '110 + 72 = 182'], ['Example: central defense', 'adds 70 to the central defense'], ['Example: flank defense', '= 60'], ['Example: central midfield', '= 65'], ['Example: flank midfield', '= 63.5'], ['Example: central attack', '= 70.5'], ['Example: flank attack', '= 68']]],
+    ['es', [['¿Cuándo hay un contraataque?', '77 + 72 = 149'], ['¿Cómo se enfrentan las zonas entre sí?', '13% de los minutos'], ['Ejemplo: portero', '110 + 72 = 182'], ['Ejemplo: defensa central', 'aporta 70 a la defensa central'], ['Ejemplo: defensa de banda', '= 60'], ['Ejemplo: medio campo central', '= 65'], ['Ejemplo: medio campo de banda', '= 63,5'], ['Ejemplo: ataque central', '= 70,5'], ['Ejemplo: ataque de banda', '= 68']]],
   ])('has a worked example per zone in %s', async (language, examples) => {
     await i18n.changeLanguage(language)
     render(
@@ -130,8 +130,8 @@ describe('HelpPage match summary', () => {
   })
 
   it.each([
-    ['en', 'What do the figures in the match summary mean?', ['55 of every 100 chances', 'saved 45% of the time', '75%', '40%']],
-    ['es', '¿Qué significan los datos del resumen del partido?', ['55 de cada 100', 'la para el 45% de las veces', '75%', '40%']],
+    ['en', 'What do the figures in the match summary mean?', ['56 of every 100 chances', 'about 63', 'more than 71', 'saved 45% of the time', '75%', '40%']],
+    ['es', '¿Qué significan los datos del resumen del partido?', ['56 de cada 100', 'unas 63', 'más de 71', 'la para el 45% de las veces', '75%', '40%']],
   ])('explains its figures in %s', async (language, question, figures) => {
     await i18n.changeLanguage(language)
     render(

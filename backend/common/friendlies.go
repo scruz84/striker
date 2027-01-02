@@ -724,8 +724,8 @@ func GetStuckFriendlies(dbCtx *DatabaseContext) ([]FriendlyMatch, error) {
 }
 
 const InsertFriendlyEventStmtSql = "INSERT INTO friendly_events (match_id, event_type, team_owner, other_team, minute, " +
-	"team_players, team_player_names, other_team_players, other_team_player_names, home_goals, away_goals, set_piece, mentality, added_minute, added_time, shot_outcome) " +
-	"VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16)"
+	"team_players, team_player_names, other_team_players, other_team_player_names, home_goals, away_goals, set_piece, mentality, added_minute, added_time, shot_outcome, counter_attack) " +
+	"VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17)"
 
 const InsertFriendlyLineupStmtSql = "INSERT INTO friendly_lineup (match_id, team_id, formation, mentality, captain_id, penalty_taker_id, free_kick_taker_id) VALUES ($1, $2, $3, $4, $5, $6, $7) " +
 	"ON CONFLICT (match_id, team_id) DO UPDATE SET formation = EXCLUDED.formation, mentality = EXCLUDED.mentality, " +
@@ -887,7 +887,7 @@ func GetLineupsForFriendly(dbCtx *DatabaseContext, matchId int64, teamIds []int6
 
 const GetFriendlyEventsStmtSql = "SELECT event_type, team_owner, other_team, minute, team_players, team_player_names, other_team_players, other_team_player_names, " +
 	"home_goals, away_goals, set_piece, mentality, " +
-	"added_minute, added_time, shot_outcome FROM friendly_events WHERE match_id = $1 order by minute asc, added_minute asc, event_id asc"
+	"added_minute, added_time, shot_outcome, counter_attack FROM friendly_events WHERE match_id = $1 order by minute asc, added_minute asc, event_id asc"
 
 // GetFriendlyEvents reads back a played friendly's events (see SaveFriendlyResultTx) - the friendly
 // equivalent of GetMatchEvents, the other side's players (the defending keeper on a chance)
@@ -915,23 +915,25 @@ func GetFriendlyEvents(dbCtx *DatabaseContext, matchId int64) *[]Event {
 		var addedMinute int
 		var addedTime sql.NullInt64
 		var shotOutcome int
+		var counterAttack bool
 		if err := rows.Scan(&eventType, &teamOwner, &otherTeam, &minute, &teamPlayers, &teamPlayerNames,
-			&otherTeamPlayers, &otherTeamPlayerNames, &homeGoals, &awayGoals, &setPiece, &mentality, &addedMinute, &addedTime, &shotOutcome); err != nil {
+			&otherTeamPlayers, &otherTeamPlayerNames, &homeGoals, &awayGoals, &setPiece, &mentality, &addedMinute, &addedTime, &shotOutcome, &counterAttack); err != nil {
 			continue
 		}
 
 		event := Event{
-			EventType:   eventType,
-			Minute:      minute,
-			TeamOwner:   teamOwner,
-			OtherTeam:   otherTeam,
-			HomeGoals:   homeGoals,
-			AwayGoals:   awayGoals,
-			SetPiece:    setPiece,
-			ShotOutcome: shotOutcome,
-			Mentality:   nullableInt(mentality),
-			AddedMinute: addedMinute,
-			AddedTime:   nullableInt(addedTime),
+			EventType:     eventType,
+			Minute:        minute,
+			TeamOwner:     teamOwner,
+			OtherTeam:     otherTeam,
+			HomeGoals:     homeGoals,
+			AwayGoals:     awayGoals,
+			SetPiece:      setPiece,
+			ShotOutcome:   shotOutcome,
+			CounterAttack: counterAttack,
+			Mentality:     nullableInt(mentality),
+			AddedMinute:   addedMinute,
+			AddedTime:     nullableInt(addedTime),
 		}
 		if teamPlayers != "" {
 			players := make([]int64, 0)

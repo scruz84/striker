@@ -10,8 +10,8 @@ import (
 // produce them from the minute-1 zone ratings of ProjectZoneDuel: chance rate from midfield
 // dominance (chanceProbability), each side's share (homeChanceShare), and per chance the
 // center/left/right split, the 70/20/10 striker/midfielder/defender shooter mix and the
-// clear-cut/half-chance mixture of chanceSuccessProbability - the engine's own formulas, without
-// the randomness. Fatigue, mentality, cards, injuries and set pieces are left out; they move both
+// clear-cut/half-chance mixture of chanceSuccessProbability, plus the counter-attacks that follow the
+// other side's misses - the engine's own formulas, without the randomness. Fatigue, mentality, cards, injuries and set pieces are left out; they move both
 // sides alike or are a fixed share of chances, so they rarely change which of two XIs is better.
 type ExpectedGoals struct {
 	Own      float64
@@ -42,7 +42,7 @@ type zoneSide struct {
 
 // expectedGoalsFromZones is both sides' expected open-play goals over 90 minutes from their zone
 // ratings, with the engine's own formulas (chanceProbability's rate, mentality shift included,
-// homeChanceShare, processChance's conversion), without the randomness. Pure.
+// homeChanceShare, processChance's conversion and counter-attacks), without the randomness. Pure.
 func expectedGoalsFromZones(own zoneSide, opponent zoneSide) ExpectedGoals {
 	totalMidfield := own.qua.Midfield + opponent.qua.Midfield
 	chance := float64(ProbChance) + common.MentalityChanceShift*float64(own.mentality+opponent.mentality)
@@ -55,10 +55,25 @@ func expectedGoalsFromZones(own zoneSide, opponent zoneSide) ExpectedGoals {
 	}
 	openPlay := 1 - ProbPenaltyPerChance - ProbDirectFreeKickPerChance
 	perMinute := chance * openPlay * 90
+	ownChances, opponentChances := perMinute*ownShare, perMinute*(1-ownShare)
+	ownGoals := ownChances * expectedConversion(own.qua, opponent.qua, opponent.keeper, own.lineup, own.players, opponent.lineup, opponent.players)
+	opponentGoals := opponentChances * expectedConversion(opponent.qua, own.qua, own.keeper, opponent.lineup, opponent.players, own.lineup, own.players)
+	// Each side also gets a counter-attack from a share of the chances the other one misses.
+	ownCounters := (opponentChances - opponentGoals) * ProbCounterAttack
+	opponentCounters := (ownChances - ownGoals) * ProbCounterAttack
 	return ExpectedGoals{
-		Own:      perMinute * ownShare * expectedConversion(own.qua, opponent.qua, opponent.keeper, own.lineup, own.players, opponent.lineup, opponent.players),
-		Opponent: perMinute * (1 - ownShare) * expectedConversion(opponent.qua, own.qua, own.keeper, opponent.lineup, opponent.players, own.lineup, own.players),
+		Own:      ownGoals + ownCounters*expectedConversion(own.qua, caughtOnTheCounter(opponent.qua), opponent.keeper, own.lineup, own.players, opponent.lineup, opponent.players),
+		Opponent: opponentGoals + opponentCounters*expectedConversion(opponent.qua, caughtOnTheCounter(own.qua), own.keeper, opponent.lineup, opponent.players, own.lineup, own.players),
 	}
+}
+
+// caughtOnTheCounter is a side's zone ratings while it defends a counter-attack: its three defenses
+// count for CounterAttackDefenseFactor (see processOpenPlayChance).
+func caughtOnTheCounter(defender common.TeamQualification) common.TeamQualification {
+	defender.Defense *= CounterAttackDefenseFactor
+	defender.LeftDefense *= CounterAttackDefenseFactor
+	defender.RightDefense *= CounterAttackDefenseFactor
+	return defender
 }
 
 // expectedConversion is the average chance of a goal from one open-play chance of attacker

@@ -651,6 +651,9 @@ type Event struct {
 	// ShotOutcome is how a NO_GOAL chance ended: SHOT_SAVED, SHOT_POST or SHOT_OFF_TARGET. 0 on every
 	// other event, and on a chance missed before init129_event_shot_outcome.sql.
 	ShotOutcome int `json:"shotOutcome,omitempty"`
+	// CounterAttack marks the GOAL / NO_GOAL of a counter-attack: a chance that came from the other
+	// side's miss in the same minute. Always false before init133_event_counter_attack.sql.
+	CounterAttack bool `json:"counterAttack,omitempty"`
 	// Mentality is the side's new mentality on a MENTALITY_CHANGE event; nil on every other event.
 	Mentality *int `json:"mentality,omitempty"`
 	// AddedMinute is 1..N for an event in a half's added time (Minute then reads 45 or 90), 0

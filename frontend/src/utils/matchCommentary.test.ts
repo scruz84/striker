@@ -83,6 +83,20 @@ describe('commentaryFor set pieces', () => {
     }
   })
 
+  it('narrates a counter-attack with its own lines, by how it ended', () => {
+    const cases: Array<[Partial<MatchEvent>, string]> = [
+      [{ eventType: EVENT_TYPE_GOAL }, 'match.commentary.counterGoal'],
+      [{ eventType: EVENT_TYPE_NO_GOAL, shotOutcome: SHOT_SAVED }, 'match.commentary.counterMiss.saved'],
+      [{ eventType: EVENT_TYPE_NO_GOAL, shotOutcome: SHOT_POST }, 'match.commentary.counterMiss.post'],
+      [{ eventType: EVENT_TYPE_NO_GOAL, shotOutcome: SHOT_OFF_TARGET }, 'match.commentary.counterMiss.wide'],
+    ]
+    for (const [fields, expectedKey] of cases) {
+      const asked: string[] = []
+      commentaryFor({ ...event(EVENT_TYPE_GOAL, 0), counterAttack: true, ...fields }, fakeT(asked), 1, 'Home', 2, 'Away')
+      expect(keyOf(asked)).toBe(expectedKey)
+    }
+  })
+
   it('names the goalkeeper, or "the goalkeeper" when the event does not store one', () => {
     const withKeeper = commentaryFor(event(EVENT_TYPE_GOAL, SET_PIECE_PENALTY), fakeT([]), 1, 'Home', 2, 'Away')
     expect(withKeeper?.filter((node) => typeof node !== 'string' && node !== '')).toHaveLength(1) // the keeper link

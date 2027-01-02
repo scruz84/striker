@@ -669,6 +669,8 @@ export interface MatchEvent {
   // How a missed chance (EVENT_TYPE_NO_GOAL) ended (SHOT_*); absent on a match played before it was
   // recorded.
   shotOutcome?: number
+  // True when the chance was a counter-attack, born of the other side's miss in the same minute.
+  counterAttack?: boolean
   // The side's new mentality on an EVENT_TYPE_MENTALITY_CHANGE event (MENTALITY_*).
   mentality?: number
   // 1..N for an event in a half's added time (minute then reads 45 or 90), 0 or absent otherwise
