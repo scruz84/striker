@@ -109,6 +109,9 @@ existed `last_seen_at = now()` and no accepted terms).
 
 - **Activity**: any authenticated request or sign-in updates `users.last_seen_at` (at most hourly
   per replica, `handlers.ActivityMiddleware`). A valid token of a deleted user gets 401.
+- **Online managers** (`common/presence.go`): the same middleware marks the user as online in Redis for
+  2 minutes; signing out removes the mark. `GET /v1/teams/online` lists the ids of the clubs whose
+  manager is online, without the caller's. Without Redis the list is empty.
 - **Engine jobs** (`engine/accountlifecycle.go`): daily 03:17 UTC `account_lifecycle_daily` - warn
   owners idle 46/53 days (in-app + push), release the club of an owner idle 60 days, warn at 351 and
   erase at 365 days; every 15 minutes `reset_released_teams` - reset each released club (not while

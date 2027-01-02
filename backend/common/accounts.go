@@ -45,7 +45,7 @@ const (
 
 	// CurrentTermsVersion is the version of the Privacy Policy and Terms the frontend shows.
 	// Bumping it asks every user to accept again. The texts are versioned with the code.
-	CurrentTermsVersion = 1
+	CurrentTermsVersion = 2
 
 	// MinimumAge is the age a user confirms to be at least when accepting the terms.
 	MinimumAge = 16

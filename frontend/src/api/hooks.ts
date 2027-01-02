@@ -1,3 +1,4 @@
+import { useMemo } from 'react'
 import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { getApiEndpoint } from '../config'
 import { api, ApiError, CLIENT_HEADER, CLIENT_HEADER_VALUE, isUnauthorized, isMaintenance } from './client'
@@ -97,6 +98,7 @@ export const queryKeys = {
   account: ['account'] as const,
   userTeam: ['userTeam'] as const,
   clubCrests: ['clubCrests'] as const,
+  onlineTeams: ['onlineTeams'] as const,
   team: (id: string) => ['team', id] as const,
   teamHistory: (id: string) => ['teamHistory', id] as const,
   player: (id: string) => ['player', id] as const,
@@ -358,6 +360,23 @@ export function useRenameTeam() {
       void queryClient.invalidateQueries({ queryKey: queryKeys.userTeam })
     },
   })
+}
+
+// How often the green "manager online" dots are brought up to date while a page shows them.
+const ONLINE_TEAMS_POLL_MS = 30_000
+
+/** The clubs whose manager is online, without the signed-in user's own (openspec user-accounts "Online
+ * managers"). Being online needs no request of its own: any request counts, and every open page asks
+ * for its notifications twice a minute while it is on screen. */
+export function useOnlineTeams(): ReadonlySet<number> {
+  const { data } = useQuery({
+    queryKey: queryKeys.onlineTeams,
+    queryFn: () => api.get<number[]>('/v1/teams/online'),
+    refetchInterval: ONLINE_TEAMS_POLL_MS,
+    refetchOnWindowFocus: true,
+    staleTime: ONLINE_TEAMS_POLL_MS / 2,
+  })
+  return useMemo(() => new Set(Array.isArray(data) ? data : []), [data])
 }
 
 // The crests seen last time, so a reload draws every badge right from the start instead of showing the

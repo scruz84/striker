@@ -34,6 +34,7 @@ import {
   useLatestDivisionCupId,
   useLatestInternationalCupId,
   useMe,
+  useOnlineTeams,
   usePromoteFromAcademy,
   useTeamDetails,
   useTeamHistory,
@@ -55,6 +56,7 @@ import { HeadToHeadCard } from '../../components/HeadToHeadCard'
 import { SeasonPositionChart } from '../../components/SeasonPositionChart'
 import { EmptyState } from '../../components/EmptyState'
 import { ResponsiveTable } from '../../components/ResponsiveTable'
+import { OnlineBadge } from '../../components/OnlineBadge'
 import { TeamBadge } from '../../components/TeamBadge'
 import { TeamNameLink } from '../../components/TeamNameLink'
 import { LoanedOutSection } from './LoanedOutSection'
@@ -111,6 +113,7 @@ export function TeamDetailsPage() {
   const { data: loggedUser } = useMe()
   const { data: teamDetails, isLoading } = useTeamDetails(id)
   const { data: userTeam } = useUserTeam(!!loggedUser)
+  const onlineTeams = useOnlineTeams()
   const { data: history, isLoading: historyLoading } = useTeamHistory(id)
   const unavailability = useSquadUnavailability()
   const transferListed = useSquadTransferListed()
@@ -137,6 +140,7 @@ export function TeamDetailsPage() {
   }
 
   const isOwnTeam = userTeam?.team.id === teamDetails.team.id
+  const managerOnline = onlineTeams.has(teamDetails.team.id)
   const cupStatus = teamCupStatus(cupDetails, teamDetails.team.id)
   // A division cup of an older season than the National Cup is history (see CupPage).
   const divisionCupStatus =
@@ -160,7 +164,9 @@ export function TeamDetailsPage() {
   return (
     <Stack spacing={1.5}>
       <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center', minWidth: 0 }}>
-        <TeamBadge teamId={teamDetails.team.id} teamName={displayName} size={48} />
+        <OnlineBadge online={managerOnline} size={48}>
+          <TeamBadge teamId={teamDetails.team.id} teamName={displayName} size={48} />
+        </OnlineBadge>
         <Box sx={{ minWidth: 0, flex: 1 }}>
           <Stack direction="row" spacing={1} sx={{ alignItems: 'center', minWidth: 0 }}>
             <Typography variant="pageTitle" component="h1" noWrap title={displayName} sx={{ fontSize: { xs: '1.375rem', sm: '1.75rem' } }}>
@@ -183,6 +189,7 @@ export function TeamDetailsPage() {
               <CupStatusChip label={t('team.cup.domestic')} status={cupStatus} />
               <CupStatusChip label={t('team.cup.division')} status={divisionCupStatus} />
               <CupStatusChip label={t('team.cup.international')} status={internationalCupStatus} />
+              {managerOnline && <Chip size="small" variant="outlined" color="success" label={t('team.managerOnline')} />}
             </Stack>
           )}
         </Box>

@@ -2,7 +2,8 @@
 
 ## Purpose
 How a user's account lives and ends: activity tracking, release of clubs whose owner stopped
-playing, the reset that turns a released club into a fresh CPU club, self-service and admin
+playing, the reset that turns a released club into a fresh CPU club, which managers are online,
+self-service and admin
 account deletion, data export, and automatic erasure of long-inactive accounts.
 
 ## Requirements
@@ -21,6 +22,36 @@ The system SHALL record for each user when the account was created and when it w
 #### Scenario: Existing users on upgrade
 - **WHEN** the change is deployed on a database with existing users
 - **THEN** every existing user's last activity starts at the deployment time, so no club is released before 60 days after it
+
+### Requirement: Online managers
+A user SHALL count as online until 2 minutes after their last authenticated request (an open page makes one every 30 seconds) or until they sign out. `GET /v1/teams/online` SHALL return to any signed-in user the ids of the clubs whose manager is online, without the caller's own, and `[]` when Redis is not available. Presence MUST be kept only in Redis and MUST NOT say who the manager is.
+
+#### Scenario: Manager playing
+- **WHEN** a user has had the game open on screen for 20 minutes
+- **THEN** every other signed-in user gets their club in `/v1/teams/online`
+
+#### Scenario: Tab closed
+- **WHEN** a user closes the game and 2 minutes go by
+- **THEN** their club is no longer in the list
+
+#### Scenario: Signed out
+- **WHEN** a user signs out
+- **THEN** their club leaves the list at once
+
+#### Scenario: CPU club
+- **WHEN** a club has no human manager
+- **THEN** it is never in the list
+
+### Requirement: Online mark
+While a club's manager is online, its crest SHALL carry a green dot named "Manager online" on the club's page, in the current season's league table and in the dashboard's standings. The club's page MUST also show a "Manager online" chip, and the league table a legend entry when a club has the dot. Marks refresh every 30 seconds. The user's own club never has one.
+
+#### Scenario: Rival online
+- **WHEN** a user opens their division while the manager of one rival is online
+- **THEN** only that rival's crest has the green dot, and the legend explains it
+
+#### Scenario: Past season
+- **WHEN** a user looks at the table of a finished season
+- **THEN** no crest has a dot
 
 ### Requirement: Inactivity warnings
 A club owner SHALL be warned that their club will be released when they reach 46 days without activity (14 days left) and again at 53 days (7 days left). Each warning MUST be sent once per inactivity period, as an in-app notification also delivered by push when enabled, in the user's language. Any activity MUST reset the warnings.
@@ -220,6 +251,13 @@ Resetting a club SHALL replace its crest with a new random one, together with th
 - Watchlist: `ResetReleasedTeam` empties it with `common.ClearWatchlist`; `ExportUserData` adds
   `UserDataExport.Watchlist` (`common.exportWatchlist`, `ExportedWatchedPlayer`). Covered by
   `common/watchlist_integration_test.go` (`TestWatchlist_ClubResetAndExport`).
+- Online managers: `common/presence.go` (`Presence`, `PresenceTTL`, `PresenceWriteInterval`,
+  `GetOnlineTeams`), recorded by `ActivityMiddleware` and cleared by `PresenceLogoutMiddleware`;
+  `GET /v1/teams/online` (`handlers/presenceHandlers.go`). Frontend: `useOnlineTeams`
+  (`src/api/hooks.ts`), `components/OnlineBadge.tsx`, used by `TeamDetailsPage`,
+  `ClassificationTable` and `MiniStandingsCard`; `team.managerOnline`. The request every 30 seconds is
+  `useNotifications`. Tests: `common/presence_test.go`, `handlers/presenceHandlers_test.go`,
+  `features/team/managerOnline.test.tsx`.
 - Crest: replaced by `ResetReleasedTeam` and exported by `ExportUserData`; see club-identity.
 - Tests: `common/accounts_test.go`, `common/accounts_integration_test.go`,
   `engine/accountlifecycle_concurrency_test.go`, `service/security_test.go`.
