@@ -211,7 +211,7 @@ since it's easy to get wrong when touching any one piece in isolation:
 
 ### Redis usage
 
-Two independent uses, both optional-but-expected in production, both configured via
+Three independent uses, all optional-but-expected in production, all configured via
 `REDIS_HOST`/`REDIS_PORT`/`REDIS_PASSWORD`/`REDIS_DB`:
 
 1. `common.RedisCache` (`cache.go`) - a short-TTL key/value cache for expensive read paths.
@@ -221,6 +221,9 @@ Two independent uses, both optional-but-expected in production, both configured 
    WebSocket via a hub both processes actually connect to - hence Redis pub/sub rather than an
    in-process channel, even when both run combined via `--svc --engine` in one process for local
    dev (still separate `DatabaseContext`/hub instances internally).
+3. `common.Presence` (`presence.go`) - who is online: a sorted set of user ids by last request,
+   written by `handlers.ActivityMiddleware` and dropped after 2 minutes. `GET /v1/teams/online` turns
+   it into club ids for the green dots. Shared by every `svc` replica; nothing goes to Postgres.
 
 ### Observability
 

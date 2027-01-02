@@ -25,6 +25,8 @@ type DatabaseContext struct {
 	PreparedStmts map[string]*sql.Stmt
 	ObjectCache   Cache
 	LiveHub       *LiveMatchHub
+	// Presence is who is online; only --svc records it.
+	Presence *Presence
 	// Maintenance is this process's view of the maintenance state; only --svc keeps it up to date.
 	Maintenance *MaintenanceWatcher
 }
@@ -41,6 +43,7 @@ func OpenDatabase(details DatabaseDetails) (*DatabaseContext, error) {
 		PreparedStmts: make(map[string]*sql.Stmt),
 		ObjectCache:   NewRedisCache(),
 		LiveHub:       NewLiveMatchHub(),
+		Presence:      NewPresence(),
 		Maintenance:   NewMaintenanceWatcher()}, err
 }
 

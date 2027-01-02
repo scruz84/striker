@@ -34,6 +34,7 @@ import {
   useLeagueSeasons,
   useLeagueSeasonTable,
   useLeagueWeekMatches,
+  useOnlineTeams,
   useUserTeam,
 } from '../../api/hooks'
 import { COUNTRY_NAME_KEYS, type ClassificationPosition, type LeagueLiveScore, type LeagueSeasonTable, type WeekMatch } from '../../api/types'
@@ -41,6 +42,7 @@ import { CountryFlag } from '../../components/CountryFlag'
 import { EmptyState } from '../../components/EmptyState'
 import { PageHeader } from '../../components/PageHeader'
 import { FormDots } from '../../components/FormDots'
+import { OnlineBadge } from '../../components/OnlineBadge'
 import { TeamBadge } from '../../components/TeamBadge'
 import { TeamNameLink } from '../../components/TeamNameLink'
 import { isPast, mightStillBeLive } from '../../api/useLiveMatch'
@@ -69,6 +71,7 @@ export function DivisionDetailsPage() {
   const { data: divisionDetails, isLoading, dataUpdatedAt: divisionUpdatedAt } = useDivisionDetails(id)
   const { data: seasons, isLoading: seasonsLoading } = useLeagueSeasons(id)
   const { data: userTeam } = useUserTeam(true)
+  const onlineTeams = useOnlineTeams()
   // A notification's link opens a team of the week (?xi=<week>, 0 the team of the season).
   const requestedXi = requestedXiWeek(searchParams.get('xi'))
   const [tab, setTab] = useState<DivisionTab>(requestedXi !== undefined ? 'stats' : 'table')
@@ -157,6 +160,7 @@ export function DivisionDetailsPage() {
         myTeamId={myTeamId}
         zoneOf={(row) => zoneFor(row.position, rowCount, zones)}
         legend={zonesLegend(zones)}
+        onlineTeams={onlineTeams}
       />
       {playoffTies.length > 0 && <PlayoffCard ties={playoffTies} myTeamId={myTeamId} />}
     </Stack>
@@ -673,6 +677,7 @@ export function ClassificationTable({
   champion = false,
   live,
   legend,
+  onlineTeams,
 }: {
   positions: ClassificationPosition[]
   myTeamId: number | undefined
@@ -684,6 +689,8 @@ export function ClassificationTable({
   // A finished season: a trophy marks the team in first place.
   champion?: boolean
   legend: ZoneLegendFlags
+  // The clubs whose manager is online; a past season's table has none.
+  onlineTeams?: ReadonlySet<number>
 }) {
   const { t } = useTranslation()
   const theme = useTheme()
@@ -772,7 +779,9 @@ export function ClassificationTable({
                   {/* A long name is cut rather than pushing the last columns out of the table. */}
                   <TableCell sx={{ maxWidth: { xs: 150, sm: 'none', md: 240 } }}>
                     <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
-                      <TeamBadge teamId={row.teamId} teamName={row.teamName} size={24} />
+                      <OnlineBadge online={onlineTeams?.has(row.teamId) ?? false} size={24}>
+                        <TeamBadge teamId={row.teamId} teamName={row.teamName} size={24} />
+                      </OnlineBadge>
                       <TeamNameLink teamId={row.teamId} title={row.teamName} variant="body2" noWrap sx={{ minWidth: 0, fontWeight: isMyTeam ? 700 : 400 }}>
                         {row.teamName}
                       </TeamNameLink>
@@ -834,6 +843,12 @@ export function ClassificationTable({
           <ZoneLegend color={zoneColor.playoff} label={t(legend.candidate ? 'division.legend.candidate' : 'division.legend.playoff')} />
         )}
         {legend.relegation && <ZoneLegend color={zoneColor.relegation} label={t('division.legend.relegation')} />}
+        {rows.some((row) => onlineTeams?.has(row.teamId)) && (
+          <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center' }}>
+            <Box sx={{ width: 8, height: 8, borderRadius: '50%', bgcolor: 'success.main' }} />
+            <Typography variant="caption">{t('team.managerOnline')}</Typography>
+          </Stack>
+        )}
         <Typography variant="caption" color="text.secondary">
           {t('division.legend.columns')}
         </Typography>

@@ -15,7 +15,7 @@ The app SHALL serve a Privacy Policy at `/privacy` and Terms of Use at `/terms`,
 - **THEN** they see the Spanish privacy policy and its version
 
 ### Requirement: Privacy policy data and retention
-The Privacy Policy SHALL state the controller and a contact address for privacy requests, the data collected (Google name and email, chosen country and language, activity times, push subscriptions, game data), the purposes and legal bases, the recipients (Google sign-in, hosting, browser push services) and the retention periods.
+The Privacy Policy SHALL state the controller and a contact address for privacy requests, the data collected (Google name and email, chosen country and language, activity times, push subscriptions, game data), the purposes and legal bases, the recipients (Google sign-in, hosting, browser push services), that other players see when a club's manager is online, and the retention periods.
 
 #### Scenario: Retention section
 - **WHEN** a user reads the retention section

@@ -23,9 +23,9 @@ func clearSessionCookie(c *gin.Context) {
 }
 
 // ActivityMiddleware runs after the JWT middleware on every authenticated group. It records that
-// the user is active (at most once per common.ActivityWriteInterval per replica) and refuses -
-// 401 and an expired cookie - a still-valid token whose user has been deleted, so a deleted user's
-// session can neither read nor recreate anything.
+// the user is active (at most once per common.ActivityWriteInterval per replica) and online (see
+// common.Presence), and refuses - 401 and an expired cookie - a still-valid token whose user has
+// been deleted, so a deleted user's session can neither read nor recreate anything.
 func ActivityMiddleware(dbCtx *common.DatabaseContext) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		userId := GetUserIdFromCookie(c)
@@ -43,6 +43,9 @@ func ActivityMiddleware(dbCtx *common.DatabaseContext) gin.HandlerFunc {
 			clearSessionCookie(c)
 			c.AbortWithStatusJSON(http.StatusUnauthorized, GetError(0, "account no longer exists"))
 			return
+		}
+		if err := dbCtx.Presence.Seen(*userId); err != nil {
+			log.Errorf("error recording the presence of user %d: %s", *userId, err)
 		}
 		c.Next()
 	}

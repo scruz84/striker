@@ -14,7 +14,9 @@ import { alpha, useTheme } from '@mui/material/styles'
 import LeaderboardOutlinedIcon from '@mui/icons-material/LeaderboardOutlined'
 import { Link as RouterLink } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
+import { useOnlineTeams } from '../../api/hooks'
 import type { DivisionDetails } from '../../api/types'
+import { OnlineBadge } from '../../components/OnlineBadge'
 import { TeamBadge } from '../../components/TeamBadge'
 import { TeamNameLink } from '../../components/TeamNameLink'
 import { hideStillLiveResults } from '../division/DivisionDetailsPage'
@@ -29,6 +31,7 @@ export const MINI_STANDINGS_ROWS = 5
 export function MiniStandingsCard({ division, teamId }: { division: DivisionDetails | undefined; teamId: number }) {
   const { t } = useTranslation()
   const theme = useTheme()
+  const onlineTeams = useOnlineTeams()
 
   if (!division) {
     return <Skeleton variant="rectangular" height={232} sx={{ borderRadius: 2 }} />
@@ -54,7 +57,9 @@ export function MiniStandingsCard({ division, teamId }: { division: DivisionDeta
                   <TableCell sx={{ width: 28, color: 'text.secondary', fontVariantNumeric: 'tabular-nums' }}>{row.position}</TableCell>
                   <TableCell sx={{ maxWidth: 0, width: '100%' }}>
                     <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
-                      <TeamBadge teamId={row.teamId} teamName={row.teamName} size={22} />
+                      <OnlineBadge online={onlineTeams.has(row.teamId)} size={22}>
+                        <TeamBadge teamId={row.teamId} teamName={row.teamName} size={22} />
+                      </OnlineBadge>
                       <Box sx={{ minWidth: 0 }}>
                         <TeamNameLink teamId={row.teamId} variant="body2" noWrap sx={{ fontWeight: mine ? 700 : 400 }}>
                           {row.teamName}

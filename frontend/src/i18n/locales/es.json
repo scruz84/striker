@@ -1334,6 +1334,7 @@
     "competitions": "Competiciones:",
     "classificationPosition": "Posición {{position}} en la clasificación",
     "fanbase": "Afición:",
+    "managerOnline": "Mánager conectado",
     "cup": {
       "domestic": "Copa Nacional",
       "international": "Copa internacional",
@@ -3237,6 +3238,10 @@
             "a": "Puntos, promedio, victorias, empates y derrotas, además de goles a favor y en contra - los datos habituales de una tabla de liga, actualizados después de cada jornada."
           },
           {
+            "q": "¿Qué es el punto verde del escudo de un club?",
+            "a": "El mánager de ese club está conectado ahora mismo. Lo ves en la clasificación y en la página del club, donde además pone «Mánager conectado». Se apaga unos dos minutos después de que cierre el juego, o al momento si cierra la sesión. Los clubes que lleva la CPU nunca lo tienen, y el tuyo tampoco."
+          },
+          {
             "q": "¿Hay más países disponibles con el tiempo?",
             "a": "Sí, la administración amplía periódicamente el catálogo de países jugables - por ejemplo, Escocia, Gales, Irlanda, Rusia y las antiguas repúblicas yugoslavas se añadieron recientemente."
           }
@@ -3439,7 +3444,8 @@
           "paragraphs": [
             "Para crear tu cuenta, iniciar tu sesión y ejecutar el juego que has pedido usar (ejecución del contrato).",
             "Para enviarte las notificaciones que activaste (tu consentimiento, que puedes retirar en cualquier momento en los ajustes de notificaciones).",
-            "Para mantener el servicio seguro y para liberar clubes y borrar cuentas que ya no se usan (nuestro interés legítimo en mantener un juego justo)."
+            "Para mantener el servicio seguro y para liberar clubes y borrar cuentas que ya no se usan (nuestro interés legítimo en mantener un juego justo).",
+            "Para mostrar a otros jugadores que el mánager de tu club está conectado (nuestro interés legítimo en un juego que se juega con otros)."
           ]
         },
         {
@@ -3449,6 +3455,7 @@
             "Nuestro proveedor de alojamiento, que almacena los datos por encargo nuestro.",
             "El servicio push de tu navegador (por ejemplo Google, Mozilla o Apple), solo si activas las notificaciones push.",
             "Otros jugadores nunca ven tu nombre ni tu correo. Los miembros de un grupo de amigos al que te unes ven tu nombre y el de tu club; nadie ve tu correo.",
+            "Mientras tienes el juego abierto, otros jugadores ven que el mánager de tu club está conectado, pero no quién eres. Guardamos esa marca como máximo dos minutos después de que te vayas.",
             "No vendemos tus datos ni los usamos para publicidad o elaboración de perfiles."
           ]
         },

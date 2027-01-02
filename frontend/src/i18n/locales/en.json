@@ -1337,6 +1337,7 @@
     "competitions": "Competitions:",
     "classificationPosition": "Position {{position}} in the classification",
     "fanbase": "Fanbase:",
+    "managerOnline": "Manager online",
     "cup": {
       "domestic": "National Cup",
       "international": "International cup",
@@ -3243,6 +3244,10 @@
             "a": "Points, average, wins, draws, and losses, plus goals for and against - the usual league-table numbers, updated after every matchday."
           },
           {
+            "q": "What is the green dot on a club's crest?",
+            "a": "That club's manager is online right now. You see it in the standings and on the club's page, next to \"Manager online\". It goes out about two minutes after they close the game, or at once when they sign out. Clubs run by the CPU never have it, and neither does your own."
+          },
+          {
             "q": "Do more countries become available over time?",
             "a": "Yes, the administration periodically expands the catalog of playable countries - for example, Scotland, Wales, Ireland, Russia and the former Yugoslav republics were added recently."
           }
@@ -3448,7 +3453,8 @@
           "paragraphs": [
             "To create your account, sign you in and run the game you asked to play (performance of the contract).",
             "To send you the notifications you enabled (your consent, which you can withdraw at any time in the notification settings).",
-            "To keep the service secure and to release clubs and erase accounts that are no longer used (our legitimate interest in running a fair game)."
+            "To keep the service secure and to release clubs and erase accounts that are no longer used (our legitimate interest in running a fair game).",
+            "To show other players that your club's manager is online (our legitimate interest in a game played with others)."
           ]
         },
         {
@@ -3458,6 +3464,7 @@
             "Our hosting provider, which stores the data on our behalf.",
             "Your browser's push service (for example Google, Mozilla or Apple), only if you enable push notifications.",
             "Other players never see your name or email. Members of a friend group you join see your name and your club's name; nobody sees your email.",
+            "While you have the game open, other players see that your club's manager is online, but not who you are. We keep that mark for at most two minutes after you leave.",
             "We do not sell your data and we do not use it for advertising or profiling."
           ]
         },
